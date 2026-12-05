@@ -4,6 +4,8 @@ An interactive 3D model of the house that runs in the browser, built with [Three
 
 **Live site (after GitHub Pages is turned on):** https://galaxy42000.github.io/TuPeek-/
 
+**New building:** a second building built with the same viewer lives in [`new-building/`](new-building/) (live at https://galaxy42000.github.io/TuPeek-/new-building/). It is a self-contained copy of the viewer with its own plan files.
+
 ## Using the viewer
 
 | Control | What it does |
