@@ -34,10 +34,13 @@
         <button data-view="overview">Overview</button>
         <button data-view="eye">Eye level</button>
         <button data-view="top">Top down</button>
+        <button data-view="front">Front</button>
+        <button data-view="side">Side</button>
         <button data-view="outside" id="outside-btn" hidden>Outside</button>
         <button id="walk-btn">Walk</button>
       </div>
       <div class="toggles">
+        <label><input type="checkbox" id="t-blueprint"> Blueprint</label>
         <label><input type="checkbox" id="t-dims"> All labels</label>
         <label><input type="checkbox" id="t-cutaway" checked> Cut away walls</label>
         <label><input type="checkbox" id="t-ceiling" checked> Ceiling</label>
@@ -79,6 +82,18 @@
       </g>
     </svg>
     <div class="heading"></div>
+  </div>
+
+  <!-- blueprint title block (shown with the Blueprint checkbox) -->
+  <div id="title-block" aria-hidden="true">
+    <div class="tb-name"></div>
+    <dl>
+      <dt>Sheet</dt><dd class="tb-sheet"></dd>
+      <dt>View</dt><dd class="tb-view"></dd>
+      <dt>Units</dt><dd>Feet and inches</dd>
+      <dt>Scale</dt><dd>Not to scale</dd>
+      <dt>Date</dt><dd class="tb-date"></dd>
+    </dl>
   </div>
 
   <div id="walk-pad" aria-hidden="true">

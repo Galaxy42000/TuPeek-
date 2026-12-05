@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { vaultHeight } from './geometry.js';
+import { gableGeometry } from './roofBuilder.js';
 
 // Wood framing, shown with the viewer's "Framing" checkbox (the drywall, siding, ceilings
 // and roofing are hidden while it is on):
@@ -8,10 +8,8 @@ import { vaultHeight } from './geometry.js';
 //    Built in the wall's own frame (x along the wall, y up, wall body z ∈ [-t, 0]) and
 //    added to the wall's group, so it cuts away with the wall. Where a wall closes a
 //    vault, a sloped ceiling or a gable, studs carry on up to `topAt(x)` under a raked plate;
-//  • roofFraming: trusses 24″ on centre across the house (scissor trusses under the
-//    kitchen/bathroom vault),
-//    shed rafters and ceiling joists over the bedroom wing, and a stick-framed hip roof
-//    (rafters, hips and jacks) over the living room.
+//  • roofFraming: a stick-framed gable roof: rafters 24″ on centre up to a ridge board,
+//    barge rafters under the rakes, and ceiling joists across the top plates.
 // Every member is one instance of a unit box, so each wall (and the roof) is a single draw.
 
 const T = 1.5; // thickness of a 2× member
@@ -194,117 +192,28 @@ function rakeNormal(xa, ya, xb, yb) {
   return [-(yb - ya) / len, (xb - xa) / len, 0];
 }
 
-// Trusses, rafters and joists for the house roof (see roofBuilder for the shapes).
+// Rafters, ridge board and ceiling joists for the gable roof (see roofBuilder for its
+// shape): 2×6 common rafters 24″ on centre from the eaves up to the ridge board, a barge
+// rafter under each rake overhang, and 2×6 ceiling joists across the top plates.
 export function roofFraming(cfg, mat) {
   const R = cfg.roof, H = cfg.height;
   const fm = new Members();
-  const { plate: P, overhang: O } = R;
-  const mn = R.main, lo = R.low, wg = R.wing;
-  const m = mn.pitch, ml = lo.pitch, mw = wg.pitch;
-  const xa = mn.x0, xb = mn.x1, xm = (xa + xb) / 2, z1 = lo.z1;
-  const Hb = P + mw * (xa - wg.x0);
-  const xr = (P - Hb + m * (xb + xa)) / (2 * m);
-  const SK = (x) => P + m * (xb - x), NK = (x) => Hb + m * (x - xa);
-  const SL = (x) => P + ml * (xb - x), NL = (x) => P + ml * (x - xa), Hp = (z) => P + ml * (z1 - z);
-  const W = (x) => P + mw * (x - wg.x0);
-  const zr = z1 - (xm - xa);
-  const depth = 3.5, c = 0.75 + depth / 2 + 0.6; // top chord centre below the roof surface
-  const n = [0, 0, 1];
-
-  // a truss in the plane z: top and bottom chords as polylines [[x, y], ...], plus webs
-  const truss = (z, top, bottom, webs) => {
-    for (const line of [top, bottom]) for (let i = 0; i + 1 < line.length; i++) fm.add([...line[i], z], [...line[i + 1], z], n, T, depth);
-    for (const [a, b] of webs) fm.add([...a, z], [...b, z], n, T, depth);
+  const g = gableGeometry(R);
+  const O = R.overhang ?? 12, K = R.rake ?? O;
+  const rd = 5.5, c = 0.75 + rd / 2 + 0.6; // rafter centre below the roof surface
+  const n = [g.along[0], 0, g.along[1]], across = [g.across[0], 0, g.across[1]];
+  const us = [];
+  for (let u = g.u0 + T / 2; u < g.u1 - T / 2; u += 24) us.push(u);
+  us.push(g.u1 - T / 2);
+  const rafters = (u) => {
+    for (const [ve, s] of [[g.v0 - O, -1], [g.v1 + O, 1]]) fm.add(g.P(u, g.h(ve) - c, ve), g.P(u, g.ridgeY - c, g.vm + (s * T) / 2), n, T, rd);
   };
-  const along = (line, x) => {
-    for (let i = 0; i + 1 < line.length; i++) {
-      const [x0, y0] = line[i], [x1, y1] = line[i + 1];
-      if (x >= x0 - 1e-6 && x <= x1 + 1e-6) return y0 + ((y1 - y0) * (x - x0)) / ((x1 - x0) || 1);
-    }
-    return line[line.length - 1][1];
-  };
-  const layout = (z0, z1, step = 24) => {
-    const out = [];
-    for (let z = z0; z <= z1 + 0.01; z += step) out.push(z);
-    if (z1 - out[out.length - 1] > 4) out.push(z1);
-    return out;
-  };
-
-  // kitchen/bathroom: scissor trusses from the old outside wall to the long outside wall.
-  // The bottom chords cross under the peak, each following the vault on its own side.
-  const v = cfg.vaults?.[0];
-  const vx0 = v ? v.x0 : xa, vx1 = v ? v.x1 : xb, peak = v ? v.peak : H, xv = (vx0 + vx1) / 2;
-  const B = (x) => Math.max(H, vaultHeight({ x0: vx0, x1: vx1, peak }, H, x)) + depth / 2;
-  // blocking between the truss heels on top of the eave walls (seen over the sink wall)
-  const blocking = (zs, xw, roofY) => {
-    const h = Math.max(3.5, roofY(xw) - c - depth / 2 - H); // at least a 2×4 on edge, as in the photos
-    for (let i = 0; i + 1 < zs.length; i++) fm.add([xw, H + h / 2, zs[i] + T / 2], [xw, H + h / 2, zs[i + 1] - T / 2], [1, 0, 0], T, h);
-  };
-  const zMain = layout(T / 2, mn.z1 - T / 2), zLiving = layout(mn.z1 + 24, z1 - 12);
-  blocking(zMain, xb - 3, SK);
-  blocking([mn.z1 - T / 2, ...zLiving], xb - 3, SL);
-  blocking([mn.z1 - T / 2, ...zLiving].filter((z) => z > wg.z1), xa + 3, NL);
-  // Each bottom chord climbs from its heel at the vault's slope, crosses the other at the
-  // vault's peak and carries on until it meets the opposite top chord (the X in the photo)
-  const chord = (top, x0, dir) => {
-    const s = (B(xv) - B(x0)) / (xv - x0), y = (x) => B(x0) + s * (x - x0);
-    let x = xv;
-    while ((x - xv) * dir < Math.abs(xb - xa) && y(x) < along(top, x) - depth) x += dir;
-    return { pts: [[x0, B(x0)], [x, y(x)]], y };
-  };
-  for (const z of zMain) {
-    const top = [[xa + T / 2, NK(xa + T / 2) - c], [xr, NK(xr) - c], [xb + O, SK(xb + O) - c]];
-    const L = chord(top, Math.max(vx0, xa + T / 2), 1), R = chord(top, Math.min(vx1, xb), -1);
-    const left = vx0 > xa + T / 2 ? [[xa + T / 2, B(xa)], ...L.pts] : L.pts;
-    const right = vx1 < xb ? [[xb, B(xb)], ...R.pts] : R.pts;
-    // verticals: up from the crossing, and one in each half from its own bottom chord
-    const xl = (xa + xv) / 2, xq = (xv + xb) / 2;
-    truss(z, top, left, [
-      [[xa + T / 2, B(xa)], [xa + T / 2, along(top, xa + T / 2)]], // heel post over the old wall
-      [[xv, B(xv)], [xv, along(top, xv) - depth / 2]],
-      [[xl, L.y(xl)], [xl, along(top, xl) - depth / 2]],
-      [[xq, R.y(xq)], [xq, along(top, xq) - depth / 2]],
-    ]);
-    truss(z, [], right, []);
+  for (const u of us) {
+    rafters(u);
+    fm.add(g.P(u, H + 2.75, g.v0), g.P(u, H + 2.75, g.v1), n, T, 5.5); // ceiling joist
   }
-
-  // living room: stick-framed hip roof (living room photo): 2×6 common rafters in pairs from
-  // each eave up to a ridge board, then side jacks from the eaves up to the hips
-  const rd = 5.5, cr = 0.75 + rd / 2 + 0.6, ry = (x) => Math.min(SL(x), NL(x)) - cr;
-  for (const z of zLiving) {
-    if (z <= zr) {
-      fm.add([xa - O, ry(xa - O), z], [xm - T, ry(xm - T), z], n, T, rd);
-      fm.add([xb + O, ry(xb + O), z], [xm + T, ry(xm + T), z], n, T, rd);
-    } else {
-      const reach = z1 - z; // the hips run at 45° in plan
-      if (reach < 6) continue;
-      fm.add([xa - O, ry(xa - O), z], [xa + reach, ry(xa + reach), z], n, T, rd);
-      fm.add([xb + O, ry(xb + O), z], [xb - reach, ry(xb - reach), z], n, T, rd);
-    }
-  }
-  // hip rafters from the end of the living room ridge down to the corners, and a ridge board
-  const yr = (y) => y - cr;
-  fm.add([xm, yr(P + ml * (xm - xa)), zr], [xa - O, yr(Hp(z1 + O)), z1 + O], [1, 0, 1], T, 7.25);
-  fm.add([xm, yr(P + ml * (xm - xa)), zr], [xb + O, yr(Hp(z1 + O)), z1 + O], [1, 0, -1], T, 7.25);
-  fm.add([xm, yr(P + ml * (xm - xa)), mn.z1], [xm, yr(P + ml * (xm - xa)), zr], [1, 0, 0], T, 7.25);
-  // jack rafters on the hipped end, from the end wall up to the hips
-  const jacks = [xa + 3];
-  for (let x = xa + 16; x < xb - 4; x += 24) {
-    const zt = z1 - Math.min(x - xa, xb - x); // where the jack meets the hip
-    if (zt > z1 - 4) continue;
-    fm.add([x, yr(Hp(z1 + O)), z1 + O], [x, yr(Hp(Math.max(zt, zr))), Math.max(zt, zr)], [1, 0, 0], T, rd);
-    jacks.push(x);
-  }
-  // and blocking between them along the top of the end wall (the row of vented blocks over
-  // the living room windows in the photo)
-  jacks.push(xb - 3);
-  for (let i = 0; i + 1 < jacks.length; i++) fm.add([jacks[i] + T / 2, H + 1.75, z1 - 3], [jacks[i + 1] - T / 2, H + 1.75, z1 - 3], [0, 0, 1], T, 3.5);
-
-  // bedroom wing: shed rafters 24″ on centre from the outside wall up to the old outside
-  // wall (where they meet the trusses), over flat ceiling joists
-  for (const z of layout(T / 2, wg.z1 - T / 2)) {
-    fm.add([wg.x0 - O, W(wg.x0 - O) - c, z], [xa, W(xa) - c, z], n, T, 5.5);
-    fm.add([wg.x0, H + 2.75, z], [xa, H + 2.75, z], n, T, 5.5);
-  }
+  rafters(g.u0 - K + T / 2); // barge rafters under the rakes
+  rafters(g.u1 + K - T / 2);
+  fm.add(g.P(g.u0 - K, g.ridgeY - c, g.vm), g.P(g.u1 + K, g.ridgeY - c, g.vm), across, T, rd + 2); // ridge board
   return fm.mesh(mat, 'roof framing');
 }

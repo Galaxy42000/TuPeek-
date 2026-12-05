@@ -1,18 +1,36 @@
 import * as THREE from 'three';
 import { addBox } from './geometry.js';
 
-// Roof for the house (see `roof` in rooms/house.js), in plan x/z inches:
-//  • main: the kitchen/bathroom roof, ridge along z over x0..x1, with a gable at both
-//    ends (z0 = bathroom end, z1 = its end over the living room). Together with the
-//    wing it is a double-pitch roof: steep over the kitchen, shallow over the bedrooms;
-//  • low: the living room roof, lower and shallower, hipped at z1 and running in under
-//    the kitchen roof's gable end;
-//  • wing: a shed roof over the wing, sloping down to its x0 side and rising until it
-//    meets the main roof's slope, with straight (rake) ends;
-//  • white fascia on every roof edge, vinyl soffits under the eaves with recessed
-//    lights, and a small gable roof over the entry porch.
-// heightAt(x, z) is the height of the roof surface at a point, used to run the siding
-// up to the roof.
+// Roof for the building (see `roof` in rooms/building.js), in plan x/z inches. A gable
+// roof: two slopes up to a ridge down the middle, with the wall below each end running
+// up to the roof as a gable.
+//  • x0, z0, x1, z1: outside faces of the walls the roof sits on;
+//  • ridge: 'z' = the ridge runs north–south (gables on the north and south walls),
+//    'x' = it runs east–west (gables on the west and east walls);
+//  • plate: height of the roof surface straight above the outside face of an eave wall;
+//  • pitch: rise per inch of run (6 / 12 = a 6-in-12 roof);
+//  • overhang: how far the eaves reach past the walls; rake: the same at the gable ends;
+//  • fascia: depth of the white fascia boards round the edge;
+//  • corners: [x, z, outward x sign, outward z sign] of outside corners (corner boards);
+//  • lights: [x, z] of recessed lights in the eave soffits.
+// White fascia on every edge, soffits under the eaves. heightAt(x, z) is the height of the
+// roof surface at a point, used to run the siding and the wall framing up to the roof;
+// `under` is the depth of the roof below that surface.
+
+// Plan frame of a gable roof: u runs along the ridge, v across it. P(u, y, v) → [x, y, z].
+export function gableGeometry(R) {
+  const alongZ = R.ridge === 'z';
+  const [u0, u1, v0, v1] = alongZ ? [R.z0, R.z1, R.x0, R.x1] : [R.x0, R.x1, R.z0, R.z1];
+  const vm = (v0 + v1) / 2, half = (v1 - v0) / 2;
+  const h = (v) => R.plate + R.pitch * (half - Math.abs(v - vm));
+  return {
+    u0, u1, v0, v1, vm, half, h, ridgeY: h(vm),
+    P: alongZ ? (u, y, v) => [v, y, u] : (u, y, v) => [u, y, v],
+    uv: alongZ ? (x, z) => [z, x] : (x, z) => [x, z],
+    along: alongZ ? [0, 1] : [1, 0], // plan unit vectors
+    across: alongZ ? [1, 0] : [0, 1],
+  };
+}
 
 // Planar polygon [[x, y, z], ...] → mesh; uv: u along `along` (unit plan vector), v up the slope.
 function face(pts, mat, along) {
@@ -47,133 +65,48 @@ function board(parent, mat, a, b, drop, out) {
     [p(a, 0.5, 0), p(b, 0.5, 0), p(b, 0.5, 1), p(a, 0.5, 1)], // top
   ];
   const along = [b[0] - a[0], b[2] - a[2]], len = Math.hypot(...along) || 1;
-  for (const q of quads) {
-    const m = face(q, mat, [along[0] / len, along[1] / len]);
-    m.material = mat;
-    parent.add(m);
-  }
+  for (const q of quads) parent.add(face(q, mat, [along[0] / len, along[1] / len]));
 }
 
 export function buildRoof(cfg, M) {
   const R = cfg.roof;
   const group = new THREE.Group();
   group.name = 'roof';
-  const { plate: P, overhang: O, rake, fascia: F } = R;
-  const mn = R.main, lo = R.low, wg = R.wing;
-  const m = mn.pitch, ml = lo.pitch, mw = wg.pitch;
-  const xa = mn.x0, xb = mn.x1, xm = (xa + xb) / 2, z1 = lo.z1;
-  const zk0 = mn.z0 - rake; // gable overhang at the bathroom end
-  const zw = wg.z1 + rake; // end of the wing roof
-  const zk1 = Math.max(mn.z1 + rake, zw); // the kitchen roof's gable end overhang, over the living room roof
-  const zr = z1 - (xm - xa); // where the living room ridge ends at the hip
-  // Double-pitch (broken) roof: the wing's shallow slope rises from its eave to the line
-  // of the old outside wall (xa), and the kitchen's steeper slope carries on from there
-  // up to the ridge; the other side of the ridge comes down at the kitchen pitch to the
-  // main eave. Both eaves sit on the walls (plate P), so the ridge ends up off-centre.
-  const xk = xa; // where the pitch breaks
-  const Hb = P + mw * (xa - wg.x0); // roof height at the break
-  const xr = (P - Hb + m * (xb + xa)) / (2 * m); // ridge line
-  const ridgeK = P + m * (xb - xr), ridgeL = P + ml * (xm - xa);
-  const SK = (x) => P + m * (xb - x), NK = (x) => Hb + m * (x - xa);
-  const SL = (x) => P + ml * (xb - x), NL = (x) => P + ml * (x - xa), Hp = (z) => P + ml * (z1 - z);
-  const W = (x) => P + mw * (x - wg.x0);
-  const heightAt = (x, z) => {
-    if (x <= xk && z <= zw && x >= wg.x0 - O) return W(x);
-    if (z <= zk1) return Math.min(SK(x), NK(x));
-    return Math.min(SL(x), NL(x), Hp(z));
-  };
+  const O = R.overhang ?? 12, K = R.rake ?? O, F = R.fascia ?? 6;
+  const g = gableGeometry(R);
+  const { P, h, vm, ridgeY, along, across } = g;
+  const ua = g.u0 - K, ub = g.u1 + K; // ends of the roof, past the gables
+  const eaves = [{ v: g.v0 - O, wall: g.v0, out: -1 }, { v: g.v1 + O, wall: g.v1, out: 1 }];
+  const outVec = (s, vec) => [vec[0] * s, vec[1] * s];
 
-  const shingle = M.shingles;
-  const top = new THREE.Group();
-  const roofFace = (pts, along) => {
-    top.add(face(pts, shingle, along));
-    const u = face(pts.map(([x, y, z]) => [x, y - 4, z]), M.roofUnder, along);
-    top.add(u);
-  };
-  const sk = (x, z) => [x, SK(x), z], nk = (x, z) => [x, NK(x), z];
-  const sl = (x, z) => [x, SL(x), z], nl = (x, z) => [x, NL(x), z], w3 = (x, z) => [x, W(x), z];
-  // kitchen roof: a gable at both ends, ridge along z
-  roofFace([sk(xb + O, zk0), sk(xb + O, zk1), [xr, ridgeK, zk1], [xr, ridgeK, zk0]], [0, 1]);
-  roofFace([nk(xk, zk0), [xr, ridgeK, zk0], [xr, ridgeK, zk1], nk(xk, zk1)], [0, 1]);
-  // living room roof: lower and shallower, hipped at the far end; its near end runs in
-  // under the kitchen roof, so the two meet along the kitchen roof's slopes
-  const zl0 = mn.z1;
-  roofFace([sl(xb + O, zl0), sl(xb + O, z1 + O), [xm, ridgeL, zr], [xm, ridgeL, zl0]], [0, 1]);
-  roofFace([[xb + O, Hp(z1 + O), z1 + O], [xm, ridgeL, zr], [xa - O, Hp(z1 + O), z1 + O]], [1, 0]);
-  // (no overhang where the entry porch roof is: the wall runs up to the porch roof there;
-  // the outline starts at that notch's inside corner so the fan stays inside it)
-  const zn = R.porch ? Math.min(Math.max(zl0, R.porch.z1 + R.porch.overhang), z1) : zl0;
-  roofFace(zn > zl0
-    ? [nl(xa, zn), nl(xa, zl0), [xm, ridgeL, zl0], [xm, ridgeL, zr], nl(xa - O, z1 + O), nl(xa - O, zn)]
-    : [nl(xa - O, zl0), [xm, ridgeL, zl0], [xm, ridgeL, zr], nl(xa - O, z1 + O)], [0, 1]);
-  // wing: a plain shed roof sloping down to its outside wall, with straight ends
-  roofFace([w3(wg.x0 - O, zk0), w3(xk, zk0), w3(xk, zw), w3(wg.x0 - O, zw)], [0, 1]);
-  // walls closing the gaps: the kitchen's gable end above the living room roof, and the
-  // end of the wing roof above the living room roof
-  const tri = (pts, z) => {
-    const mesh = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)))), M.sidingBoth);
-    mesh.position.z = z;
-    top.add(mesh);
-  };
-  tri([[xa, P], [xb, P], [xr, ridgeK], [xa, Hb]], mn.z1);
-  tri([[xa - O, NL(xa - O)], [xk, NL(xk)], [xk, W(xk)], [xa - O, W(xa - O)]], zw - 1); // shed end above the living room roof
-  group.add(top);
+  // the two slopes: shingles on top, the underside of the sheathing 4″ below
+  for (const e of eaves) {
+    const pts = [P(ua, h(e.v), e.v), P(ub, h(e.v), e.v), P(ub, ridgeY, vm), P(ua, ridgeY, vm)];
+    group.add(face(pts, M.shingles, along));
+    group.add(face(pts.map(([x, y, z]) => [x, y - 4, z]), M.roofUnder, along));
+  }
 
-  // fascia: eaves (level) and rakes (sloped)
-  const fas = M.fascia;
-  // under the entry porch roof the wall runs straight up to the roof, so the eave's fascia
-  // and soffit along that wall stop where the porch roof starts
-  const pr = R.porch, zPorch = pr ? Math.max(zw, pr.z1 + pr.overhang) : zw;
-  board(group, fas, sk(xb + O, zk0), sk(xb + O, zk1), F, [1, 0]);
-  board(group, fas, sl(xb + O, zk1), sl(xb + O, z1 + O), F, [1, 0]);
-  board(group, fas, [xa - O, Hp(z1 + O), z1 + O], [xb + O, Hp(z1 + O), z1 + O], F, [0, 1]);
-  board(group, fas, nl(xa - O, zPorch), nl(xa - O, z1 + O), F, [-1, 0]);
-  board(group, fas, w3(wg.x0 - O, zk0), w3(wg.x0 - O, zw), F, [-1, 0]);
-  for (const [a, b] of [[w3(wg.x0 - O, zk0), w3(xk, zk0)], [nk(xk, zk0), [xr, ridgeK, zk0]], [[xr, ridgeK, zk0], sk(xb + O, zk0)]]) board(group, fas, a, b, F, [0, -1]);
-  for (const [a, b] of [[w3(wg.x0 - O, zw), w3(xk, zw)], [nk(xk, zk1), [xr, ridgeK, zk1]], [[xr, ridgeK, zk1], sk(xb + O, zk1)]]) board(group, fas, a, b, F, [0, 1]);
+  // fascia: level along the eaves, sloped up the rakes at both gable ends
+  for (const e of eaves) board(group, M.fascia, P(ua, h(e.v), e.v), P(ub, h(e.v), e.v), F, outVec(e.out, across));
+  for (const [u, s] of [[ua, -1], [ub, 1]]) {
+    for (const e of eaves) board(group, M.fascia, P(u, h(e.v), e.v), P(u, ridgeY, vm), F, outVec(s, along));
+  }
 
-  // soffits under the eaves (from the fascia's bottom back to the wall) and their lights
-  const sof = (x0, z0, x1, z1s, y) => addBox(group, M.soffit, x0, y - 0.5, z0, x1 - x0, 0.5, z1s - z0, { cast: false });
-  const yK = SK(xb + O) - F, yL = SL(xb + O) - F, yWing = W(wg.x0 - O) - F;
-  sof(xb, mn.z0, xb + O, zk1, yK); // south, kitchen
-  sof(xb, zk1, xb + O, z1 + O, yL); // south, living room
-  sof(xa - O, z1, xb, z1 + O, yL); // west (hip end)
-  sof(xa - O, Math.max(wg.z1, zPorch), xa, z1, yL); // north, past the wing (and the porch)
-  sof(wg.x0 - O, mn.z0, wg.x0, wg.z1, yWing); // wing
+  // soffits under the eaves, from the fascia back to the wall, and their lights
+  const yS = h(eaves[0].v) - F;
+  const soffit = (uA, uB, vA, vB) => {
+    const [xa, , za] = P(uA, 0, vA), [xb, , zb] = P(uB, 0, vB);
+    addBox(group, M.soffit, Math.min(xa, xb), yS - 0.5, Math.min(za, zb), Math.abs(xb - xa), 0.5, Math.abs(zb - za), { cast: false });
+  };
+  for (const e of eaves) soffit(ua, ub, Math.min(e.v, e.wall), Math.max(e.v, e.wall));
   for (const [x, z] of R.lights || []) {
-    const y = x < wg.x0 + 1 ? yWing : z > zk1 ? yL : yK;
     const l = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 0.3, 20), M.canLens);
-    l.position.set(x, y - 0.6, z);
+    l.position.set(x, yS - 0.6, z);
     group.add(l);
   }
 
-  // entry porch roof: gable over the door, ridge running out from the wall. Its side over
-  // the bedroom wing comes down onto the wing roof, and its ridge runs back into the main
-  // roof (`back` inches past the wall; that part only above the ceilings).
-  if (pr) {
-    const pg = new THREE.Group();
-    const zc = (pr.z0 + pr.z1) / 2, half = (pr.z1 - pr.z0) / 2 + pr.overhang;
-    const xOut = pr.wall - pr.depth - pr.overhang, peak = pr.eave + pr.pitch * half;
-    const ps = (z) => pr.eave + pr.pitch * (half - Math.abs(z - zc));
-    const yb = Math.max(pr.eave, (R.ceilingClear ?? 98)), hw = half - (yb - pr.eave) / pr.pitch;
-    for (const side of [-1, 1]) {
-      const ze = zc + side * half;
-      const pts = [[xOut, pr.eave, ze], [pr.wall, pr.eave, ze], [pr.wall, peak, zc], [xOut, peak, zc]];
-      pg.add(face(pts, shingle, [1, 0]));
-      pg.add(face(pts.map(([x, y, z]) => [x, y - 3, z]), M.wood, [1, 0]));
-      if (pr.back) pg.add(face([[pr.wall, yb, zc + side * hw], [pr.wall + pr.back, yb, zc + side * hw], [pr.wall + pr.back, peak, zc], [pr.wall, peak, zc]], shingle, [1, 0]));
-      board(pg, fas, [xOut, pr.eave, ze], [pr.wall, pr.eave, ze], 5, [0, side]);
-      board(pg, fas, [xOut, ps(ze), ze], [xOut, peak, zc], 5, [-1, 0]);
-    }
-    // the wall above the door is closed: siding from below the eave line straight up to
-    // the underside of the porch roof (from the bedroom wing's end, where the wing roof is)
-    const za = Math.max(zc - half, wg.z1), zb = zc + half, under = (z) => ps(z) - 3, x = pr.wall - 0.6;
-    pg.add(face([[x, 90, zb], [x, 90, za], [x, under(za), za], [x, peak - 3, zc], [x, under(zb), zb]], M.sidingGable ??= Object.assign(M.siding.clone(), { side: THREE.DoubleSide }), [0, 1]));
-    group.add(pg);
-  }
-
-  // the living room roof on its own (for a ceiling following it), with its ridge line and
-  // where its hips meet the ridge
-  const low = { at: (x, z) => Math.min(SL(x), NL(x), Hp(z)), xm, zr };
-  return { group, heightAt, low, top: ridgeK };
+  const heightAt = (x, z) => h(g.uv(x, z)[1]);
+  // under: how far below the surface the underside of the roof is (siding and corner
+  // boards stop there, so they don't show through the shingles)
+  return { group, heightAt, under: 4.5, top: ridgeY };
 }

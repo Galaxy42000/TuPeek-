@@ -16,8 +16,11 @@ export default {
   drywallCeiling: { name: 'Ceiling', Material: 'Gypsum board (drywall), painted flat white' },
   windowTbd: { name: 'Window', Note: '⚠ Make and model not chosen yet' },
   doorTbd: { name: 'Door', Note: '⚠ Make and model not chosen yet' },
+  sidingTbd: { name: 'Siding', Note: '⚠ Not chosen yet' },
+  roofTbd: { name: 'Roof', Material: 'Asphalt shingles', Note: '⚠ Not chosen yet' },
+  foundationTbd: { name: 'Foundation skirt', Note: '⚠ Not chosen yet' },
 
   // used by the viewer's Framing layer (js/houseBuilder.js refers to these keys)
   studFraming: { name: 'Wall framing', Material: 'Kiln-dried SPF studs and plates (2×6 outside walls, 2×4 inside walls), doubled 2× headers' },
-  scissorTrusses: { name: 'Roof framing', Material: '⚠ Not designed yet' },
+  roofFraming: { name: 'Roof framing', Material: 'Kiln-dried SPF rafters, ridge board and ceiling joists', Note: '⚠ Not designed yet' },
 };

@@ -155,3 +155,53 @@ body.walking .orbit-hint { display: none; }
   #compass { left: 8px; bottom: 8px; }
   #compass svg { width: 76px; height: 76px; }
 }
+
+/* ---------- Blueprint (the Blueprint checkbox) ----------
+   The canvas is transparent and the grid paper is drawn behind it; the model's surfaces
+   are filled in the paper colour (js/main.js), so the grid shows only where there is
+   nothing in front of it. */
+:root { --bp-paper: #1d4e89; --bp-line: #eef4ff; --bp-faint: rgba(238, 244, 255, 0.55); }
+body.blueprint, body.blueprint #viewport {
+  background-color: var(--bp-paper);
+  background-image:
+    linear-gradient(rgba(238, 244, 255, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(238, 244, 255, 0.16) 1px, transparent 1px),
+    linear-gradient(rgba(238, 244, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(238, 244, 255, 0.07) 1px, transparent 1px);
+  background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+}
+body.blueprint .dim-label,
+body.blueprint .dim-label.room,
+body.blueprint .dim-label.wall,
+body.blueprint .dim-label.island,
+body.blueprint .dim-label.dimension {
+  background: var(--bp-paper); color: var(--bp-line); border: 1px solid var(--bp-faint);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-weight: 500; letter-spacing: 0.03em;
+}
+body.blueprint .dim-label.dimension.estimate { border-style: dashed; }
+
+body.blueprint #compass svg { filter: none; }
+body.blueprint #compass .dial { fill: var(--bp-paper); stroke: var(--bp-line); }
+body.blueprint #compass .ticks path { stroke: var(--bp-line); }
+body.blueprint #compass .needle-n { fill: var(--bp-line); }
+body.blueprint #compass .needle-s { fill: var(--bp-line); opacity: 0.35; }
+body.blueprint #compass .hub, body.blueprint #compass .letter { fill: var(--bp-line); }
+body.blueprint #compass .letter.n { fill: var(--bp-line); }
+body.blueprint #compass .heading { background: var(--bp-paper); border-color: var(--bp-faint); color: var(--bp-line); }
+
+#title-block { display: none; }
+body.blueprint #title-block {
+  display: block; position: fixed; right: 12px; bottom: 12px; min-width: 230px; padding: 8px 10px;
+  border: 2px solid var(--bp-line); background: var(--bp-paper); color: var(--bp-line);
+  font: 12px/1.35 ui-monospace, "SF Mono", Menlo, Consolas, monospace; pointer-events: none;
+}
+#title-block .tb-name {
+  font-size: 14px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  padding-bottom: 5px; margin-bottom: 5px; border-bottom: 1px solid var(--bp-line);
+}
+#title-block dl { display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; margin: 0; }
+#title-block dt { opacity: 0.7; text-transform: uppercase; }
+#title-block dd { margin: 0; }
+@media (max-width: 640px) {
+  body.blueprint #title-block { right: 8px; bottom: 8px; min-width: 0; font-size: 10.5px; }
+}

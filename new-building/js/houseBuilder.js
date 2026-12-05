@@ -212,7 +212,7 @@ export function buildHouse(cfg, focus) {
   // end, `below` the roof surface so they meet the walls at the wall height; the end above
   // the beam closes the gap up from the kitchen vault
   for (const c of (cfg.ceilings || []).filter((c) => c.follow === 'roof')) {
-    if (!roof) continue;
+    if (!roof?.low) continue; // needs a hipped roof (TuPeek's living room); the gable roof has none
     const { at, xm, zr } = roof.low;
     const below = at(c.x0, (c.z0 + c.z1) / 2) - H;
     const y = (x, z) => Math.max(H, at(x, z) - below);
@@ -320,7 +320,7 @@ export function buildHouse(cfg, focus) {
       const skin = new THREE.Group();
       for (const r of panelRects(L, H, ops)) sidingBox(skin, M.siding, r.x, r.y, -t - 0.6, r.w, r.h, 0.6);
       const prof = [];
-      for (let lx = 0; lx <= L; lx = Math.min(L, lx + 3) + (lx === L ? 1 : 0)) prof.push([lx, roof.heightAt(...toWorld(lx, -t - 0.6))]);
+      for (let lx = 0; lx <= L; lx = Math.min(L, lx + 3) + (lx === L ? 1 : 0)) prof.push([lx, roof.heightAt(...toWorld(lx, -t - 0.6)) - (roof.under ?? 0)]);
       if (Math.max(...prof.map((q) => q[1])) > H + 0.5) {
         const sh = new THREE.Shape([new THREE.Vector2(0, H), new THREE.Vector2(L, H), ...prof.reverse().map(([x, y]) => new THREE.Vector2(x, Math.max(H, y)))]);
         const band = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.6, bevelEnabled: false }), M.siding);
@@ -375,7 +375,7 @@ export function buildHouse(cfg, focus) {
   if (roof) {
     for (const [cx, cz, sx, sz] of cfg.roof.corners || []) {
       const cg = new THREE.Group(), board = new THREE.Group();
-      const top = roof.heightAt(cx + sx, cz + sz), w = 6.5;
+      const top = roof.heightAt(cx + sx, cz + sz) - (roof.under ?? 0), w = 6.5;
       cg.add(board);
       finish.push(board);
       addBox(board, M.exteriorTrim, sx > 0 ? cx - w : cx - 1.4, 0, sz > 0 ? cz - w : cz - 1.4, w + 1.4, top, w + 1.4);
@@ -466,8 +466,8 @@ export function buildHouse(cfg, focus) {
     rf.visible = false;
     root.add(rf);
     framingLayers.push(rf);
-    tag(rf, { id: 'Roof framing', type: 'Trusses and rafters', materials: ['scissorTrusses'],
-      notes: 'Scissor trusses 24″ on centre over the kitchen, hall and bathroom: each bottom chord follows the vaulted ceiling up from its wall, crosses the other under the peak and runs on to the far top chord, with a vertical web up from the crossing and one in each half (truss photos), a stick-framed hip roof over the living room (2×6 rafters to a ridge board, hip rafters at the corners and jack rafters on the end, as in the living room photo), and shed rafters over flat ceiling joists in the bedroom wing. ⚠ Spacing drawn to a typical layout.' });
+    tag(rf, { id: 'Roof framing', type: 'Rafters and ceiling joists', materials: ['roofFraming'],
+      notes: '2×6 common rafters 24″ on centre from the eaves up to a ridge board, a barge rafter under each rake overhang, and 2×6 ceiling joists across the top plates. ⚠ Spacing and sizes drawn to a typical layout, not designed.' });
   }
   // vault ends standing on a beam rather than a wall: a plate on the beam and studs up to
   // the last truss (over BEAM-2 in the photo)

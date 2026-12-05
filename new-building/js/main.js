@@ -7,15 +7,17 @@ import { buildHouse } from './houseBuilder.js';
 import { buildEnvironment } from './environmentBuilder.js';
 import { ROOMS } from '../rooms/index.js';
 import { IN, fmtIn, fmtFtIn } from './units.js';
-import { trueVec, POINTS } from './compass.js';
+import { trueVec, POINTS, capDir } from './compass.js';
 import MATERIALS from '../rooms/materials.js';
 import { overlapReport, resolveOverlaps } from './overlapCheck.js';
+import { addBlueprintLines } from './blueprint.js';
 
 const $ = (s) => document.querySelector(s);
 const viewport = $('#viewport');
 
 // ---------- renderer / scene ----------
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+// alpha: in blueprint mode the scene has no background and the grid paper behind the canvas shows
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
@@ -71,7 +73,8 @@ scene.add(highlight);
 // ---------- state ----------
 let room = null; // result of buildRoom + config
 let selected = null;
-const opts = { cutaway: true, ceiling: true, dims: false, framing: false, roof: true, plumbing: false, wiring: false, env: false };
+const opts = { cutaway: true, ceiling: true, dims: false, framing: false, roof: true, plumbing: false, wiring: false, env: false, blueprint: false };
+let viewName = 'overview'; // last camera preset, for the blueprint title block ('custom' once the camera is moved)
 
 // ---------- room loading ----------
 async function loadRoom(id) {
@@ -126,12 +129,12 @@ async function loadRoom(id) {
   if (room.wiring) room.wiring.visible = opts.wiring;
   $('#env-toggle').hidden = !(cfg.environment && !built.clip);
   showEnvironment();
+  applyBlueprint();
   setView('overview', false);
 }
 
 // Surroundings on: lawn instead of the plain ground plate, a sky with haze at the
 // distance, and a wider sun shadow so the nearby trees cast shade on the house.
-const PLAIN_SKY = new THREE.Color('#e4e9ee'), SKY = new THREE.Color('#c9dced');
 // The surroundings (whole-house model only) are built the first time they are shown,
 // outside the room's own group so the overlap fixer and click-to-inspect leave them alone.
 function showEnvironment() {
@@ -139,12 +142,11 @@ function showEnvironment() {
     room.env = buildEnvironment(room.cfg.environment, room.cfg.grade);
     room.env.scale.setScalar(IN);
     scene.add(room.env);
+    if (opts.blueprint) applyBlueprint();
   }
   const on = !!(opts.env && room?.env);
   if (room?.env) room.env.visible = on;
-  if (room?.ground) room.ground.visible = !on;
-  scene.background = on ? SKY : PLAIN_SKY;
-  scene.fog = on ? new THREE.Fog(SKY, 35, 75) : null;
+  applyBackdrop();
   const span = (sun.userData.span || 10) * (on ? 1.8 : 1), sc = sun.shadow.camera;
   sc.left = sc.bottom = -span;
   sc.right = sc.top = span;
@@ -161,6 +163,7 @@ function clipTo(built) {
     new THREE.Plane(new THREE.Vector3(0, 0, 1), -c.z0 * IN),
     new THREE.Plane(new THREE.Vector3(0, 0, -1), c.z1 * IN),
   ];
+  built.clipPlanes = planes; // blueprint materials clip the same way
   built.root.updateMatrixWorld(true);
   const p = new THREE.Vector3();
   built.root.traverse((o) => {
@@ -183,6 +186,18 @@ function viewPresets() {
     eye: { pos: v(f.x0 + fw * 0.1, 64, f.z1 - 14), target: v(f.x0 + fw * 0.62, 40, f.z0 + D * 0.15) },
     top: { pos: v(f.x0 + fw / 2, 2.4 * m, f.z0 + fd / 2 + 1), target: v(f.x0 + fw / 2, 0, f.z0 + fd / 2) },
   };
+  // elevations: level with the middle of the building (ground to roof), far enough back
+  // to fit it on screen, square on to its front (`front` in the config) or its right side
+  const grade = room.cfg.grade ?? 0, top = room.roof?.top ?? H, cy = (grade + top) / 2;
+  const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const elevation = ([dx, dz]) => {
+    const wide = dx ? fd : fw, deep = dx ? fw : fd;
+    const dist = deep / 2 + 1.25 * Math.max(wide / 2 / (tan * camera.aspect), (top - grade) / 2 / tan);
+    const cx = f.x0 + fw / 2, cz = f.z0 + fd / 2;
+    return { pos: v(cx + dx * dist, cy, cz + dz * dist), target: v(cx, cy, cz) };
+  };
+  presets.front = elevation(PLAN_OUT[frontSide()]);
+  presets.side = elevation(PLAN_OUT[RIGHT_OF[frontSide()]]);
   for (const [name, p] of Object.entries(room.views || room.cfg.views || {})) presets[name] = { pos: v(...p.pos), target: v(...p.target) };
   return presets;
 }
@@ -190,10 +205,15 @@ function viewPresets() {
 let tween = null;
 function setView(name, animate = true) {
   exitWalk();
-  // the outside view shows the whole shell: walls stay up so the siding and roof show
-  if (name === 'outside') setCutaway(false);
+  // views from outside show the whole shell: walls stay up so the siding and roof show;
+  // top down is the floor plan, so walls cut away and the roof comes off (untick Cut away
+  // walls there for a roof plan)
+  if (['outside', 'front', 'side'].includes(name)) setCutaway(false);
+  if (name === 'top') setCutaway(true);
   const p = viewPresets()[name];
   if (!p) return;
+  viewName = name;
+  updateTitleBlock();
   if (!animate) {
     camera.position.copy(p.pos);
     controls.target.copy(p.target);
@@ -227,6 +247,8 @@ function enterWalk() {
   walk.pitch = -0.12;
   document.body.classList.add('walking');
   $('#walk-btn').classList.add('active');
+  viewName = 'walk';
+  updateTitleBlock();
 }
 
 function exitWalk() {
@@ -429,6 +451,84 @@ function applyLabelVisibility() {
   for (const l of room.labels) l.visible = !l.userData.outside && (opts.dims || (selected !== null && labelOwner(l) === selected));
 }
 
+// ---------- front / side ----------
+// Plan side the front of the building faces: `front` in the config (default south).
+const PLAN_OUT = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
+const frontSide = () => (PLAN_OUT[room?.cfg.front] ? room.cfg.front : 'south');
+const RIGHT_OF = { south: 'east', east: 'north', north: 'west', west: 'south' }; // facing the front, its right-hand side
+
+// ---------- blueprint ----------
+// Blueprint on: the model is drawn as white lines on blueprint-blue grid paper, from any
+// camera (orbit, top down, front, walk). Every surface is filled flat in the paper colour,
+// so lines behind it stay hidden as on a drawing, and each mesh shows its edge lines
+// (js/blueprint.js). Glass gets no fill, so what is behind a window shows through it. The
+// plumbing and wiring layers keep their colours. The lines are made the first time they
+// are needed and kept, so switching back and forth is quick.
+const BLUEPRINT = { paper: '#1d4e89', line: '#eef4ff', highlight: '#ffd84a' };
+const DEFAULT_HIGHLIGHT = highlight.material.color.getHex();
+
+// fills (by the side of the material they replace) and the line material for this room
+function blueprintMaterials(r) {
+  if (r.bp) return r.bp;
+  const clippingPlanes = r.clipPlanes || null, fills = {};
+  r.bp = {
+    line: new THREE.LineBasicMaterial({ color: BLUEPRINT.line, toneMapped: false, clippingPlanes }),
+    fill: (src) => (fills[src.transparent ? 'glass' : src.side] ??= src.transparent
+      ? new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, clippingPlanes })
+      : new THREE.MeshBasicMaterial({ color: BLUEPRINT.paper, toneMapped: false, side: src.side, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, clippingPlanes })),
+  };
+  return r.bp;
+}
+
+function applyBlueprint() {
+  const on = opts.blueprint;
+  document.body.classList.toggle('blueprint', on);
+  highlight.material.color.set(on ? BLUEPRINT.highlight : DEFAULT_HIGHLIGHT);
+  applyBackdrop();
+  updateTitleBlock();
+  if (!room) return;
+  const bp = on && blueprintMaterials(room);
+  const skip = [room.plumbing, room.wiring];
+  if (on) for (const top of [room.root, room.env]) if (top) addBlueprintLines(top, { material: bp.line, skip }); // only meshes without lines yet
+  const paint = (m) => {
+    const d = m.userData;
+    if (on) {
+      d.bpOriginal ??= m.material;
+      m.material = Array.isArray(d.bpOriginal) ? d.bpOriginal.map((x) => bp.fill(x)) : bp.fill(d.bpOriginal);
+      if (d.bpLines) d.bpLines.visible = true;
+    } else if (d.bpOriginal) {
+      m.material = d.bpOriginal;
+      if (d.bpLines) d.bpLines.visible = false;
+    }
+  };
+  const visit = (o) => {
+    if (skip.includes(o)) return;
+    if (o.isMesh) paint(o);
+    for (const c of [...o.children]) visit(c);
+  };
+  for (const top of [room.root, room.env]) if (top) visit(top);
+}
+
+// sky (or the blueprint paper behind the canvas), fog and the plain ground plate
+const PLAIN_SKY = new THREE.Color('#e4e9ee'), SKY = new THREE.Color('#c9dced');
+function applyBackdrop() {
+  const env = !!(opts.env && room?.env);
+  if (room?.ground) room.ground.visible = !env && !opts.blueprint;
+  scene.background = opts.blueprint ? null : env ? SKY : PLAIN_SKY;
+  scene.fog = env && !opts.blueprint ? new THREE.Fog(SKY, 35, 75) : null;
+}
+
+const VIEW_NAMES = { overview: 'Overview (perspective)', eye: 'Eye level (perspective)', top: 'Plan (top down)', outside: 'Outside (perspective)', walk: 'Walk-through', custom: 'Perspective' };
+function updateTitleBlock() {
+  if (!opts.blueprint) return;
+  const entry = ROOMS.find((r) => r.id === $('#room-select').value);
+  const front = frontSide();
+  $('#title-block .tb-name').textContent = $('.brand').textContent;
+  $('#title-block .tb-sheet').textContent = entry?.name || '';
+  $('#title-block .tb-view').textContent = { front: `Front elevation (${capDir(front)})`, side: `Side elevation (${capDir(RIGHT_OF[front])})` }[viewName] || VIEW_NAMES[viewName] || viewName;
+  $('#title-block .tb-date').textContent = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+}
+
 // ---------- UI wiring ----------
 const sel = $('#room-select');
 for (const r of ROOMS) sel.add(new Option(r.name, r.id));
@@ -445,6 +545,9 @@ $('#t-plumbing').addEventListener('change', (e) => { opts.plumbing = e.target.ch
 $('#t-wiring').addEventListener('change', (e) => { opts.wiring = e.target.checked; if (room?.wiring) room.wiring.visible = opts.wiring; });
 $('#t-env').addEventListener('change', (e) => { opts.env = e.target.checked; showEnvironment(); });
 $('#t-framing').addEventListener('change', (e) => { opts.framing = e.target.checked; showFraming(); });
+$('#t-blueprint').addEventListener('change', (e) => { opts.blueprint = e.target.checked; applyBlueprint(); });
+// moving the camera by hand leaves the named view behind
+controls.addEventListener('start', () => { if (viewName !== 'custom') { viewName = 'custom'; updateTitleBlock(); } });
 $('#hud-toggle').addEventListener('click', () => document.body.classList.toggle('hud-collapsed'));
 
 window.addEventListener('resize', () => {
