@@ -112,6 +112,47 @@ export function sidingTexture(color, module = 8) {
   return toTexture(c, S);
 }
 
+// Concrete masonry units (CMU, 8 × 8 × 16 nominal) in running bond: blocks 15⅝″ × 7⅝″
+// with ⅜″ mortar joints, u along the wall, v up, joints on every 8″ course from v = 0.
+export function cmuTexture(color, mortar) {
+  const SX = 32, SY = 16, k = 16, j = 0.375 * k;
+  const [c, ctx] = canvas(SX * k, SY * k);
+  const r = rng(21);
+  ctx.fillStyle = mortar;
+  ctx.fillRect(0, 0, SX * k, SY * k);
+  for (let row = 0; row < 2; row++) {
+    for (let col = -1; col < 2; col++) {
+      const x = (col * 16 + row * 8) * k, y = row * 8 * k;
+      ctx.fillStyle = shade(color, (r() - 0.5) * 0.04);
+      ctx.fillRect(x + j / 2, y + j / 2, 16 * k - j, 8 * k - j);
+    }
+  }
+  for (let i = 0; i < 4000; i++) {
+    ctx.fillStyle = shade(color, (r() - 0.5) * 0.16);
+    ctx.globalAlpha = 0.5;
+    ctx.fillRect(r() * SX * k, r() * SY * k, 1.5, 1.5);
+  }
+  ctx.globalAlpha = 1;
+  return toTexture(c, SX, SY);
+}
+
+// Brick (modular, 7⅝ × 2¼ with ⅜″ joints, three courses to 8″) in running bond.
+export function brickTexture(color, mortar) {
+  const SX = 16, SY = 8, k = 24, j = 0.375 * k, course = 8 / 3;
+  const [c, ctx] = canvas(SX * k, SY * k);
+  const r = rng(33);
+  ctx.fillStyle = mortar;
+  ctx.fillRect(0, 0, SX * k, SY * k);
+  for (let row = 0; row < 3; row++) {
+    for (let col = -1; col < 2; col++) {
+      const x = (col * 8 + (row % 2) * 4) * k, y = row * course * k;
+      ctx.fillStyle = shade(color, (r() - 0.5) * 0.14, (r() - 0.5) * 0.06);
+      ctx.fillRect(x + j / 2, y + j / 2, 8 * k - j, course * k - j);
+    }
+  }
+  return toTexture(c, SX, SY);
+}
+
 // Asphalt shingles: u along the eave, v up the slope.
 export function shingleTexture(color) {
   const S = 36, PX = 512, k = PX / S, course = 5.625;
@@ -222,7 +263,8 @@ export function createMaterials(p) {
     return std('#ffffff', 0.38, 0, { map: t });
   };
   // planks are drawn running along x (plan east–west); turn them for north–south
-  const floorMap = woodTexture(p.floor, p.floorPlankWidth);
+  // floor: wood planks, or a concrete slab (floorType: 'concrete')
+  const floorMap = p.floorType === 'concrete' ? speckleTexture(p.floor) : woodTexture(p.floor, p.floorPlankWidth);
   if (p.floorBoards === 'north-south') floorMap.rotation = Math.PI / 2;
   // countertop stone: a photo of the actual slab when there is one, else a speckle pattern
   const stone = p.counterPhoto

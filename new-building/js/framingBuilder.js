@@ -165,6 +165,46 @@ export function wallFraming(mat, L, t, H, ops, topAt, cuts = []) {
   return m;
 }
 
+// A concrete block (CMU) wall, shown by the Framing checkbox in place of studs: 8 × 8 × 16
+// blocks (15⅝ × 7⅝ × the wall's thickness, ⅜″ mortar joints) in running bond on 8″
+// courses from the footing (below `grade`) up to H, then up the gable under topAt(x)
+// with the blocks cut to the slope. Openings are left out of the coursing and get a
+// lintel over them, 8″ deep (16″ over a wide opening), bearing 8″ each side.
+// Same frame and calling convention as wallFraming; one instanced mesh per wall.
+export function blockFraming(mat, L, t, H, ops, topAt, grade = 0) {
+  const fm = new Members();
+  const J = 0.375, zc = -t / 2, up = [0, 1, 0], C = 8;
+  const block = (x0, x1, y0, y1) => {
+    // mortar joints: inside ends and the top of each block (not at the ends of the wall)
+    const a = x0 > 0.01 ? x0 + J / 2 : x0, b = x1 < L - 0.01 ? x1 - J / 2 : x1;
+    if (b - a > 0.3 && y1 - y0 > J + 0.3) fm.add([a, (y0 + y1 - J) / 2, zc], [b, (y0 + y1 - J) / 2, zc], up, y1 - y0 - J, t);
+  };
+  const lintels = ops.map((o) => {
+    const y = Math.ceil((o.bottom + o.height) / C - 0.01) * C, h = o.width > 96 ? 2 * C : C;
+    return { a: Math.max(0, o.start - C), b: Math.min(L, o.start + o.width + C), y, h };
+  });
+  for (const l of lintels) fm.add([l.a, l.y + (l.h - J) / 2, zc], [l.b, l.y + (l.h - J) / 2, zc], up, l.h - J, t);
+  const top = (x) => (topAt ? Math.max(H, topAt(Math.min(L, Math.max(0, x)))) : H);
+  let peak = H;
+  if (topAt) for (let i = 0; i <= 64; i++) peak = Math.max(peak, top((L * i) / 64));
+  for (let y = Math.floor(grade / C) * C, row = 0; y < peak - 0.5; y += C, row++) {
+    // what this course leaves out: openings it passes through, lintels it meets
+    const gaps = [
+      ...ops.filter((o) => o.bottom < y + C - 0.01 && o.bottom + o.height > y + 0.01).map((o) => [o.start, o.start + o.width]),
+      ...lintels.filter((l) => l.y < y + C - 0.01 && l.y + l.h > y + 0.01).map((l) => [l.a, l.b]),
+    ];
+    for (let x = row % 2 ? -C : 0; x < L; x += 2 * C) {
+      let segs = [[Math.max(0, x), Math.min(L, x + 2 * C)]];
+      for (const [g0, g1] of gaps) segs = segs.flatMap(([a, b]) => (g1 <= a || g0 >= b ? [[a, b]] : [[a, Math.min(b, g0)], [Math.max(a, g1), b]].filter(([p, q]) => q - p > 0.3)));
+      for (const [a, b] of segs) {
+        const y1 = y + C <= H ? y + C : Math.min(y + C, top(a), top(b));
+        if (y1 - y > 1) block(a, b, y, y1);
+      }
+    }
+  }
+  return fm.mesh(mat, 'block wall');
+}
+
 // A short gable wall standing on a beam or a wall top and closing the end of a vault (as
 // over BEAM-2 in the photo): a plate along x at `base`, studs 16″ on centre up to the
 // raked plate under topAt(x), which is straight between the breakpoints xs. The wall

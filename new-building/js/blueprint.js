@@ -97,7 +97,10 @@ export function addBlueprintLines(root, { material, skip = [], angle = 20 } = {}
   const cosLimit = Math.cos(THREE.MathUtils.degToRad(angle));
   for (const m of meshes) {
     const pts = [];
-    if (m.isInstancedMesh) {
+    if (m.userData.bpEdges) {
+      // the mesh gives its own outline (pairs of points in its frame)
+      for (const p of m.userData.bpEdges) pts.push(new THREE.Vector3(...p));
+    } else if (m.isInstancedMesh) {
       // framing: every copy of the member's edges, no seam check
       const e = new THREE.EdgesGeometry(m.geometry, angle), src = e.attributes.position, mt = new THREE.Matrix4();
       for (let i = 0; i < m.count; i++) {
@@ -273,6 +276,18 @@ export function planDrawing(cfg, { cut, paper, line, clippingPlanes = null, roof
     }).map((o) => [o.at, o.at + o.width]);
     for (const [p, q] of freeIntervals(len, gaps)) quad(...at(ax, a0 + p, b0), ...at(ax, a0 + q, b1));
   }
+  const outline = [];
+  const rect = (x0, z0, x1, z1, yy = 1) => { const c = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => new THREE.Vector3(x, yy, z)); for (let i = 0; i < 4; i++) outline.push(c[i], c[(i + 1) % 4]); };
+  for (const fp of cfg.fireplaces || []) {
+    const fb = fp.firebox, fx0 = (fp.x0 + fp.x1) / 2 - fb.width / 2, fx1 = fx0 + fb.width, fz = fp.z1 - fb.depth;
+    quad(fp.x0, fp.z0, fp.x1, fz);
+    quad(fp.x0, fz, fx0, fp.z1);
+    quad(fx1, fz, fp.x1, fp.z1);
+    rect(fp.x0, fp.z0, fp.x1, fp.z1, y + 0.02);
+    rect(fx0, fz, fx1, fp.z1, y + 0.02);
+    if (fp.hearth) { const hw = fp.hearth.width ?? fb.width + 24, cx = (fp.x0 + fp.x1) / 2; rect(cx - hw / 2, fp.z1, cx + hw / 2, fp.z1 + fp.hearth.depth, 2); }
+  }
+  if (outline.length) group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(outline), lineMat));
   const capGeo = new THREE.BufferGeometry();
   capGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   capGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -288,9 +303,12 @@ export function planDrawing(cfg, { cut, paper, line, clippingPlanes = null, roof
     const ax = s.along === 'x', a0 = ax ? w.x0 : w.z0;
     const inner = { south: w.z1, north: w.z0, west: w.x0, east: w.x1 }[w.inside];
     const outer = ax ? w.z0 + w.z1 - inner : w.x0 + w.x1 - inner;
-    for (const o of w.openings || []) {
-      if (o.type !== 'door' || o.door !== 'swing') continue;
-      const atStart = o.hinge === (ax ? 'west' : 'north'), j = a0 + o.at;
+    const start = ax ? 'west' : 'north';
+    // a pair of doors is two leaves, hinged at each jamb
+    const leaves = (w.openings || []).filter((o) => o.type === 'door').flatMap((o) => o.door === 'swing' ? [o]
+      : o.door === 'pair' ? [{ ...o, width: o.width / 2, hinge: start }, { ...o, at: o.at + o.width / 2, width: o.width / 2, hinge: 'other' }] : []);
+    for (const o of leaves) {
+      const atStart = o.hinge === start, j = a0 + o.at;
       const pivot = at(ax, atStart ? j + 0.75 : j + o.width - 0.75, o.swing === 'out' ? outer : inner);
       const closed = at(ax, atStart ? 1 : -1, 0), open = o.swing === 'out' ? s.into.map((v) => -v) : s.into, r = o.width - 1.5;
       const p = (k, c) => new THREE.Vector3(pivot[0] + (closed[0] * c + open[0] * k) * r, 1, pivot[1] + (closed[1] * c + open[1] * k) * r);

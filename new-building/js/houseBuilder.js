@@ -8,9 +8,9 @@ import { buildRoom, placeFootprint } from './roomBuilder.js';
 import { buildDecks } from './deckBuilder.js';
 import { buildPlumbing } from './plumbingBuilder.js';
 import { buildWiring } from './wiringBuilder.js';
-import { sidingTexture, shingleTexture, stoneTexture, tileTexture, speckleTexture } from './materials.js';
+import { sidingTexture, shingleTexture, stoneTexture, tileTexture, speckleTexture, cmuTexture, brickTexture } from './materials.js';
 import { buildRoof } from './roofBuilder.js';
-import { framingMaterial, wallFraming, roofFraming, gableFraming } from './framingBuilder.js';
+import { framingMaterial, wallFraming, blockFraming, roofFraming, gableFraming } from './framingBuilder.js';
 import { fmtIn, fmtFt, fmtFtIn } from './units.js';
 import { trueDir, capDir } from './compass.js';
 
@@ -32,6 +32,8 @@ const SIDES = {
   east: { rot: Math.PI / 2, origin: (w) => [w.x1, w.z1], along: 'z', flip: true, normal: [1, 0], leftEnd: 'south' },
 };
 const insideFace = (w) => ({ south: w.z1, north: w.z0, west: w.x0, east: w.x1 })[w.inside];
+
+const shade = (hex, dl) => '#' + new THREE.Color(hex).offsetHSL(0, 0, dl).getHexString();
 
 const CORNER_ROT = { 'north-west': 0, 'north-east': -Math.PI / 2, 'south-east': Math.PI, 'south-west': Math.PI / 2 };
 
@@ -67,6 +69,14 @@ export function buildHouse(cfg, focus) {
     stoneStep: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.85, map: speckleTexture(cfg.palette.stoneStep || '#8c8f93') }),
     obscureGlass: new THREE.MeshStandardMaterial({ color: '#e9eef0', roughness: 0.35, transparent: true, opacity: 0.7 }),
     dimension: new THREE.MeshBasicMaterial({ color: '#3d4b5c' }),
+    // concrete block walls (construction: 'cmu'): bare block outside, painted block inside
+    cmuOut: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, map: cmuTexture(cfg.palette.cmu || '#a3a19b', cfg.palette.mortar || '#b9b6ae') }),
+    cmuIn: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, map: cmuTexture(cfg.palette.walls || '#ebe8e1', shade(cfg.palette.walls || '#ebe8e1', -0.06)) }),
+    cmuBlock: std(cfg.palette.cmu || '#a3a19b', 0.95),
+    frame: std(cfg.palette.frames || '#3a3631', 0.4, 0.3),
+    slabJoint: std('#5d5c58', 0.9),
+    brick: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, map: brickTexture(cfg.palette.brick || '#8e4b3a', cfg.palette.brickMortar || '#c9c2b6') }),
+    firebox: std('#2b2724', 0.95),
   });
   const colors = {};
   const ctx = {
@@ -113,7 +123,7 @@ export function buildHouse(cfg, focus) {
     // subfloor sits a hair below the room floors so it only shows under walls and doorways
     tag(addBox(root, M.floor, x0, -1.05, z0, x1 - x0, 1, z1 - z0, { cast: false }), { id: 'Floor', type: 'Floor', materials: mats(undefined, 'floor') });
     // stone skirt from the ground up to the cap at floor level (1½″ proud of the wall)
-    if (grade < -1.05) tag(addBox(root, M.stone, x0 - 1.5, grade - 0.6, z0 - 1.5, x1 - x0 + 3, -2.5 - grade + 0.6, z1 - z0 + 3), { id: 'Stone skirt', type: 'Stone veneer skirt', height: -grade, materials: mats(undefined, 'stone'), notes: `From the ground up to the floor, about ${fmtIn(-grade)}. ⚠ Height estimated from the photos.` });
+    if (grade < -1.05 && cfg.construction !== 'cmu') tag(addBox(root, M.stone, x0 - 1.5, grade - 0.6, z0 - 1.5, x1 - x0 + 3, -2.5 - grade + 0.6, z1 - z0 + 3), { id: 'Stone skirt', type: 'Stone veneer skirt', height: -grade, materials: mats(undefined, 'stone'), notes: `From the ground up to the floor, about ${fmtIn(-grade)}. ⚠ Height estimated from the photos.` });
     // flat ceiling everywhere except under the vaults
     let flat = [{ x: x0, y: z0, w: x1 - x0, h: z1 - z0 }];
     for (const v of [...vaults, ...(cfg.ceilings || []), ...(cfg.slopes || [])]) flat = carve(flat, { x: v.x0, y: v.z0, w: v.x1 - v.x0, h: v.z1 - v.z0 });
@@ -307,15 +317,30 @@ export function buildHouse(cfg, focus) {
     const fin = new THREE.Group();
     g.add(fin);
     finish.push(fin);
-    for (const r of rects) addBox(fin, M.wall, r.x, r.y, -t, r.w, r.h, t, { cast: false });
     const toWorld = (lx, lz) => [ox + lx * Math.cos(fr.rot) + lz * Math.sin(fr.rot), oz - lx * Math.sin(fr.rot) + lz * Math.cos(fr.rot)];
-    const studs = wallFraming(FM, L, t, H, ops, wallTop(cfg, spec, roof, (lx) => toWorld(lx, -t / 2), fr.along), beamCuts);
-    studs.visible = false;
-    g.add(studs);
-    framingLayers.push(studs);
-    tag(studs, { id: `${spec.id} (framing)`, type: 'Wall framing', depth: t, materials: ['studFraming'],
-      notes: `${t >= 5.5 ? '2×6' : '2×4'} studs 16″ on centre on a bottom plate and a double top plate, with king and jack studs, headers and sills around the openings. ⚠ Stud layout drawn to standard spacing, not counted from the photos.` });
-    if (spec.exterior && roof) {
+    const cmu = (spec.construction ?? (spec.exterior ? cfg.construction : undefined)) === 'cmu';
+    if (cmu) {
+      // block faces (painted inside, bare outside), from the footing below grade up to H,
+      // then up to the roof as a gable
+      const gb = Math.min(0, grade - 0.6);
+      const topAt = roof && spec.exterior ? (lx) => roof.heightAt(...toWorld(lx, -t)) - (roof.under ?? 0) : null;
+      fin.add(masonryWall(spec.exterior ? [M.cmuOut, M.cmuIn, M.cmuIn] : [M.cmuIn, M.cmuIn, M.cmuIn], L, t, gb, H, ops, topAt));
+      const blocks = blockFraming(M.cmuBlock, L, t, H, ops, topAt, grade);
+      blocks.visible = false;
+      g.add(blocks);
+      framingLayers.push(blocks);
+      tag(blocks, { id: `${spec.id} (blocks)`, type: 'Concrete block wall', depth: t, materials: ['cmuBlock'],
+        notes: `8 × 8 × 16 concrete blocks (${fmtIn(t)} thick) in running bond on 8″ courses, from the footing up${topAt ? ' and up the gable to the roof' : ''}, with a lintel over each opening. ⚠ Coursing drawn to the standard module; lintels, bond beams, grout and reinforcing not designed.` });
+    } else {
+      for (const r of rects) addBox(fin, M.wall, r.x, r.y, -t, r.w, r.h, t, { cast: false });
+      const studs = wallFraming(FM, L, t, H, ops, wallTop(cfg, spec, roof, (lx) => toWorld(lx, -t / 2), fr.along), beamCuts);
+      studs.visible = false;
+      g.add(studs);
+      framingLayers.push(studs);
+      tag(studs, { id: `${spec.id} (framing)`, type: 'Wall framing', depth: t, materials: ['studFraming'],
+        notes: `${t >= 5.5 ? '2×6' : '2×4'} studs 16″ on centre on a bottom plate and a double top plate, with king and jack studs, headers and sills around the openings. ⚠ Stud layout drawn to standard spacing, not counted from the photos.` });
+    }
+    if (spec.exterior && roof && !cmu) {
       // siding on the outside face, up to the roof; the stone cap runs along the bottom
       const skin = new THREE.Group();
       for (const r of panelRects(L, H, ops)) sidingBox(skin, M.siding, r.x, r.y, -t - 0.6, r.w, r.h, 0.6);
@@ -334,16 +359,17 @@ export function buildHouse(cfg, focus) {
       tag(cap, { id: 'Stone cap', type: 'Stone skirt cap', materials: mats(undefined, 'stone') });
     }
     const endA = fr.along === 'x' ? 'west' : 'north';
-    tag(g, { id: spec.id, type: spec.exterior ? 'Exterior wall' : 'Interior wall', width: L, height: H, depth: t, materials: mats(spec.materials, 'walls'), notes: spec.notes });
+    tag(g, { id: spec.id, type: cmu ? `${spec.exterior ? 'Exterior' : 'Interior'} wall, concrete block` : spec.exterior ? 'Exterior wall' : 'Interior wall', width: L, height: H, depth: t, materials: mats(spec.materials, cmu ? 'masonry' : 'walls'), notes: spec.notes });
 
     for (const o of ops) {
       const og = new THREE.Group();
       g.add(og);
-      F.opening(og, ctx, o, t);
+      if (cmu) masonryOpening(og, M, o, t);
+      else F.opening(og, ctx, o, t);
       if (!spec.exterior && o.type !== 'opening' && o.casing !== false) backCasing(og, M, o, t);
       if (o.type === 'door') doorLeaf(og, ctx, o, t);
-      if (spec.exterior && roof && o.type !== 'opening') exteriorTrim(og, M, o, t);
-      const kind = o.type === 'window' ? 'Window' : o.type === 'opening' ? 'Cased opening' : { swing: 'Hinged door', pocket: 'Pocket door', bypass: 'Bypass (sliding) doors', slider: 'Sliding glass door', bifold: 'Bifold doors' }[o.door] || 'Doorway';
+      if (spec.exterior && roof && !cmu && o.type !== 'opening') exteriorTrim(og, M, o, t);
+      const kind = o.type === 'window' ? (o.kind || 'Window') : o.type === 'opening' ? 'Cased opening' : { swing: 'Hinged door', pair: 'Pair of hinged doors', pocket: 'Pocket door', bypass: 'Bypass (sliding) doors', slider: 'Sliding glass door', bifold: 'Bifold doors' }[o.door] || 'Doorway';
       tag(og, {
         id: o.id, type: kind, wall: spec.id, width: o.width, height: o.height, bottom: o.bottom || undefined,
         materials: mats(o.materials, { window: 'windows', door: 'doors' }[o.type]),
@@ -353,7 +379,7 @@ export function buildHouse(cfg, focus) {
     }
 
     // baseboards on finished faces, broken at doorways
-    if (cfg.style?.baseboard !== false) {
+    if (cfg.style?.baseboard !== false && !cmu) {
       const doors = ops.filter((o) => o.bottom === 0).map((o) => [o.start, o.start + o.width]);
       for (const [a, b] of freeIntervals(L, doors)) {
         addBox(fin, M.trim, a, 0, 0, b - a, 4.5, 0.6, { cast: false });
@@ -386,8 +412,58 @@ export function buildHouse(cfg, focus) {
 
   // stone steps on the ground: [x0, z0, x1, z1, top] (plan inches, top relative to the floor)
   for (const s of cfg.stoneSteps || []) {
+    if (s.material === 'concrete') {
+      const [x0, z0, x1, z1] = s.box;
+      tag(addBox(root, M.stoneStep, x0, grade - 0.6, z0, x1 - x0, s.top - grade + 0.6, z1 - z0), { id: s.id, type: s.type || 'Concrete pad', width: x1 - x0, depth: z1 - z0, height: s.top - grade, materials: s.materials, notes: s.notes });
+      continue;
+    }
     const [x0, z0, x1, z1] = s.box;
-    tag(addBox(root, M.stoneStep, x0, grade - 0.6, z0, x1 - x0, s.top - grade + 0.6, z1 - z0), { id: s.id, type: 'Stone step', width: z1 - z0, depth: x1 - x0, height: s.top - grade, materials: s.materials, notes: s.notes });
+    tag(addBox(root, M.stoneStep, x0, grade - 0.6, z0, x1 - x0, s.top - grade + 0.6, z1 - z0), { id: s.id, type: s.type || 'Stone step', width: z1 - z0, depth: x1 - x0, height: s.top - grade, materials: s.materials, notes: s.notes });
+  }
+
+  // fireplaces: a masonry mass x0–x1 × z0–z1 (z1 = the face toward the room, `facing`
+  // 'south' only for now) from the footing up to `height`, with the firebox open to the
+  // room, a hearth in front of it, and a chimney stack { x0, x1, z0, z1, top } above
+  for (const fp of cfg.fireplaces || []) {
+    const g = new THREE.Group();
+    root.add(g);
+    const { x0, x1, z0, z1 } = fp, fb = fp.firebox, top = fp.height ?? H, gb = grade - 0.6, B = M.brick;
+    const fx0 = (x0 + x1) / 2 - fb.width / 2, fx1 = fx0 + fb.width, fz = z1 - fb.depth, fy = fb.bottom ?? 0, fh = fy + fb.height;
+    addBox(g, B, x0, gb, z0, x1 - x0, top - gb, fz - z0); // behind the firebox
+    addBox(g, B, x0, gb, fz, fx0 - x0, top - gb, z1 - fz); // either side
+    addBox(g, B, fx1, gb, fz, x1 - fx1, top - gb, z1 - fz);
+    addBox(g, B, fx0, fh, fz, fb.width, top - fh, z1 - fz); // over the opening
+    addBox(g, B, fx0, gb, fz, fb.width, fy - gb, z1 - fz); // under the firebox floor
+    // sooty firebrick lining
+    const L0 = 0.5;
+    addBox(g, M.firebox, fx0, fy, fz, fb.width, fb.height, L0, { cast: false });
+    addBox(g, M.firebox, fx0, fy, fz + L0, L0, fb.height, fb.depth - L0, { cast: false });
+    addBox(g, M.firebox, fx1 - L0, fy, fz + L0, L0, fb.height, fb.depth - L0, { cast: false });
+    addBox(g, M.firebox, fx0 + L0, fh - L0, fz + L0, fb.width - 2 * L0, L0, fb.depth - L0, { cast: false });
+    addBox(g, M.firebox, fx0 + L0, fy, fz + L0, fb.width - 2 * L0, 0.25, fb.depth - L0, { cast: false });
+    if (fp.hearth) {
+      const hw = fp.hearth.width ?? fb.width + 24;
+      addBox(g, M.stoneStep, (x0 + x1) / 2 - hw / 2, fy, z1, hw, fp.hearth.thickness ?? 1, fp.hearth.depth);
+    }
+    const c = fp.chimney;
+    if (c) {
+      addBox(g, B, c.x0, top, c.z0, c.x1 - c.x0, c.top - top, c.z1 - c.z0);
+      addBox(g, M.stoneStep, c.x0 - 1.5, c.top, c.z0 - 1.5, c.x1 - c.x0 + 3, 3, c.z1 - c.z0 + 3); // concrete crown
+      addBox(g, M.firebox, (c.x0 + c.x1) / 2 - 5, c.top + 3, (c.z0 + c.z1) / 2 - 5, 10, 4, 10); // flue tile
+    }
+    tag(g, { id: fp.id || 'Fireplace', type: fp.type || 'Fireplace', width: x1 - x0, depth: z1 - z0, materials: fp.materials, notes: fp.notes });
+    label(g, fp.id || 'Fireplace', (x0 + x1) / 2, fh + 6, z1 + 2);
+  }
+
+  // control joints sawn in a concrete floor slab: { from: [x, z], to: [x, z] }
+  for (const j of cfg.slabJoints || []) {
+    const [x0, z0] = j.from, [x1, z1] = j.to;
+    const jg = new THREE.Group();
+    jg.position.set(x0, 0, z0);
+    jg.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
+    addBox(jg, M.slabJoint, 0, 0, -0.125, Math.hypot(x1 - x0, z1 - z0), 0.04, 0.25, { cast: false });
+    root.add(jg);
+    tag(jg, { id: j.id || 'Control joint', type: 'Control joint in the slab', length: Math.hypot(x1 - x0, z1 - z0), notes: j.notes });
   }
 
   // ---------- fixtures ----------
@@ -513,7 +589,10 @@ function focusRoom(cfg, name, { root, ceiling, labels, wallGroups, label, H }) {
   for (const [side, s] of Object.entries(sides)) {
     const found = cfg.walls.filter(s.find);
     // stop just inside the wall's far face so nothing from the next room shows; open sides are cut at the room edge
-    margin[side] = found.length ? Math.max(...found.map(s.t)) - 0.05 : 0;
+    // (outside walls whole, so their outside face closes the box)
+    margin[side] = found.length ? Math.max(...found.map(s.t)) + (found.every((w) => w.exterior) ? 0.05 : -0.05) : 0;
+    // and far enough to keep a fireplace built into the wall whole
+    for (const fp of cfg.fireplaces || []) if (side === 'north' && Math.abs(fp.z1 - r.z0) < 0.5 && overlaps(fp.x0, fp.x1, r.x0, r.x1)) margin[side] = Math.max(margin[side], r.z0 - fp.z0 + 0.05);
     const [x0, z0, x1, z1] = s.edge;
     const len = Math.hypot(x1 - x0, z1 - z0);
     const center = new THREE.Vector3((x0 + x1) / 2, H / 2, (z0 + z1) / 2);
@@ -568,6 +647,79 @@ function sidingBox(parent, mat, x, y, z, w, h, d) {
   return m;
 }
 
+// A masonry wall as one solid: its elevation (from y0 at the footing up to H, then up
+// to topAt(x) under a roof) with the openings cut through, `t` thick in the wall's frame
+// (body z ∈ [-t, 0]). One piece, so the blueprint draws no seams across it. mats =
+// [outside face, inside face, edges and jambs]; UVs follow the wall (u = x, v = y).
+function masonryWall(mats, L, t, y0, H, ops, topAt) {
+  const pts = [new THREE.Vector2(0, y0), new THREE.Vector2(L, y0)];
+  if (topAt) {
+    const prof = [];
+    for (let x = L; x >= 0; x -= 3) prof.push(new THREE.Vector2(x, Math.max(H, topAt(x))));
+    if (prof[prof.length - 1].x > 0) prof.push(new THREE.Vector2(0, Math.max(H, topAt(0))));
+    pts.push(...prof.filter((p, i, a) => i === 0 || i === a.length - 1 || Math.abs(p.y - a[i - 1].y - (a[i + 1].y - p.y)) > 0.01));
+  } else pts.push(new THREE.Vector2(L, H), new THREE.Vector2(0, H));
+  const shape = new THREE.Shape(pts);
+  for (const o of ops) {
+    const x0 = o.start, x1 = o.start + o.width, b = o.bottom, h = o.bottom + o.height;
+    shape.holes.push(new THREE.Path([new THREE.Vector2(x0, b), new THREE.Vector2(x0, h), new THREE.Vector2(x1, h), new THREE.Vector2(x1, b)]));
+  }
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false });
+  // the lids are one group, the face at z = 0 (outside, here) first: split them
+  const [lids, sides] = geo.groups;
+  geo.clearGroups();
+  geo.addGroup(lids.start, lids.count / 2, 0);
+  geo.addGroup(lids.start + lids.count / 2, lids.count / 2, 1);
+  geo.addGroup(sides.start, sides.count, 2);
+  const m = new THREE.Mesh(geo, mats);
+  // its true edges for the blueprint (the triangulation would add lines between openings):
+  // each outline on both faces, and the corners through the wall
+  const edges = [];
+  for (const loop of [pts, ...shape.holes.map((h) => h.getPoints())]) {
+    loop.forEach((p, i) => {
+      const q = loop[(i + 1) % loop.length];
+      for (const z of [0, t]) edges.push([p.x, p.y, z], [q.x, q.y, z]);
+      edges.push([p.x, p.y, 0], [p.x, p.y, t]);
+    });
+  }
+  m.userData.bpEdges = edges;
+  m.position.z = -t;
+  m.castShadow = m.receiveShadow = true;
+  return m;
+}
+
+// Box whose UVs on every face follow the wall (u = x, v = y), so the block coursing of
+// neighbouring boxes lines up (a material array gives each face its own: +x −x +y −y
+// +z = inside face, −z = outside face).
+function wallBox(parent, mat, x, y, z, w, h, d) {
+  const m = addBox(parent, mat, x, y, z, w, h, d, { cast: true });
+  const pos = m.geometry.attributes.position, uv = m.geometry.attributes.uv;
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) + x + w / 2, pos.getY(i) + y + h / 2);
+  return m;
+}
+
+// A door or window in a concrete block wall: a frame lining the opening through the wall
+// (hollow metal at doors, the window's aluminium frame at windows); windows get their
+// frame, mullions and glass in the middle of the wall and a precast sill outside.
+function masonryOpening(parent, M, o, t) {
+  const { start: x, width: w, bottom: y, height: h } = o, Fm = M.frame;
+  addBox(parent, Fm, x, y + h - 0.75, -t, w, 0.75, t, { cast: false });
+  addBox(parent, Fm, x, y, -t, 0.75, h, t, { cast: false });
+  addBox(parent, Fm, x + w - 0.75, y, -t, 0.75, h, t, { cast: false });
+  if (o.type !== 'window') return;
+  addBox(parent, Fm, x, y, -t, w, 0.75, t, { cast: false });
+  const fw = 1.75, fd = 4, fz = -t / 2 - fd / 2;
+  addBox(parent, Fm, x + 0.75, y + 0.75, fz, fw, h - 1.5, fd);
+  addBox(parent, Fm, x + w - 0.75 - fw, y + 0.75, fz, fw, h - 1.5, fd);
+  addBox(parent, Fm, x + 0.75 + fw, y + 0.75, fz, w - 1.5 - 2 * fw, fw, fd);
+  addBox(parent, Fm, x + 0.75 + fw, y + h - 0.75 - fw, fz, w - 1.5 - 2 * fw, fw, fd);
+  const [cols, rows] = o.grid || [1, 1];
+  for (let c = 1; c < cols; c++) addBox(parent, Fm, x + (w * c) / cols - 1, y + 0.75 + fw, fz, 2, h - 1.5 - 2 * fw, fd);
+  for (let r = 1; r < rows; r++) addBox(parent, Fm, x + 0.75 + fw, y + (h * r) / rows - 1, fz, w - 1.5 - 2 * fw, 2, fd);
+  addBox(parent, M.glass, x + 0.75 + fw, y + 0.75 + fw, -t / 2 - 0.05, w - 1.5 - 2 * fw, h - 1.5 - 2 * fw, 0.1, { cast: false });
+  if (y > 0) addBox(parent, M.stoneStep, x - 2, y - 2.5, -t - 1.5, w + 4, 2.5, t / 2 + 1.5); // precast concrete sill
+}
+
 // Outside of a window or door in an exterior wall: white casing on the siding, and the
 // window's dark exterior frame.
 function exteriorTrim(parent, M, o, t) {
@@ -598,6 +750,12 @@ function backCasing(parent, M, o, t) {
 }
 
 function doorLeaf(parent, ctx, o, t) {
+  if (o.door === 'pair') {
+    // a pair of hinged doors meeting in the middle, hinged at each jamb
+    doorLeaf(parent, ctx, { ...o, door: 'swing', width: o.width / 2, hingeSide: 'left' }, t);
+    doorLeaf(parent, ctx, { ...o, door: 'swing', start: o.start + o.width / 2, width: o.width / 2, hingeSide: 'right' }, t);
+    return;
+  }
   const M = ctx.M, x = o.start, w = o.width;
   const lw = w - 1.5, lh = o.height - 0.875, th = 1.75;
   const knob = (p, kx, kz) => {
