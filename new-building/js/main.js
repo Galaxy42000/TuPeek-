@@ -79,7 +79,7 @@ scene.add(highlight);
 // ---------- state ----------
 let room = null; // result of buildRoom + config
 let selected = null;
-const opts = { cutaway: true, ceiling: true, dims: false, framing: false, roof: true, plumbing: false, wiring: false, env: false, blueprint: false };
+const opts = { roomNames: true, cutaway: true, ceiling: true, dims: false, framing: false, roof: true, plumbing: false, wiring: false, env: false, blueprint: false };
 let viewName = 'overview'; // last camera preset, for the blueprint title block ('custom' once the camera is moved)
 
 // ---------- room loading ----------
@@ -479,7 +479,9 @@ function onSheet(l) {
 }
 function applyLabelVisibility() {
   if (!room) return;
-  for (const l of room.labels) l.visible = !l.userData.outside && (opts.dims || onSheet(l) || (selected !== null && labelOwner(l) === selected));
+  // "Room name" off hides the room boxes (name and size) everywhere, even with All labels on
+  for (const l of room.labels) l.visible = !l.userData.outside && (opts.roomNames || !l.element.classList.contains('room'))
+    && (opts.dims || onSheet(l) || (selected !== null && labelOwner(l) === selected));
 }
 
 // ---------- front / side ----------
@@ -725,6 +727,7 @@ document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('clic
 document.querySelectorAll('[data-sheet]').forEach((b) => b.addEventListener('click', () => setSheet(b.dataset.sheet)));
 $('#walk-btn').addEventListener('click', () => (walk.on ? exitWalk() : enterWalk()));
 $('#t-dims').addEventListener('change', (e) => { opts.dims = e.target.checked; applyLabelVisibility(); });
+$('#t-roomnames').addEventListener('change', (e) => { opts.roomNames = e.target.checked; applyLabelVisibility(); });
 $('#t-cutaway').addEventListener('change', (e) => (opts.cutaway = e.target.checked));
 $('#t-roof').addEventListener('change', (e) => (opts.roof = e.target.checked));
 $('#t-ceiling').addEventListener('change', (e) => (opts.ceiling = e.target.checked));
