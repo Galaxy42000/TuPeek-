@@ -3,11 +3,12 @@
 //  Existing: the hand-drawn floor plan "3088 DELPS", scale ¼″ = 1′-0″: a 40′-0″ × 20′-0½″
 //  shell of concrete block (CMU) outside walls with its doors, windows, storefront and a
 //  river stone fireplace.
-//  New (designed): a 3-bedroom, 2-bath house with a large kitchen. First floor: 9′
-//  ceilings, bedrooms 2 and 3, bath 1, the kitchen open to dining and the living room, and
-//  a straight stair. Second floor (`upper`): 400 sq ft of wood-framed rooms on the block
-//  walls (primary bedroom and bath, loft, laundry) with vaulted ceilings starting at 9′,
-//  and a covered, screened patio over the east half. 5-in-12 gable roof over it all.
+//  New: a 3-bedroom, 2-bath house. First floor from the owner's sketch: 9′ ceilings,
+//  bedroom 1 and bath 1 at the west end, the stair between them and one open kitchen,
+//  dining and living space. Second floor (`upper`, designed to suit): wood-framed rooms on
+//  the block walls round the stairwell (bedrooms 2 and 3, bath 2, laundry, a sitting nook)
+//  with vaulted ceilings starting at 9′, and a covered, screened patio at the east end.
+//  5-in-12 gable roof over it all.
 //  Modern finishes, recessed LED lighting throughout, pocket doors where a swing door
 //  would get in the way.
 //
@@ -49,7 +50,7 @@ const FP0 = 392.5, FP1 = 464.5; // the existing fireplace: 6′-0″ of the nort
 const UP = H; // second floor level, above the first floor
 const UH = 108; // 9′-0″ walls upstairs: the vaulted ceilings start at 9′
 const EXTU = 6.5; // 2×6 walls with siding and drywall
-const SPLIT = 240; // the enclosed rooms end, and the patio starts, 20′-0″ from the west end
+const SPLIT = 300; // the enclosed rooms end, and the patio starts, 25′-0″ from the west end
 const PITCH = 5 / 12; // 5-in-12 roof
 const ROOF_DEPTH = 13.5; // roof surface to the vaulted ceiling, measured straight down (2×12 rafters)
 // roof surface over the outside face of the eave walls, set so the ceiling meets the
@@ -57,11 +58,12 @@ const ROOF_DEPTH = 13.5; // roof surface to the vaulted ceiling, measured straig
 const PLATE = UP + UH + ROOF_DEPTH - PITCH * EXTU;
 const RIDGE = PLATE + PITCH * (D / 2); // roof ridge height (see `roof`)
 
-// the stair: 3′-4″ wide, against the bedrooms, climbing north from the side door D3
-const ST0 = 127.25, ST1 = 167.25, ST_BOTTOM = 196, ST_TOP = 46;
+// the stair (from the owner's first floor sketch): 3′-6″ wide between its walls, east of
+// bedroom 1, climbing north from the side door D3 to the second floor
+const ST0 = 152.5, ST1 = 194.5, ST_BOTTOM = 193, ST_TOP = 43;
 const P = 4.5; // 2×4 partitions with drywall both sides
-// the great room's eye-level view: from the living room, looking west into the kitchen
-const GREAT_ROOM = { eye: { pos: [460, 62, 205], target: [230, 42, 50] } };
+// the open room's eye-level view: from the living area, looking east to the kitchen
+const GREAT_ROOM = { eye: { pos: [212, 62, 222], target: [455, 42, 70] } };
 
 // windows: ⚠ 4′-0″ tall on a 3′-4″ sill (5 courses up), heads at HEAD
 const win = (id, at, width, notes) => ({ id, type: 'window', at, width, bottom: HEAD - 48, height: 48, materials: ['windowTbd'], notes });
@@ -153,7 +155,7 @@ const building = {
       notes: 'Concrete block. Water service (H₂O) comes in near the middle, at the seam in the slab.',
       openings: [
         win('S1', 47.5, 32, 'Starts 47½″ from the west corner.'),
-        door('D3', 127.25, 'east', 'Swings in, hinged on the east jamb, as drawn. ⚠ Position scaled off the plan (no figure for the walls either side).'),
+        door('D3', 127.25, 'west', 'Swings in, hinged on the west jamb, as on the first floor sketch. ⚠ Position scaled off the plan (no figure for the walls either side).'),
         win('S2', 217, 24, '2′-0″ wide. ⚠ Position scaled off the plan.'),
         win('S3', 312.25, 32, 'From 167¾″ to 135¾″ from the east corner, as dimensioned.'),
         door('D4', 366.125, 'west', 'Swings in, hinged on the west jamb, as drawn. The plan marks its opening from 76″ to 115¾″ from the east corner (39¾″, likely the masonry opening for a 3′-0″ door and frame); the 36″ door is centred in it.'),
@@ -176,34 +178,34 @@ const building = {
           notes: 'Four equal lights between three mullions, as drawn. ⚠ Height assumed: 16″ (two courses) of block below, head at 7′-4″.' },
       ] },
 
-    // ---- first floor, inside walls (new) ----
-    // The bedrooms' east wall, along the stair: a door into each bedroom.
-    { id: 'Stair wall (west)', inside: 'west', x0: ST0 - P, z0: EXT, x1: ST0, z1: D - EXT, materials: ['drywall'],
+    // ---- first floor, inside walls (as on the owner's first floor sketch) ----
+    { id: 'Bedroom 1 east wall', inside: 'west', x0: ST0 - P, z0: EXT, x1: ST0, z1: 152, materials: ['drywall'], notes: 'Along the stair; the closet under the stair landing opens off the bedroom.',
       openings: [
-        { id: 'BR2 door', type: 'door', door: 'swing', hinge: 'north', at: 10 - EXT, width: 32, height: 84, notes: 'From the passage under the stair landing.' },
-        { id: 'BR3 door', type: 'door', door: 'swing', hinge: 'south', at: 198 - EXT, width: 32, height: 84, notes: 'From the foot of the stair, by the side door D3.' },
+        { id: 'Closet door', type: 'door', door: 'pocket', hinge: 'south', at: 10 - EXT, width: 30, height: 84, notes: 'Pocket door to the closet under the stair landing.' },
       ] },
-    { id: 'Bedroom wall', inside: 'north', x0: EXT, z0: 112, x1: ST0 - P, z1: 112 + P, materials: ['drywall'], notes: 'Between bedrooms 2 and 3.' },
-    // The stair's east wall: the kitchen's tall cabinets against it, bath 1 behind its south end.
-    { id: 'Stair wall (east)', inside: 'east', x0: ST1, z0: ST_TOP, x1: ST1 + P, z1: D - EXT, materials: ['drywall'],
+    { id: 'Bedroom 1 south wall', inside: 'north', x0: EXT, z0: 152, x1: ST0, z1: 152 + P, materials: ['drywall'],
       openings: [
-        { id: 'Bath 1 door', type: 'door', door: 'pocket', hinge: 'north', at: 198 - ST_TOP, width: 32, height: 84, notes: 'Pocket door, from the foot of the stair.' },
+        { id: 'BR1 door', type: 'door', door: 'swing', hinge: 'east', at: 114 - EXT, width: 32, height: 84, notes: 'From the entry at the foot of the stair, swinging into the bedroom, as sketched.' },
       ] },
-    { id: 'Bath 1 north wall', inside: 'south', x0: ST1 + P, z0: 145.5, x1: 249.5, z1: 150, materials: ['drywall'] },
-    { id: 'Bath 1 east wall', inside: 'west', x0: 245, z0: 150, x1: 249.5, z1: D - EXT, materials: ['drywall'] },
+    { id: 'Closet south wall', inside: 'north', x0: ST0, z0: ST_TOP, x1: ST1, z1: ST_TOP + P, materials: ['drywall'], notes: 'Under the top of the stair.' },
+    { id: 'Stair east wall', inside: 'east', x0: ST1, z0: EXT, x1: ST1 + P, z1: 156, materials: ['drywall'], notes: 'From the north wall to just short of the bottom steps, as sketched.' },
+    { id: 'Bath 1 east wall', inside: 'west', x0: 112, z0: 152 + P, x1: 116.5, z1: D - EXT, materials: ['drywall'],
+      openings: [
+        { id: 'Bath 1 door', type: 'door', door: 'pocket', hinge: 'north', at: 202 - 152 - P, width: 28, height: 84, notes: 'Pocket door from the entry, as sketched.' },
+      ] },
   ],
 
   // Rooms: inside faces of their walls. `with`: rooms open to it (shown with it in its view).
   rooms: [
-    { name: 'Bedroom 2', x0: EXT, z0: EXT, x1: ST0 - P, z1: 112, views: { eye: { pos: [112, 62, 104], target: [20, 36, 30] } }, notes: 'Windows N1 and W1. Built-in wardrobe.' },
-    { name: 'Bedroom 3', x0: EXT, z0: 112 + P, x1: ST0 - P, z1: D - EXT, views: { eye: { pos: [112, 62, 126], target: [20, 36, 200] } }, notes: 'Windows S1 and W2. Built-in wardrobe.' },
-    { name: 'Stair hall', x0: ST0, z0: EXT, x1: ST1, z1: D - EXT, menu: false, labelAt: [147, 216], lights: [[147, 26], [147, 214]],
-      notes: 'The side door D3 opens at the foot of the stair; a passage under the stair landing leads to bedroom 2 and the kitchen.' },
-    { name: 'Bath 1', x0: ST1 + P, z0: 150, x1: 245, z1: D - EXT, lights: [[190, 172], [214, 205]], notes: 'Hall bath: tub with shower, toilet, vanity with an LED mirror. Window S2.' },
-    // one open space: kitchen, dining and living, round bath 1 in its south-west corner
-    { name: 'Kitchen, dining & living', x0: ST1 + P, z0: EXT, x1: W - EXT, z1: D - EXT, except: [{ x0: ST1 + P, z0: 145.5, x1: 249.5, z1: D - EXT }],
-      labelAt: [345, 128], views: GREAT_ROOM,
-      notes: 'One open space with no walls between the kitchen, dining and living areas. Kitchen: sink under window N2, dishwasher, refrigerator by door D1, a wall of tall pantry cabinets with double wall ovens, and a walnut island with an induction cooktop and seats for three. Dining south of the island by window S3. Living round the river stone fireplace, with the storefront glass to the east and door D4 to the south.' },
+    { name: 'Bedroom 1', x0: EXT, z0: EXT, x1: ST0 - P, z1: 152, views: { eye: { pos: [140, 62, 140], target: [20, 36, 40] } },
+      notes: 'Windows N1 and W1; a closet under the stair landing. As on the first floor sketch.' },
+    { name: 'Closet', x0: ST0, z0: EXT, x1: ST1, z1: ST_TOP, menu: false, label: false, lights: [[173, 25]] },
+    { name: 'Bath 1', x0: EXT, z0: 152 + P, x1: 112, z1: D - EXT, lights: [[40, 180], [80, 205]],
+      notes: 'Corner shower, toilet and a vanity with an LED mirror, windows W2 and S1; pocket door from the entry. As sketched.' },
+    // one open space: the entry at the foot of the stair, living, dining and the kitchen
+    { name: 'Kitchen, dining & living', x0: 116.5, z0: EXT, x1: W - EXT, z1: D - EXT, except: [{ x0: 116.5, z0: EXT, x1: ST1 + P, z1: 152 + P }],
+      labelAt: [300, 150], views: GREAT_ROOM,
+      notes: 'One open space, as on the first floor sketch: the entry and stair at its west end, the living area, dining by windows S2 and S3, and the kitchen along the east side with the island, the refrigerator by door D1 and the river stone fireplace.' },
   ],
 
   // Roof (see js/roofBuilder.js). ⚠ Not on the plan: assumed a simple gable roof with its
@@ -266,41 +268,37 @@ const building = {
       notes: 'Drawn as ⌽ outside the wall on the plan. ⚠ Assumed a weatherproof outlet; its height is typical.',
     })),
 
-    // ---- first floor furnishings (sizes typical) ----
-    // kitchen: sink run on the north wall, tall cabinets against the stair, island
-    { id: 'Sink run', type: 'Kitchen cabinets', kind: 'kitchenRun', x: 210, z: EXT, width: 102, depth: 30, facing: 'south', label: 'Sink · DW · fridge',
-      parts: [{ kind: 'sink', width: 30 }, { kind: 'dishwasher', width: 24 }, { kind: 'drawers', width: 12 }, { kind: 'fridge', width: 36 }], uppers: [[30, 66]],
-      notes: 'Charcoal flat-panel cabinets, white quartz top, undermount sink under window N2, dishwasher, 36″ refrigerator. LED strip under the upper cabinets.' },
-    { id: 'Pantry wall', type: 'Tall cabinets', kind: 'kitchenRun', x: ST1 + P, z: 52, width: 90, depth: 24, facing: 'east', tall: 90, label: 'Pantry · ovens',
-      parts: [{ kind: 'pantry', width: 30 }, { kind: 'oven', width: 30 }, { kind: 'pantry', width: 30 }], notes: 'Floor-to-ceiling pantry cabinets either side of double wall ovens.' },
-    { id: 'Island', type: 'Kitchen island', kind: 'island', x: 236, z: 78, width: 90, depth: 42, facing: 'south', cooktop: true, seats: 3,
-      notes: 'Walnut island, 7′-6″ × 3′-6″, white quartz top with waterfall ends, 30″ induction cooktop (downdraft vent), seats for three on the south side.' },
-    { id: 'Island pendants', type: 'LED pendant lights', kind: 'pendants', x: 246, z: 92, width: 70, depth: 14, count: 3, bottom: 72, label: false },
-    { id: 'Dining table', type: 'Dining table', kind: 'diningTable', x: 256, z: 170, width: 72, depth: 38, facing: 'south', chairs: 6 },
-    { id: 'Dining pendant', type: 'LED pendant light', kind: 'pendants', x: 262, z: 182, width: 60, depth: 14, count: 1, bottom: 66, linear: true, label: false },
-    // living room, facing the fireplace
-    { id: 'Rug', type: 'Rug', kind: 'rug', x: 356, z: 46, width: 108, depth: 132, label: false },
-    { id: 'Sofa', type: 'Sofa', kind: 'sofa', x: 366, z: 140, width: 90, depth: 38, facing: 'north' },
-    { id: 'Coffee table', type: 'Coffee table', kind: 'coffeeTable', x: 386, z: 92, width: 50, depth: 26, label: false },
-    { id: 'Armchair', type: 'Armchair', kind: 'armchair', x: 344, z: 70, width: 32, depth: 34, facing: 'east', label: false },
-    // bedrooms 2 and 3
-    { id: 'Bed (BR2)', type: 'Queen bed', kind: 'bed', x: 24, z: 32, width: 60, depth: 80, facing: 'north', label: false },
-    { id: 'Wardrobe (BR2)', type: 'Built-in wardrobe', kind: 'wardrobe', x: ST0 - P - 24, z: 50, width: 60, depth: 24, facing: 'west', label: false },
-    { id: 'Bed (BR3)', type: 'Queen bed', kind: 'bed', x: 24, z: 112 + P, width: 60, depth: 80, facing: 'south', label: false },
-    { id: 'Wardrobe (BR3)', type: 'Built-in wardrobe', kind: 'wardrobe', x: ST0 - P - 24, z: 122, width: 60, depth: 24, facing: 'west', label: false },
-    // bath 1
-    { id: 'Toilet (bath 1)', type: 'Toilet', kind: 'toilet', x: 180, z: 150, width: 19, depth: 28, facing: 'south', label: false },
-    { id: 'Vanity (bath 1)', type: 'Vanity', kind: 'vanity', x: 203, z: 150, width: 36, depth: 21, facing: 'south', mirror: 'led', label: false },
-    { id: 'Tub (bath 1)', type: 'Tub with shower', kind: 'tub', x: 215, z: D - EXT - 60, width: 60, depth: 30, facing: 'west', label: false },
-    // under the stair, facing the passage
-    { id: 'Stair storage', type: 'Built-in storage under the stair', kind: 'cabinet', x: ST0, z: ST_TOP + 4, width: 40, depth: 24, height: 84, facing: 'north', label: false },
+    // ---- first floor furnishings, from the sketch where it shows them (sizes typical) ----
+    // kitchen: counters along the east side, an island, the refrigerator by door D1
+    { id: 'Refrigerator', type: 'Refrigerator', kind: 'kitchenRun', x: 348.5, z: EXT, width: 36, depth: 30, facing: 'south', label: 'Fridge',
+      parts: [{ kind: 'fridge', width: 36 }], notes: 'By door D1, where the sketch shows a box. ⚠ Assumed the refrigerator.' },
+    { id: 'Kitchen counter', type: 'Kitchen cabinets', kind: 'kitchenRun', x: W - EXT - 25.5, z: 31, width: 183, depth: 25.5, facing: 'west', label: 'Kitchen counter',
+      parts: [{ kind: 'drawers', width: 30 }, { kind: 'base', width: 30 }, { kind: 'dishwasher', width: 24 }, { kind: 'sink', width: 36 }, { kind: 'base', width: 33 }, { kind: 'drawers', width: 30 }],
+      notes: 'Along the east wall from the hearth to the south end, as sketched: charcoal flat-panel cabinets, white quartz top, sink and dishwasher. ⚠ The counter stands in front of the lower part of the storefront glass (its sill is 16″ up): raising the sill to about 42″, above the counter, is worth considering.' },
+    { id: 'Island', type: 'Kitchen island', kind: 'island', x: 355, z: 88, width: 72, depth: 48, facing: 'west', cooktop: true, seats: 3,
+      notes: 'Where the sketch shows a square: walnut, 6′-0″ × 4′-0″, white quartz top with waterfall ends, 30″ induction cooktop with a downdraft vent (no hood against the glass), seats on the west side. ⚠ Size scaled off the sketch.' },
+    { id: 'Island pendants', type: 'LED pendant lights', kind: 'pendants', x: 372, z: 92, width: 14, depth: 64, facing: 'east', count: 3, bottom: 72, label: false },
+    // dining and living
+    { id: 'Dining table', type: 'Dining table', kind: 'diningTable', x: 246, z: 178, width: 60, depth: 36, facing: 'south', chairs: 4, label: false },
+    { id: 'Dining pendant', type: 'LED pendant light', kind: 'pendants', x: 246, z: 189, width: 60, depth: 14, count: 1, bottom: 66, linear: true, label: false },
+    { id: 'Rug', type: 'Rug', kind: 'rug', x: 214, z: 36, width: 112, depth: 116, label: false },
+    { id: 'Sofa', type: 'Sofa', kind: 'sofa', x: 292, z: 50, width: 90, depth: 38, facing: 'west', label: false },
+    { id: 'Coffee table', type: 'Coffee table', kind: 'coffeeTable', x: 244, z: 70, width: 50, depth: 26, facing: 'east', label: false },
+    { id: 'TV console', type: 'TV and console', kind: 'tvConsole', x: ST1 + P, z: 60, width: 72, depth: 16, facing: 'east', label: false },
+    // bedroom 1
+    { id: 'Bed (BR1)', type: 'Queen bed', kind: 'bed', x: 30, z: 72, width: 60, depth: 80, facing: 'north', label: false },
+    ...[12, 92].map((x) => ({ id: `Nightstand BR1 ${x}`, type: 'Nightstand', kind: 'nightstand', x, z: 134, width: 16, depth: 18, facing: 'north', label: false })),
+    // bath 1, as sketched
+    { id: 'Shower (bath 1)', type: 'Corner shower', kind: 'cornerShower', x: EXT, z: D - EXT, corner: 'south-west', size: 36, label: false },
+    { id: 'Toilet (bath 1)', type: 'Toilet', kind: 'toilet', x: EXT, z: 166, width: 19, depth: 28, facing: 'east', label: false },
+    { id: 'Vanity (bath 1)', type: 'Vanity', kind: 'vanity', x: 60, z: 152 + P, width: 40, depth: 21, facing: 'south', mirror: 'led', label: false },
   ],
 
   // The stair: 16 risers of 7½″ and 15 treads of 10″, open risers, white oak treads on
   // black steel stringers, an LED strip under each tread.
   stairs: [
     { id: 'Stair', x0: ST0, x1: ST1, bottom: ST_BOTTOM, top: ST_TOP, rise: UP, risers: 16, rail: 'west',
-      notes: 'Straight run climbing north from the side door D3 to the second floor. Open risers, white oak treads, black steel stringers and handrail, LED strip under each tread.' },
+      notes: 'Straight run climbing north from the entry at door D3 to the second floor, as on the first floor sketch. Open risers, white oak treads, black steel stringers and handrail, LED strip under each tread.' },
   ],
 
   // Water service ("H₂O" on the plan): comes up through the slab inside the south wall.
@@ -317,8 +315,10 @@ const building = {
 
   // ==========================================================================
   //  SECOND FLOOR (new): positions as on the first floor, heights from its floor.
-  //  The primary suite: bedroom, bath, laundry and a loft at the top of the stair with
-  //  a sliding door out to the screened patio, which takes the east half under the roof.
+  //  Two bedrooms and bath 2 round the stairwell: a hall rings it (landing, east side,
+  //  south end); bath 2, the laundry and a sitting nook with the sliding door to the
+  //  screened patio are east of the hall. Enclosed: the west 25′-0″ (about 500 sq ft);
+  //  the screened patio takes the east 15′-0″ under the roof.
   // ==========================================================================
   upper: {
     floor: UP,
@@ -340,21 +340,22 @@ const building = {
       // ---- outside walls of the rooms ----
       { id: 'North wall (2nd floor)', exterior: true, inside: 'south', x0: 0, z0: 0, x1: SPLIT, z1: EXTU,
         openings: [
-          { id: 'U1', type: 'window', at: 40, width: 60, bottom: 24, height: 72, notes: 'Primary bedroom: tall window, 5′-0″ × 6′-0″ (egress).' },
-          { id: 'U2', type: 'window', at: 180, width: 48, bottom: 24, height: 72, notes: 'Loft.' },
+          { id: 'U1', type: 'window', at: 30, width: 60, bottom: 24, height: 72, notes: 'Bedroom 2: tall window, 5′-0″ × 6′-0″ (egress).' },
+          { id: 'U2', type: 'window', at: 200, width: 30, bottom: 36, height: 60, notes: 'At the top of the stair.' },
+          { id: 'U3', type: 'window', at: 252, width: 30, bottom: 60, height: 30, notes: 'Bath 2: high window, obscure glass.' },
         ] },
       { id: 'South wall (2nd floor)', exterior: true, inside: 'north', x0: 0, z0: D - EXTU, x1: SPLIT, z1: D,
         openings: [
-          { id: 'U3', type: 'window', at: 30, width: 36, bottom: 60, height: 30, notes: 'Primary bath: high window, obscure glass.' },
-          { id: 'U4', type: 'window', at: 190, width: 30, bottom: 54, height: 30, notes: 'Laundry.' },
+          { id: 'U4', type: 'window', at: 80, width: 48, bottom: 24, height: 72, notes: 'Bedroom 3 (egress).' },
+          { id: 'U5', type: 'window', at: 245, width: 40, bottom: 24, height: 72, notes: 'Sitting nook.' },
         ] },
       { id: 'West wall (2nd floor)', exterior: true, inside: 'east', x0: 0, z0: EXTU, x1: EXTU, z1: D - EXTU,
         openings: [
-          { id: 'U5', type: 'window', at: 40 - EXTU, width: 60, bottom: 66, height: 30, notes: 'Primary bedroom: clerestory window over the bed.' },
+          { id: 'U6', type: 'window', at: 150 - EXTU, width: 48, bottom: 24, height: 72, notes: 'Bedroom 3.' },
         ] },
-      { id: 'Patio wall', exterior: true, inside: 'west', x0: SPLIT - EXTU, z0: EXTU, x1: SPLIT, z1: D - EXTU, notes: 'Between the loft and laundry and the screened patio.',
+      { id: 'Patio wall', exterior: true, inside: 'west', x0: SPLIT - EXTU, z0: EXTU, x1: SPLIT, z1: D - EXTU, notes: 'Between bath 2, the laundry and the sitting nook and the screened patio.',
         openings: [
-          { id: 'U6', type: 'door', door: 'slider', at: 16 - EXTU, width: 72, height: 84, notes: '6′-0″ sliding glass door from the loft out to the patio.' },
+          { id: 'U7', type: 'door', door: 'slider', at: 172 - EXTU, width: 60, height: 84, notes: '5′-0″ sliding glass door from the sitting nook out to the patio.' },
         ] },
       // ---- the screened patio: 36″ walls with screens above, between posts ----
       ...[
@@ -362,62 +363,66 @@ const building = {
         { id: 'Patio south side', inside: 'north', x0: SPLIT, z0: D - EXTU, x1: W, z1: D },
         { id: 'Patio east side', inside: 'west', x0: W - EXTU, z0: EXTU, x1: W, z1: D - EXTU },
       ].map((w) => {
-        const L = w.inside === 'west' ? w.z1 - w.z0 : w.x1 - w.x0, post = 5.5, n = 4, bay = (L - (n + 1) * post) / n;
+        const L = w.inside === 'west' ? w.z1 - w.z0 : w.x1 - w.x0, post = 5.5, n = L > 200 ? 4 : 3, bay = (L - (n + 1) * post) / n;
         return { ...w, exterior: true, bothOut: true, materials: ['porchWall'],
           notes: 'Screened: a 36″ wall (the guard) with insect screen above it, between posts, up to the roof beam.',
           openings: Array.from({ length: n }, (_, i) => ({ id: `${w.id} screen ${i + 1}`, type: 'screen', at: post + i * (bay + post), width: bay, bottom: 36, height: UH - 36 - 6, materials: ['screen'] })) };
       }),
       // ---- inside walls ----
-      { id: 'Stair wall (west, 2nd floor)', inside: 'west', x0: ST0 - P, z0: EXTU, x1: ST0, z1: D - EXTU,
+      { id: 'Bedrooms east wall (2nd floor)', inside: 'west', x0: ST0 - P, z0: EXTU, x1: ST0, z1: D - EXTU,
         openings: [
-          { id: 'Bedroom door', type: 'door', door: 'pocket', hinge: 'south', at: 2, width: 32, height: 84, notes: 'Pocket door from the loft.' },
+          { id: 'BR2 door', type: 'door', door: 'pocket', hinge: 'south', at: 8 - EXTU, width: 32, height: 84, notes: 'Pocket door from the stair landing.' },
+          { id: 'BR3 door', type: 'door', door: 'pocket', hinge: 'north', at: 199 - EXTU, width: 32, height: 84, notes: 'Pocket door from the hall at the south end of the stairwell.' },
         ] },
-      { id: 'Bedroom | bath wall', inside: 'north', x0: EXTU, z0: 148, x1: ST0 - P, z1: 148 + P,
+      { id: 'Bedroom wall (2nd floor)', inside: 'north', x0: EXTU, z0: 118, x1: ST0 - P, z1: 118 + P },
+      { id: 'Hall east wall (2nd floor)', inside: 'west', x0: 232.5, z0: EXTU, x1: 237, z1: 169.5,
         openings: [
-          { id: 'Bath door', type: 'door', door: 'pocket', hinge: 'west', at: 84 - EXTU, width: 30, height: 84, notes: 'Pocket door into the primary bath.' },
+          { id: 'Bath 2 door', type: 'door', door: 'pocket', hinge: 'north', at: 50 - EXTU, width: 30, height: 84, notes: 'Pocket door from the hall.' },
+          { id: 'Laundry door', type: 'door', door: 'pocket', hinge: 'north', at: 125 - EXTU, width: 28, height: 84, notes: 'Pocket door from the hall.' },
         ] },
-      { id: 'Stair wall (east, 2nd floor)', inside: 'east', x0: ST1, z0: 102.5, x1: ST1 + P, z1: ST_BOTTOM },
-      { id: 'Stair wall (south, 2nd floor)', inside: 'south', x0: ST0, z0: ST_BOTTOM, x1: ST1 + P, z1: ST_BOTTOM + P },
-      { id: 'Loft | laundry wall', inside: 'south', x0: ST1 + P, z0: 98, x1: SPLIT - EXTU, z1: 102.5,
-        openings: [
-          { id: 'Laundry door', type: 'door', door: 'pocket', hinge: 'west', at: 202 - ST1 - P, width: 28, height: 84, notes: 'Pocket door into the laundry.' },
-        ] },
+      { id: 'Bath 2 | laundry wall', inside: 'north', x0: 237, z0: 110, x1: SPLIT - EXTU, z1: 110 + P },
+      { id: 'Laundry | nook wall', inside: 'north', x0: 237, z0: 165, x1: SPLIT - EXTU, z1: 165 + P },
     ],
     rooms: [
-      { name: 'Primary bedroom', x0: EXTU, z0: EXTU, x1: ST0 - P, z1: 148, views: { eye: { pos: [114, 62, 140], target: [10, 50, 40] } }, notes: 'Vaulted ceiling. Tall north window U1 and a clerestory U5 over the bed; built-in wardrobe; pocket doors to the loft and the bath.' },
-      { name: 'Primary bath', x0: EXTU, z0: 148 + P, x1: ST0 - P, z1: D - EXTU, notes: 'Double vanity with an LED mirror, walk-in glass shower, toilet. High window U3.' },
-      { name: 'Loft', x0: ST0, z0: EXTU, x1: SPLIT - EXTU, z1: 98, labelAt: [202, 60], lights: [[147, 26], [202, 30], [202, 76]],
-        notes: 'At the top of the stair, with a desk under window U2 and a 6′ sliding door to the patio. Glass guard along the stairwell.' },
-      { name: 'Laundry', x0: ST1 + P, z0: 102.5, x1: SPLIT - EXTU, z1: D - EXTU, lights: [[202, 140], [202, 205]], notes: 'Washer and dryer under a folding counter, window U4; opens to the linen closet.' },
-      { name: 'Linen closet', x0: ST0, z0: ST_BOTTOM + P, x1: ST1 + P, z1: D - EXTU, menu: false, lights: [[149, 217]], label: false },
-      { name: 'Screened patio', x0: SPLIT, z0: EXTU, x1: W - EXTU, z1: D - EXTU, floor: 'tile', materials: ['patioFloor'], lightSpacing: 66,
-        views: { eye: { pos: [258, 62, 220], target: [460, 40, 30] } },
+      { name: 'Bedroom 2', x0: EXTU, z0: EXTU, x1: ST0 - P, z1: 118, views: { eye: { pos: [140, 62, 112], target: [20, 50, 30] } },
+        notes: 'Vaulted ceiling, tall north window U1, built-in wardrobe; pocket door from the stair landing.' },
+      { name: 'Bedroom 3', x0: EXTU, z0: 118 + P, x1: ST0 - P, z1: D - EXTU, views: { eye: { pos: [140, 62, 128], target: [20, 50, 220] } },
+        notes: 'Vaulted ceiling, windows U4 (south) and U6 (west), built-in wardrobe; pocket door from the hall.' },
+      { name: 'Hall', x0: ST0, z0: EXTU, x1: 232.5, z1: D - EXTU, menu: false, labelAt: [214, 120], lights: [[173, 25], [214, 70], [214, 140], [214, 214], [173, 214]],
+        notes: 'Round the stairwell, with glass guards along its open sides.' },
+      { name: 'Bath 2', x0: 237, z0: EXTU, x1: SPLIT - EXTU, z1: 110, lights: [[265, 25], [255, 80]], notes: 'Shower with glass, vanity with an LED mirror, toilet; high window U3.' },
+      { name: 'Laundry', x0: 237, z0: 110 + P, x1: SPLIT - EXTU, z1: 165, lights: [[265, 140]], notes: 'Washer and dryer under a folding counter.' },
+      { name: 'Sitting nook', x0: 237, z0: 165 + P, x1: SPLIT - EXTU, z1: D - EXTU, lights: [[265, 200]], notes: 'Open to the hall, with window U5 and the sliding door U7 to the screened patio.' },
+      { name: 'Screened patio', x0: SPLIT, z0: EXTU, x1: W - EXTU, z1: D - EXTU, floor: 'tile', materials: ['patioFloor'], lightSpacing: 62,
+        views: { eye: { pos: [312, 62, 222], target: [465, 40, 30] } },
         notes: 'Covered by the main roof and enclosed with insect screens above 36″ walls. Porcelain pavers on a waterproof deck; cedar ceiling with LED lights.' },
     ],
     fixtures: [
-      // primary bedroom
-      { id: 'Bed (primary)', type: 'Queen bed', kind: 'bed', x: EXTU, z: 36, width: 60, depth: 80, facing: 'east', label: false },
-      ...[18, 98].map((z) => ({ id: `Nightstand ${z}`, type: 'Nightstand', kind: 'nightstand', x: EXTU, z, width: 16, depth: 18, facing: 'east', label: false })),
-      { id: 'Wardrobe (primary)', type: 'Built-in wardrobe, sliding doors', kind: 'wardrobe', x: EXTU, z: 124, width: 54, depth: 24, facing: 'north', label: false },
-      // primary bath
-      { id: 'Double vanity', type: 'Double vanity', kind: 'vanity', x: EXTU, z: 156, width: 60, depth: 22, facing: 'east', mirror: 'led', mirrorWidth: 48, label: false },
-      { id: 'Shower', type: 'Walk-in shower', kind: 'shower', x: 74, z: 186, width: ST0 - P - 74, depth: 48, facing: 'north', label: false },
-      { id: 'Toilet (primary bath)', type: 'Toilet', kind: 'toilet', x: 40, z: D - EXTU - 28, width: 19, depth: 28, facing: 'north', label: false },
-      // loft
-      { id: 'Desk', type: 'Desk', kind: 'desk', x: 178, z: EXTU, width: 50, depth: 24, facing: 'south', label: false },
-      { id: 'Lounge chair (loft)', type: 'Lounge chair', kind: 'loungeChair', x: 180, z: 52, width: 30, depth: 32, facing: 'east', label: false },
-      // laundry and linen
-      { id: 'Washer & dryer', type: 'Washer and dryer, folding counter over', kind: 'washerDryer', x: 176, z: D - EXTU - 30, width: 56, depth: 30, facing: 'north', label: 'W/D' },
-      { id: 'Linen cabinet', type: 'Linen cabinet', kind: 'wardrobe', x: ST0 + 2, z: D - EXTU - 20, width: 40, depth: 20, height: 90, facing: 'north', label: false },
+      // bedroom 2
+      { id: 'Bed (BR2)', type: 'Queen bed', kind: 'bed', x: 50, z: 38, width: 60, depth: 80, facing: 'north', label: false },
+      ...[32, 112].map((x) => ({ id: `Nightstand BR2 ${x}`, type: 'Nightstand', kind: 'nightstand', x, z: 100, width: 16, depth: 18, facing: 'north', label: false })),
+      { id: 'Wardrobe (BR2)', type: 'Built-in wardrobe', kind: 'wardrobe', x: EXTU, z: 14, width: 60, depth: 24, facing: 'east', label: false },
+      // bedroom 3
+      { id: 'Bed (BR3)', type: 'Queen bed', kind: 'bed', x: 50, z: 118 + P, width: 60, depth: 80, facing: 'south', label: false },
+      ...[32, 112].map((x) => ({ id: `Nightstand BR3 ${x}`, type: 'Nightstand', kind: 'nightstand', x, z: 118 + P, width: 16, depth: 18, facing: 'south', label: false })),
+      { id: 'Wardrobe (BR3)', type: 'Built-in wardrobe', kind: 'wardrobe', x: EXTU, z: D - EXTU - 24, width: 48, depth: 24, facing: 'north', label: false },
+      // bath 2
+      { id: 'Shower (bath 2)', type: 'Shower', kind: 'shower', x: 237, z: EXTU, width: SPLIT - EXTU - 237, depth: 36, facing: 'south', label: false },
+      { id: 'Vanity (bath 2)', type: 'Vanity', kind: 'vanity', x: SPLIT - EXTU - 22, z: 46, width: 36, depth: 22, facing: 'west', mirror: 'led', label: false },
+      { id: 'Toilet (bath 2)', type: 'Toilet', kind: 'toilet', x: 245, z: 82, width: 19, depth: 28, facing: 'north', label: false },
+      // laundry and nook
+      { id: 'Washer & dryer', type: 'Washer and dryer, folding counter over', kind: 'washerDryer', x: SPLIT - EXTU - 30, z: 114.5, width: 50, depth: 30, facing: 'west', label: 'W/D' },
+      { id: 'Lounge chair (nook)', type: 'Lounge chair', kind: 'loungeChair', x: 245, z: 182, width: 30, depth: 32, facing: 'east', label: false },
       // patio
-      { id: 'Patio table', type: 'Outdoor dining table', kind: 'bistroTable', x: 290, z: 100, width: 60, depth: 36, facing: 'south', chairs: 4, label: false },
+      { id: 'Patio table', type: 'Outdoor dining table', kind: 'bistroTable', x: 330, z: 100, width: 60, depth: 36, facing: 'south', chairs: 4, label: false },
       { id: 'Outdoor sofa', type: 'Outdoor sofa', kind: 'sofa', x: 380, z: 184, width: 84, depth: 34, facing: 'north', light: true, label: false },
       ...[384, 430].map((x) => ({ id: `Lounge chair ${x}`, type: 'Outdoor lounge chair', kind: 'loungeChair', x, z: 40, width: 30, depth: 32, facing: 'south', label: false })),
     ],
     guards: [
-      { id: 'Stair guard', from: [ST1 + 1, ST_TOP], to: [ST1 + 1, 102.5], height: 42, notes: 'Glass guard along the stairwell, 42″ high.' },
+      { id: 'Stair guard (east)', from: [ST1 + 1, ST_TOP], to: [ST1 + 1, ST_BOTTOM], height: 42, notes: 'Glass guard along the stairwell, 42″ high.' },
+      { id: 'Stair guard (south)', from: [ST0, ST_BOTTOM + 1], to: [ST1 + 2, ST_BOTTOM + 1], height: 42, notes: 'Glass guard across the south end of the stairwell, 42″ high.' },
     ],
-    stairLabel: { text: 'DN ↓', at: [147, 80] },
+    stairLabel: { text: 'DN ↓', at: [173, 80] },
   },
 };
 

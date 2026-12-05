@@ -356,7 +356,9 @@ export function buildHouse(cfg, focus) {
 
     // steel beams running inside this wall are left exposed: cut the wall away around them
     // (beamCuts: where the framing has to make way for a beam, along the wall or crossing it)
-    let rects = panelRects(L, H, ops);
+    // inside walls under a floor above stop just over the ceiling (the floor framing runs over them)
+    const WH = !spec.exterior && cfg.upper ? CH + 1 : H;
+    let rects = panelRects(L, WH, ops);
     const beamCuts = [];
     for (const b of cfg.beams || []) {
       const [bx0, bz0] = b.from, [bx1, bz1] = b.to;
@@ -407,7 +409,7 @@ export function buildHouse(cfg, focus) {
         notes: `${t >= 5.5 ? '2×6' : '2×4'} studs 16″ on centre, up to the roof or the vaulted ceiling, with king and jack studs and headers round the openings. ⚠ Stud layout drawn to standard spacing, not designed.` });
     } else {
       for (const r of rects) addBox(fin, M.wall, r.x, r.y, -t, r.w, r.h, t, { cast: false });
-      const studs = wallFraming(FM, L, t, H, ops, wallTop(cfg, spec, roof, (lx) => toWorld(lx, -t / 2), fr.along), beamCuts);
+      const studs = wallFraming(FM, L, t, WH, ops, wallTop(cfg, spec, roof, (lx) => toWorld(lx, -t / 2), fr.along), beamCuts);
       studs.visible = false;
       g.add(studs);
       framingLayers.push(studs);
