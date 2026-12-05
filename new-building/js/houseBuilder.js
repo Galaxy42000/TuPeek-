@@ -201,10 +201,14 @@ export function buildHouse(cfg, focus) {
 
   for (const r of cfg.rooms || []) {
     const w = r.x1 - r.x0, d = r.z1 - r.z0;
-    const fl = carveAll([{ x: r.x0, y: r.z0, w, h: d }], floorHoles).map((q) => addBox(root, r.floor === 'tile' ? M.tileFloor : M.floor, q.x, r.floor === 'tile' ? -0.75 : -1, q.y, q.w, 1, q.h, { cast: false }));
-    const f = fl[0];
-    tag(f, { id: r.name, type: 'Room', width: w, depth: d, materials: mats(r.materials, r.floor === 'tile' ? 'tileFloor' : 'floor'), notes: `${fmtFt(w)} ${trueDir('east–west')} × ${fmtFt(d)} ${trueDir('north–south')}, wall to wall.${r.notes ? ' ' + r.notes : ''}` });
-    for (const q of fl.slice(1)) q.userData.info = f.userData.info;
+    // one floor for the room, leaving out holes and any `except` areas (an L-shaped room:
+    // the rectangle less another room set into a corner), in one group so it reads as one
+    const fg = new THREE.Group();
+    root.add(fg);
+    const cut = [...floorHoles, ...(r.except || []).map((e) => ({ x: e.x0, y: e.z0, w: e.x1 - e.x0, h: e.z1 - e.z0 }))];
+    for (const q of carveAll([{ x: r.x0, y: r.z0, w, h: d }], cut)) addBox(fg, r.floor === 'tile' ? M.tileFloor : M.floor, q.x, r.floor === 'tile' ? -0.75 : -1, q.y, q.w, 1, q.h, { cast: false });
+    const f = fg;
+    tag(f, { id: r.name, type: 'Room', width: w, depth: d, materials: mats(r.materials, r.floor === 'tile' ? 'tileFloor' : 'floor'), notes: `${fmtFt(w)} ${trueDir('east–west')} × ${fmtFt(d)} ${trueDir('north–south')}${r.except ? ' overall' : ''}, wall to wall.${r.notes ? ' ' + r.notes : ''}` });
     const [lx, lz] = r.labelAt || [(r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2];
     if (r.label !== false) label(root, `<b>${r.name}</b><br>${fmtFt(w)} × ${fmtFt(d)}`, lx, 2, lz, 'room').userData.owner = f;
   }
@@ -606,9 +610,10 @@ export function buildHouse(cfg, focus) {
     root.add(lg);
     for (const r of cfg.rooms || []) {
       if (r.lights === false) continue;
-      const pts = r.lights || IB.lightGrid(r, r.lightSpacing ?? 60);
+      const outside = (x, z) => !(r.except || []).some((e) => x > e.x0 - 12 && x < e.x1 + 12 && z > e.z0 - 12 && z < e.z1 + 12);
+      const pts = r.lights || IB.lightGrid(r, r.lightSpacing ?? 60).filter(([x, z]) => outside(x, z));
       for (const [x, z] of pts) IB.ledLight(lg, I, x, ceilingY(x, z), z, Math.atan((ceilingY(x, z + 1) - ceilingY(x, z - 1)) / 2));
-      const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2, light = new THREE.PointLight('#fff2e0', 2.4, 0, 2);
+      const [cx, cz] = r.labelAt || [(r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2], light = new THREE.PointLight('#fff2e0', r.except ? 3.2 : 2.4, 0, 2);
       light.position.set(cx, ceilingY(cx, cz) - 8, cz);
       lg.add(light);
     }

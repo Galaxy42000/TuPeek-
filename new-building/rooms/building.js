@@ -200,10 +200,10 @@ const building = {
     { name: 'Stair hall', x0: ST0, z0: EXT, x1: ST1, z1: D - EXT, menu: false, labelAt: [147, 216], lights: [[147, 26], [147, 214]],
       notes: 'The side door D3 opens at the foot of the stair; a passage under the stair landing leads to bedroom 2 and the kitchen.' },
     { name: 'Bath 1', x0: ST1 + P, z0: 150, x1: 245, z1: D - EXT, lights: [[190, 172], [214, 205]], notes: 'Hall bath: tub with shower, toilet, vanity with an LED mirror. Window S2.' },
-    { name: 'Kitchen', x0: ST1 + P, z0: EXT, x1: 335, z1: 145.5, with: ['Dining', 'Living room'], lightSpacing: 54, views: GREAT_ROOM,
-      notes: 'Sink under window N2, dishwasher, refrigerator by door D1, a wall of tall pantry cabinets with double wall ovens, and a walnut island with an induction cooktop and seats for three.' },
-    { name: 'Dining', x0: 249.5, z0: 145.5, x1: 335, z1: D - EXT, with: ['Kitchen', 'Living room'], lights: [[292, 168], [292, 212]], views: GREAT_ROOM },
-    { name: 'Living room', x0: 335, z0: EXT, x1: W - EXT, z1: D - EXT, with: ['Kitchen', 'Dining'], views: { eye: { pos: [250, 62, 200], target: [440, 40, 30] } }, notes: 'Around the river stone fireplace, with the storefront glass to the east and door D4 to the south.' },
+    // one open space: kitchen, dining and living, round bath 1 in its south-west corner
+    { name: 'Kitchen, dining & living', x0: ST1 + P, z0: EXT, x1: W - EXT, z1: D - EXT, except: [{ x0: ST1 + P, z0: 145.5, x1: 249.5, z1: D - EXT }],
+      labelAt: [345, 128], views: GREAT_ROOM,
+      notes: 'One open space with no walls between the kitchen, dining and living areas. Kitchen: sink under window N2, dishwasher, refrigerator by door D1, a wall of tall pantry cabinets with double wall ovens, and a walnut island with an induction cooktop and seats for three. Dining south of the island by window S3. Living round the river stone fireplace, with the storefront glass to the east and door D4 to the south.' },
   ],
 
   // Roof (see js/roofBuilder.js). ⚠ Not on the plan: assumed a simple gable roof with its
