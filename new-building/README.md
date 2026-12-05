@@ -7,7 +7,7 @@ An interactive 3D model of a new building, using the same browser viewer as the 
 **Status:** modeled from the hand-drawn floor plan "3088 DELPS" (¼″ = 1′-0″). One open room, **40′-0″ × 20′-0½″** outside, with **8 × 8 × 16 concrete block (CMU) outside walls**:
 
 - three 3′-0″ doors, nine windows and a glass storefront across the east side, all placed by the plan's dimensions;
-- the existing fireplace on the north side;
+- the existing fireplace on the north side, of large natural river stone;
 - the seam in the concrete slab, the electric meter, the water service (H₂O) and the three ⌽ symbols, which are assumed to be outdoor outlets.
 
 The plan gives only positions and widths. Every height, the roof (a gable, ridge east–west), the fireplace's firebox and chimney, and the finishes are assumptions, marked ⚠ in `rooms/building.js` and in the click-to-inspect notes.
@@ -60,7 +60,7 @@ Optional (see `../rooms/house.js` for a worked example of each):
 - `plumbing`, `wiring`: x-ray layers for pipes and cables (Plumbing and Wiring checkboxes)
 - `environment`: the yard (Surroundings checkbox)
 - `construction: 'cmu'`: outside walls of 8 × 8 × 16 concrete block (bare block outside, painted inside, running up the gables); Framing then shows the block coursing with a lintel over each opening (`blockFraming` in `js/framingBuilder.js`). A wall can set its own `construction`
-- `fireplaces`: a masonry fireplace built into a wall, with its firebox, hearth and chimney
+- `fireplaces`: a masonry fireplace built into a wall (`masonry: 'riverStone'` or `'brick'`), with its firebox, hearth and chimney
 - `slabJoints`: control joints (seams) in a concrete floor slab; `palette.floorType: 'concrete'` draws the floor as concrete
 - doors: `door: 'pair'` is a pair of hinged doors
 - `roof`: a gable roof (`ridge`, `pitch`, `plate`, overhangs), with fascia, soffits, and the siding and corner boards on the outside walls; see `js/roofBuilder.js`

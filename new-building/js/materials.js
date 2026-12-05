@@ -153,6 +153,72 @@ export function brickTexture(color, mortar) {
   return toTexture(c, SX, SY);
 }
 
+// Large natural river stone laid in mortar: rounded, irregular stones up to 18″ across,
+// packed close with smaller ones between, in mixed greys, tans and browns, each lit from
+// above so it reads as rounded. Tiles every 48″ (stones near an edge wrap round).
+export function riverStoneTexture(mortar) {
+  const S = 48, PX = 1024, k = PX / S;
+  const [c, ctx] = canvas(PX, PX);
+  const r = rng(41);
+  ctx.fillStyle = mortar;
+  ctx.fillRect(0, 0, PX, PX);
+  for (let i = 0; i < 6000; i++) {
+    ctx.fillStyle = shade(mortar, (r() - 0.5) * 0.12);
+    ctx.fillRect(r() * PX, r() * PX, 2, 2);
+  }
+  const tones = ['#9a9286', '#a89f92', '#8c8378', '#b5ab9c', '#7f7a73', '#a39383', '#8e8a84', '#bdb2a1', '#958676', '#857f78', '#a09a90', '#9b8b77'];
+  const stones = [], wrap = [-S, 0, S];
+  const fits = (x, y, rad) => stones.every((q) => wrap.every((dx) => wrap.every((dy) => Math.hypot(x + dx - q.x, y + dy - q.y) > q.r + rad + 0.3)));
+  for (const [r0, r1, tries] of [[6.5, 9, 3000], [4, 6.5, 4000], [2.2, 4, 6000], [1.1, 2.2, 6000]]) {
+    for (let i = 0; i < tries; i++) {
+      const x = r() * S, y = r() * S, rad = r0 + r() * (r1 - r0);
+      if (!fits(x, y, rad)) continue;
+      // outline: radius wobbling round the stone, flattened a little
+      const n = 9, e = 0.88 + r() * 0.12, a = r() * Math.PI, rs = Array.from({ length: n }, () => 0.9 + r() * 0.1);
+      stones.push({ x, y, r: rad, e, a, rs, tone: tones[Math.floor(r() * tones.length)] });
+    }
+  }
+  const outline = (q, grow) => {
+    const pts = q.rs.map((f, i) => { const t = (i / q.rs.length) * Math.PI * 2; return [Math.cos(t) * (q.r * f + grow) * k, Math.sin(t) * (q.r * f + grow) * q.e * k]; });
+    ctx.beginPath();
+    const mid = (p, q2) => [(p[0] + q2[0]) / 2, (p[1] + q2[1]) / 2];
+    let m = mid(pts[pts.length - 1], pts[0]);
+    ctx.moveTo(...m);
+    for (let i = 0; i < pts.length; i++) { m = mid(pts[i], pts[(i + 1) % pts.length]); ctx.quadraticCurveTo(...pts[i], ...m); }
+    ctx.closePath();
+  };
+  for (const q of stones) {
+    for (const dx of wrap) for (const dy of wrap) {
+      const cx = (q.x + dx) * k, cy = (q.y + dy) * k, R = (q.r + 1) * k;
+      if (cx < -R || cx > PX + R || cy < -R || cy > PX + R) continue;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(q.a);
+      // soft shadow in the joint below, then the stone, lit from above
+      ctx.save();
+      ctx.translate(0.15 * k, 0.3 * k);
+      ctx.fillStyle = 'rgba(45, 40, 34, 0.28)';
+      outline(q, 0.2);
+      ctx.fill();
+      ctx.restore();
+      const g = ctx.createRadialGradient(-0.3 * q.r * k, -0.35 * q.r * k, 0.05 * q.r * k, 0, 0, 1.05 * q.r * k);
+      g.addColorStop(0, shade(q.tone, 0.12));
+      g.addColorStop(0.55, shade(q.tone, 0.03));
+      g.addColorStop(1, shade(q.tone, -0.07));
+      ctx.fillStyle = g;
+      outline(q, 0);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  // fine grain and flecks on the stones
+  for (let i = 0; i < 12000; i++) {
+    ctx.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '30,25,20'}, ${0.03 + r() * 0.06})`;
+    ctx.fillRect(r() * PX, r() * PX, 1.5, 1.5);
+  }
+  return toTexture(c, S);
+}
+
 // Asphalt shingles: u along the eave, v up the slope.
 export function shingleTexture(color) {
   const S = 36, PX = 512, k = PX / S, course = 5.625;

@@ -15,7 +15,7 @@ export default {
   cmuWall: { name: 'Concrete block wall', Material: 'Concrete masonry units (CMU), 8 × 8 × 16 nominal (7⅝ × 7⅝ × 15⅝ actual), ⅜″ mortar joints, running bond', Inside: '⚠ Assumed painted', Outside: '⚠ Assumed bare grey block' },
   cmuBlock: { name: 'Concrete block', Size: '8 × 8 × 16 nominal', Note: '⚠ Grout, reinforcing, bond beams and lintels not designed' },
   concreteSlab: { name: 'Floor', Material: 'Concrete slab on grade', Note: '⚠ Thickness and finish not known' },
-  fireplace: { name: 'Fireplace (existing)', Material: '⚠ Assumed brick, with a firebrick firebox and a stone or concrete hearth', Note: '⚠ Not surveyed yet' },
+  fireplace: { name: 'Fireplace (existing)', Material: 'Large natural river stone laid in mortar', Firebox: '⚠ Assumed firebrick', Hearth: '⚠ Assumed a flat stone hearth', Note: '⚠ Firebox, hearth and chimney sizes not surveyed yet' },
   ceilingTbd: { name: 'Ceiling', Note: '⚠ Not on the plan: drawn as a flat ceiling at the top of the walls' },
   windowTbd: { name: 'Window', Frame: '⚠ Assumed aluminium', Note: '⚠ Make, model and height not chosen yet' },
   storefront: { name: 'Storefront', Frame: '⚠ Assumed aluminium storefront, dark bronze', Glass: '⚠ Not chosen yet' },

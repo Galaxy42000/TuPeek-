@@ -166,8 +166,8 @@ const building = {
       firebox: { width: 36, height: 29, depth: 18, bottom: 0 },
       hearth: { width: 60, depth: 20, thickness: 1 },
       chimney: { x0: (FP0 + FP1) / 2 - 16, x1: (FP0 + FP1) / 2 + 16, z0: -24, z1: -4, top: Math.ceil(RIDGE + 24) },
-      materials: ['fireplace'],
-      notes: 'Existing fireplace, 6′-0″ wide on the north side (392½″ to 464½″ from the west corner), standing about 24″ out past the wall. ⚠ Only its outline is on the plan: the depth is scaled, and the firebox, hearth, chimney and brick are assumed.' },
+      masonry: 'riverStone', materials: ['fireplace'],
+      notes: 'Existing fireplace of large natural river stone, 6′-0″ wide on the north side (392½″ to 464½″ from the west corner), standing about 24″ out past the wall. ⚠ Only its outline is on the plan: the depth is scaled, and the firebox, hearth and chimney are assumed.' },
   ],
 
   // Dimension lines on the ground outside the walls, as written on the plan.

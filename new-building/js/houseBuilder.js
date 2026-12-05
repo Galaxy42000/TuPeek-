@@ -8,7 +8,7 @@ import { buildRoom, placeFootprint } from './roomBuilder.js';
 import { buildDecks } from './deckBuilder.js';
 import { buildPlumbing } from './plumbingBuilder.js';
 import { buildWiring } from './wiringBuilder.js';
-import { sidingTexture, shingleTexture, stoneTexture, tileTexture, speckleTexture, cmuTexture, brickTexture } from './materials.js';
+import { sidingTexture, shingleTexture, stoneTexture, tileTexture, speckleTexture, cmuTexture, brickTexture, riverStoneTexture } from './materials.js';
 import { buildRoof } from './roofBuilder.js';
 import { framingMaterial, wallFraming, blockFraming, roofFraming, gableFraming } from './framingBuilder.js';
 import { fmtIn, fmtFt, fmtFtIn } from './units.js';
@@ -76,6 +76,7 @@ export function buildHouse(cfg, focus) {
     frame: std(cfg.palette.frames || '#3a3631', 0.4, 0.3),
     slabJoint: std('#5d5c58', 0.9),
     brick: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, map: brickTexture(cfg.palette.brick || '#8e4b3a', cfg.palette.brickMortar || '#c9c2b6') }),
+    riverStone: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.85, map: riverStoneTexture(cfg.palette.stoneMortar || '#8f897f') }),
     firebox: std('#2b2724', 0.95),
   });
   const colors = {};
@@ -423,17 +424,19 @@ export function buildHouse(cfg, focus) {
 
   // fireplaces: a masonry mass x0–x1 × z0–z1 (z1 = the face toward the room, `facing`
   // 'south' only for now) from the footing up to `height`, with the firebox open to the
-  // room, a hearth in front of it, and a chimney stack { x0, x1, z0, z1, top } above
+  // room, a hearth in front of it, and a chimney stack { x0, x1, z0, z1, top } above;
+  // masonry: 'riverStone' (default) or 'brick'
   for (const fp of cfg.fireplaces || []) {
     const g = new THREE.Group();
     root.add(g);
-    const { x0, x1, z0, z1 } = fp, fb = fp.firebox, top = fp.height ?? H, gb = grade - 0.6, B = M.brick;
+    const { x0, x1, z0, z1 } = fp, fb = fp.firebox, top = fp.height ?? H, gb = grade - 0.6, B = fp.masonry === 'brick' ? M.brick : M.riverStone;
+    const stone = (...a) => worldUV(addBox(g, B, ...a));
     const fx0 = (x0 + x1) / 2 - fb.width / 2, fx1 = fx0 + fb.width, fz = z1 - fb.depth, fy = fb.bottom ?? 0, fh = fy + fb.height;
-    addBox(g, B, x0, gb, z0, x1 - x0, top - gb, fz - z0); // behind the firebox
-    addBox(g, B, x0, gb, fz, fx0 - x0, top - gb, z1 - fz); // either side
-    addBox(g, B, fx1, gb, fz, x1 - fx1, top - gb, z1 - fz);
-    addBox(g, B, fx0, fh, fz, fb.width, top - fh, z1 - fz); // over the opening
-    addBox(g, B, fx0, gb, fz, fb.width, fy - gb, z1 - fz); // under the firebox floor
+    stone(x0, gb, z0, x1 - x0, top - gb, fz - z0); // behind the firebox
+    stone(x0, gb, fz, fx0 - x0, top - gb, z1 - fz); // either side
+    stone(fx1, gb, fz, x1 - fx1, top - gb, z1 - fz);
+    stone(fx0, fh, fz, fb.width, top - fh, z1 - fz); // over the opening
+    stone(fx0, gb, fz, fb.width, fy - gb, z1 - fz); // under the firebox floor
     // sooty firebrick lining
     const L0 = 0.5;
     addBox(g, M.firebox, fx0, fy, fz, fb.width, fb.height, L0, { cast: false });
@@ -447,7 +450,7 @@ export function buildHouse(cfg, focus) {
     }
     const c = fp.chimney;
     if (c) {
-      addBox(g, B, c.x0, top, c.z0, c.x1 - c.x0, c.top - top, c.z1 - c.z0);
+      stone(c.x0, top, c.z0, c.x1 - c.x0, c.top - top, c.z1 - c.z0);
       addBox(g, M.stoneStep, c.x0 - 1.5, c.top, c.z0 - 1.5, c.x1 - c.x0 + 3, 3, c.z1 - c.z0 + 3); // concrete crown
       addBox(g, M.firebox, (c.x0 + c.x1) / 2 - 5, c.top + 3, (c.z0 + c.z1) / 2 - 5, 10, 4, 10); // flue tile
     }
@@ -685,6 +688,18 @@ function masonryWall(mats, L, t, y0, H, ops, topAt) {
   m.userData.bpEdges = edges;
   m.position.z = -t;
   m.castShadow = m.receiveShadow = true;
+  return m;
+}
+
+// Give a box UVs from its world position, face by face (x or z along, y up; x, z on top),
+// so a texture runs on unbroken from one box to the next.
+function worldUV(m) {
+  const pos = m.geometry.attributes.position, nrm = m.geometry.attributes.normal, uv = m.geometry.attributes.uv, o = m.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i) + o.x, y = pos.getY(i) + o.y, z = pos.getZ(i) + o.z;
+    const nx = Math.abs(nrm.getX(i)), ny = Math.abs(nrm.getY(i));
+    uv.setXY(i, ny > 0.5 ? x : nx > 0.5 ? z : x, ny > 0.5 ? z : y);
+  }
   return m;
 }
 
