@@ -250,7 +250,7 @@ export function roofFraming(cfg, mat) {
   };
   for (const u of us) {
     rafters(u);
-    fm.add(g.P(u, H + 2.75, g.v0), g.P(u, H + 2.75, g.v1), n, T, 5.5); // ceiling joist
+    if (!cfg.ceilingFollowsRoof) fm.add(g.P(u, H + 2.75, g.v0), g.P(u, H + 2.75, g.v1), n, T, 5.5); // ceiling joist (none under a vaulted ceiling)
   }
   rafters(g.u0 - K + T / 2); // barge rafters under the rakes
   rafters(g.u1 + K - T / 2);

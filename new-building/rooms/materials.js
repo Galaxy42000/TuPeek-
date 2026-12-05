@@ -24,6 +24,19 @@ export default {
   meter: { name: 'Electric meter', Note: '⚠ Size typical' },
   outlet: { name: 'Outlet', Note: '⚠ Assumed from the ⌽ symbol on the plan' },
 
+  // the new interior and second floor
+  drywall: { name: 'Walls', Material: 'Gypsum board (drywall) on 2×4 studs, painted white, flush (no baseboard)' },
+  drywallCeiling: { name: 'Ceiling', Material: 'Gypsum board, painted flat white' },
+  doorSlab: { name: 'Door', Material: 'Flat slab door, painted black, black lever or pull', Note: '⚠ Make not chosen yet' },
+  oakFloor: { name: 'Floor', Material: 'Wide-plank white oak (7″), matte finish', Note: '⚠ Not chosen yet' },
+  porchCeiling: { name: 'Patio ceiling', Material: 'Tongue-and-groove cedar boards, clear finish' },
+  porchWall: { name: 'Patio wall', Material: '2×6 framed knee walls and posts, charcoal siding both sides; insect screen above' },
+  screen: { name: 'Screen', Material: 'Charcoal fibreglass insect screen in black aluminium frames' },
+  patioFloor: { name: 'Patio floor', Material: 'Porcelain pavers on a waterproof membrane over the floor framing, sloped to drain' },
+  siding: { name: 'Siding', Material: 'Charcoal vertical siding (fibre cement or metal)', Note: '⚠ Not chosen yet' },
+  roofMetal: { name: 'Roof', Material: 'Dark standing-seam metal or architectural shingles, 5-in-12 pitch', Note: '⚠ Not chosen yet' },
+  ledLights: { name: 'Lighting', Material: '4″ recessed LED wafer lights, 2700–3000 K, dimmable; LED tape under the kitchen uppers and the stair treads', Note: '⚠ Fixtures not chosen yet' },
+
   // used by the viewer's Framing layer (js/houseBuilder.js refers to these keys)
   studFraming: { name: 'Wall framing', Material: 'Kiln-dried SPF studs and plates, doubled 2× headers' },
   roofFraming: { name: 'Roof framing', Material: 'Kiln-dried SPF rafters, ridge board and ceiling joists', Note: '⚠ Not designed yet' },

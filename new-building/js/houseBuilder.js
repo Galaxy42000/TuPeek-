@@ -8,10 +8,11 @@ import { buildRoom, placeFootprint } from './roomBuilder.js';
 import { buildDecks } from './deckBuilder.js';
 import { buildPlumbing } from './plumbingBuilder.js';
 import { buildWiring } from './wiringBuilder.js';
-import { sidingTexture, shingleTexture, stoneTexture, tileTexture, speckleTexture, cmuTexture, brickTexture, riverStoneTexture } from './materials.js';
-import { buildRoof } from './roofBuilder.js';
+import { sidingTexture, shingleTexture, stoneTexture, tileTexture, speckleTexture, cmuTexture, brickTexture, riverStoneTexture, woodTexture } from './materials.js';
+import { buildRoof, gableGeometry } from './roofBuilder.js';
 import { framingMaterial, wallFraming, blockFraming, roofFraming, gableFraming } from './framingBuilder.js';
 import { fmtIn, fmtFt, fmtFtIn } from './units.js';
+import * as IB from './interiorBuilder.js';
 import { trueDir, capDir } from './compass.js';
 
 // Builds the whole building from a house config (see rooms/house.js): straight wall
@@ -39,6 +40,12 @@ const CORNER_ROT = { 'north-west': 0, 'north-east': -Math.PI / 2, 'south-east': 
 
 export function buildHouse(cfg, focus) {
   const H = cfg.height;
+  // the ceiling can be lower than the walls (the floor of the level above sits between)
+  const CH = cfg.ceilingHeight ?? H;
+  // holes in this level's floor (the stair coming up), and in its ceiling (the stair going on up)
+  const floorHoles = (cfg.floorHoles || []).map((h) => ({ x: h.x0, y: h.z0, w: h.x1 - h.x0, h: h.z1 - h.z0 }));
+  const ceilingHoles = (cfg.upper?.floorHoles || []).map((h) => ({ x: h.x0, y: h.z0, w: h.x1 - h.x0, h: h.z1 - h.z0 }));
+  const carveAll = (rects, holes) => holes.reduce((rs, h) => carve(rs, h), rects);
   const M = createMaterials(cfg.palette);
   const std = (color, roughness = 0.6, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
   Object.assign(M, {
@@ -78,10 +85,14 @@ export function buildHouse(cfg, focus) {
     brick: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, map: brickTexture(cfg.palette.brick || '#8e4b3a', cfg.palette.brickMortar || '#c9c2b6') }),
     riverStone: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.85, map: riverStoneTexture(cfg.palette.stoneMortar || '#8f897f') }),
     firebox: std('#2b2724', 0.95),
+    // both faces of a screened porch's walls are outside: siding on each
+    sidingPlain: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6, map: sidingTexture(cfg.palette.siding || '#78838f') }),
+    ceilingWood: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.7, side: THREE.DoubleSide, map: woodTexture(cfg.palette.porchCeiling || '#b58a5c', 4) }),
   });
+  const I = IB.interiorMaterials(cfg.palette);
   const colors = {};
   const ctx = {
-    M, style: cfg.style?.doorStyle || 'shaker', handle: cfg.style?.handle || 'bar', room: { height: H },
+    M, style: cfg.style?.doorStyle || 'shaker', handle: cfg.style?.handle || 'bar', room: { height: CH },
     windowTrim: cfg.style?.windowTrim, windowSill: cfg.style?.windowSill,
     color: (c, metal) => (colors[c + metal] ??= std(c, metal ? 0.35 : 0.5, metal ? 0.7 : 0)),
   };
@@ -110,26 +121,39 @@ export function buildHouse(cfg, focus) {
 
   // ---------- ground, floors, ceiling ----------
   const gm = 240;
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(bbox.x1 - bbox.x0 + 2 * gm, bbox.z1 - bbox.z0 + 2 * gm).rotateX(-Math.PI / 2), M.ground);
   const grade = cfg.grade ?? 0; // ground level relative to the floor inside
-  ground.position.set((bbox.x0 + bbox.x1) / 2, grade - 0.6, (bbox.z0 + bbox.z1) / 2);
-  ground.receiveShadow = true;
-  root.add(ground);
+  let ground = null;
+  if (!cfg.isUpper) {
+    ground = new THREE.Mesh(new THREE.PlaneGeometry(bbox.x1 - bbox.x0 + 2 * gm, bbox.z1 - bbox.z0 + 2 * gm).rotateX(-Math.PI / 2), M.ground);
+    ground.position.set((bbox.x0 + bbox.x1) / 2, grade - 0.6, (bbox.z0 + bbox.z1) / 2);
+    ground.receiveShadow = true;
+    root.add(ground);
+  }
 
   const ceiling = new THREE.Group();
   root.add(ceiling);
-  tag(ceiling, { id: 'Ceiling', type: 'Ceiling', height: H, materials: mats(undefined, 'ceiling'), notes: 'Ceiling height is an estimate until it is measured.' });
+  tag(ceiling, { id: 'Ceiling', type: 'Ceiling', height: CH, materials: mats(undefined, 'ceiling'), notes: cfg.ceilingNotes ?? 'Ceiling height is an estimate until it is measured.' });
   const vaults = cfg.vaults || [];
   for (const [x0, z0, x1, z1] of cfg.footprint) {
     // subfloor sits a hair below the room floors so it only shows under walls and doorways
-    tag(addBox(root, M.floor, x0, -1.05, z0, x1 - x0, 1, z1 - z0, { cast: false }), { id: 'Floor', type: 'Floor', materials: mats(undefined, 'floor') });
+    for (const r of carveAll([{ x: x0, y: z0, w: x1 - x0, h: z1 - z0 }], floorHoles)) tag(addBox(root, M.floor, r.x, -1.05, r.y, r.w, 1, r.h, { cast: false }), { id: 'Floor', type: 'Floor', materials: mats(undefined, 'floor') });
     // stone skirt from the ground up to the cap at floor level (1½″ proud of the wall)
-    if (grade < -1.05 && cfg.construction !== 'cmu') tag(addBox(root, M.stone, x0 - 1.5, grade - 0.6, z0 - 1.5, x1 - x0 + 3, -2.5 - grade + 0.6, z1 - z0 + 3), { id: 'Stone skirt', type: 'Stone veneer skirt', height: -grade, materials: mats(undefined, 'stone'), notes: `From the ground up to the floor, about ${fmtIn(-grade)}. ⚠ Height estimated from the photos.` });
+    if (grade < -1.05 && cfg.construction !== 'cmu' && !cfg.isUpper) tag(addBox(root, M.stone, x0 - 1.5, grade - 0.6, z0 - 1.5, x1 - x0 + 3, -2.5 - grade + 0.6, z1 - z0 + 3), { id: 'Stone skirt', type: 'Stone veneer skirt', height: -grade, materials: mats(undefined, 'stone'), notes: `From the ground up to the floor, about ${fmtIn(-grade)}. ⚠ Height estimated from the photos.` });
     // flat ceiling everywhere except under the vaults
     let flat = [{ x: x0, y: z0, w: x1 - x0, h: z1 - z0 }];
     for (const v of [...vaults, ...(cfg.ceilings || []), ...(cfg.slopes || [])]) flat = carve(flat, { x: v.x0, y: v.z0, w: v.x1 - v.x0, h: v.z1 - v.z0 });
-    for (const r of flat) addBox(ceiling, M.ceiling, r.x, H, r.y, r.w, 1, r.h, { cast: false });
+    if (cfg.ceilingFollowsRoof) flat = []; // built under the roof, below
+    for (const r of carveAll(flat, ceilingHoles)) addBox(ceiling, M.ceiling, r.x, CH, r.y, r.w, 1, r.h, { cast: false });
   }
+  // the sides of a hole through the ceiling and the floor above (the stairwell), drywall
+  for (const h of ceilingHoles) {
+    const top = H, t = 0.5;
+    addBox(ceiling, M.wall, h.x, CH, h.y - t, h.w, top - CH, t, { cast: false });
+    addBox(ceiling, M.wall, h.x, CH, h.y + h.h, h.w, top - CH, t, { cast: false });
+    addBox(ceiling, M.wall, h.x - t, CH, h.y - t, t, top - CH, h.h + 2 * t, { cast: false });
+    addBox(ceiling, M.wall, h.x + h.w, CH, h.y - t, t, top - CH, h.h + 2 * t, { cast: false });
+  }
+
   // rooms with a lower flat ceiling (the walls carry on up behind it)
   for (const c of cfg.ceilings || []) {
     if (c.follow) continue; // built with the roof, below
@@ -177,9 +201,12 @@ export function buildHouse(cfg, focus) {
 
   for (const r of cfg.rooms || []) {
     const w = r.x1 - r.x0, d = r.z1 - r.z0;
-    const f = addBox(root, r.floor === 'tile' ? M.tileFloor : M.floor, r.x0, r.floor === 'tile' ? -0.75 : -1, r.z0, w, 1, d, { cast: false });
+    const fl = carveAll([{ x: r.x0, y: r.z0, w, h: d }], floorHoles).map((q) => addBox(root, r.floor === 'tile' ? M.tileFloor : M.floor, q.x, r.floor === 'tile' ? -0.75 : -1, q.y, q.w, 1, q.h, { cast: false }));
+    const f = fl[0];
     tag(f, { id: r.name, type: 'Room', width: w, depth: d, materials: mats(r.materials, r.floor === 'tile' ? 'tileFloor' : 'floor'), notes: `${fmtFt(w)} ${trueDir('east–west')} × ${fmtFt(d)} ${trueDir('north–south')}, wall to wall.${r.notes ? ' ' + r.notes : ''}` });
-    if (r.label !== false) label(root, `<b>${r.name}</b><br>${fmtFt(w)} × ${fmtFt(d)}`, (r.x0 + r.x1) / 2, 2, (r.z0 + r.z1) / 2, 'room').userData.owner = f;
+    for (const q of fl.slice(1)) q.userData.info = f.userData.info;
+    const [lx, lz] = r.labelAt || [(r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2];
+    if (r.label !== false) label(root, `<b>${r.name}</b><br>${fmtFt(w)} × ${fmtFt(d)}`, lx, 2, lz, 'room').userData.owner = f;
   }
 
   // ---------- rooms built in detail (kitchen) ----------
@@ -213,10 +240,40 @@ export function buildHouse(cfg, focus) {
   }
 
   // ---------- roof (only drawn when there is one; walls run up to it) ----------
-  const roof = cfg.roof ? buildRoof(cfg, M) : null;
+  // (with a level above, the roof belongs to that level)
+  const roof = cfg.roof && !cfg.upper ? buildRoof(cfg, M) : null;
   if (roof) {
     root.add(roof.group);
     tag(roof.group, { id: 'Roof', type: 'Roof', materials: mats(cfg.roof.materials, 'roof'), notes: cfg.roof.notes });
+  }
+
+  // ceilings that follow the gable roof (ceilingFollowsRoof: a vaulted top floor), roofDepth
+  // below the roof surface; roofCeilings lists zones with their own finish (a porch's boards)
+  const ceilingY = (x, z) => (cfg.ceilingFollowsRoof && roof ? roof.heightAt(x, z) - (cfg.roofDepth ?? 12) : CH);
+  let ceilingPeak = CH;
+  if (cfg.ceilingFollowsRoof && roof) {
+    const gg = gableGeometry(cfg.roof), alongX = gg.along[0] === 1;
+    for (const zn of cfg.roofCeilings || [{ x0: bbox.x0, z0: bbox.z0, x1: bbox.x1, z1: bbox.z1 }]) {
+      const parts = alongX && gg.vm > zn.z0 && gg.vm < zn.z1 ? [[zn.x0, zn.z0, zn.x1, gg.vm], [zn.x0, gg.vm, zn.x1, zn.z1]]
+        : !alongX && gg.vm > zn.x0 && gg.vm < zn.x1 ? [[zn.x0, zn.z0, gg.vm, zn.z1], [gg.vm, zn.z0, zn.x1, zn.z1]] : [[zn.x0, zn.z0, zn.x1, zn.z1]];
+      const pos = [], uv = [];
+      for (const [a0, b0, a1, b1] of parts) {
+        for (const [x, z] of [[a0, b0], [a1, b1], [a1, b0], [a0, b0], [a0, b1], [a1, b1]]) {
+          const y = ceilingY(x, z);
+          pos.push(x, y, z);
+          uv.push(x, z);
+          ceilingPeak = Math.max(ceilingPeak, y);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.computeVertexNormals();
+      const cg = new THREE.Group();
+      ceiling.add(cg);
+      cg.add(new THREE.Mesh(geo, zn.material === 'wood' ? M.ceilingWood : (M.ceilingBoth ??= Object.assign(M.ceiling.clone(), { side: THREE.DoubleSide }))));
+      tag(cg, { id: zn.id || 'Ceiling', type: zn.type || 'Vaulted ceiling (follows the roof)', materials: zn.materials ?? mats(undefined, 'ceiling'), notes: zn.notes ?? cfg.ceilingNotes });
+    }
   }
 
   // ceilings following the living room's hip roof: two slopes up to the ridge and the hipped
@@ -332,6 +389,18 @@ export function buildHouse(cfg, focus) {
       framingLayers.push(blocks);
       tag(blocks, { id: `${spec.id} (blocks)`, type: 'Concrete block wall', depth: t, materials: ['cmuBlock'],
         notes: `8 × 8 × 16 concrete blocks (${fmtIn(t)} thick) in running bond on 8″ courses, from the footing up${topAt ? ' and up the gable to the roof' : ''}, with a lintel over each opening. ⚠ Coursing drawn to the standard module; lintels, bond beams, grout and reinforcing not designed.` });
+    } else if (cfg.ceilingFollowsRoof && roof) {
+      // under a vaulted ceiling: each wall one piece up to the roof (outside walls) or to the
+      // ceiling (inside walls); siding outside, drywall inside (siding both sides on a porch)
+      const topAt = spec.exterior ? (lx) => roof.heightAt(...toWorld(lx, -t)) - (roof.under ?? 0) : (lx) => ceilingY(...toWorld(lx, -t / 2)) + 0.5;
+      const out = spec.exterior ? M.sidingPlain : M.wall, inn = spec.bothOut ? M.sidingPlain : M.wall;
+      fin.add(masonryWall([out, inn, inn], L, t, 0, H, ops, topAt));
+      const studs = wallFraming(FM, L, t, H, ops, topAt, beamCuts);
+      studs.visible = false;
+      g.add(studs);
+      framingLayers.push(studs);
+      tag(studs, { id: `${spec.id} (framing)`, type: 'Wall framing', depth: t, materials: ['studFraming'],
+        notes: `${t >= 5.5 ? '2×6' : '2×4'} studs 16″ on centre, up to the roof or the vaulted ceiling, with king and jack studs and headers round the openings. ⚠ Stud layout drawn to standard spacing, not designed.` });
     } else {
       for (const r of rects) addBox(fin, M.wall, r.x, r.y, -t, r.w, r.h, t, { cast: false });
       const studs = wallFraming(FM, L, t, H, ops, wallTop(cfg, spec, roof, (lx) => toWorld(lx, -t / 2), fr.along), beamCuts);
@@ -341,7 +410,8 @@ export function buildHouse(cfg, focus) {
       tag(studs, { id: `${spec.id} (framing)`, type: 'Wall framing', depth: t, materials: ['studFraming'],
         notes: `${t >= 5.5 ? '2×6' : '2×4'} studs 16″ on centre on a bottom plate and a double top plate, with king and jack studs, headers and sills around the openings. ⚠ Stud layout drawn to standard spacing, not counted from the photos.` });
     }
-    if (spec.exterior && roof && !cmu) {
+    const vaulted = cfg.ceilingFollowsRoof && roof;
+    if (spec.exterior && roof && !cmu && !vaulted) {
       // siding on the outside face, up to the roof; the stone cap runs along the bottom
       const skin = new THREE.Group();
       for (const r of panelRects(L, H, ops)) sidingBox(skin, M.siding, r.x, r.y, -t - 0.6, r.w, r.h, 0.6);
@@ -365,12 +435,13 @@ export function buildHouse(cfg, focus) {
     for (const o of ops) {
       const og = new THREE.Group();
       g.add(og);
-      if (cmu) masonryOpening(og, M, o, t);
+      if (o.type === 'screen') IB.screenOpening(og, ctx, I, o, t);
+      else if (cmu || (vaulted && spec.exterior)) masonryOpening(og, M, o, t);
       else F.opening(og, ctx, o, t);
       if (!spec.exterior && o.type !== 'opening' && o.casing !== false) backCasing(og, M, o, t);
       if (o.type === 'door') doorLeaf(og, ctx, o, t);
-      if (spec.exterior && roof && !cmu && o.type !== 'opening') exteriorTrim(og, M, o, t);
-      const kind = o.type === 'window' ? (o.kind || 'Window') : o.type === 'opening' ? 'Cased opening' : { swing: 'Hinged door', pair: 'Pair of hinged doors', pocket: 'Pocket door', bypass: 'Bypass (sliding) doors', slider: 'Sliding glass door', bifold: 'Bifold doors' }[o.door] || 'Doorway';
+      if (spec.exterior && roof && !cmu && !vaulted && o.type !== 'opening' && o.type !== 'screen') exteriorTrim(og, M, o, t);
+      const kind = o.type === 'window' ? (o.kind || 'Window') : o.type === 'screen' ? 'Screened opening' : o.type === 'opening' ? 'Cased opening' : { swing: 'Hinged door', pair: 'Pair of hinged doors', pocket: 'Pocket door', bypass: 'Bypass (sliding) doors', slider: 'Sliding glass door', bifold: 'Bifold doors' }[o.door] || 'Doorway';
       tag(og, {
         id: o.id, type: kind, wall: spec.id, width: o.width, height: o.height, bottom: o.bottom || undefined,
         materials: mats(o.materials, { window: 'windows', door: 'doors' }[o.type]),
@@ -492,6 +563,7 @@ export function buildHouse(cfg, focus) {
       else if (it.kind === 'vanity') HF.vanity(g, ctx, it.width, it.depth, it);
       else if (it.kind === 'laundry') HF.laundry(g, ctx, it.width, it.depth, it.height, it.unit);
       else if (it.kind === 'cabinet') F.tallCabinet(g, ctx, it.width, it.height, it.depth, 4, { fronts: 'doors', ...it });
+      else if (IB.KINDS.has(it.kind)) IB.fixture(g, ctx, I, { ceiling: CH, ...it });
     }
     root.add(g);
     const size = it.kind === 'cornerShower' ? { width: it.size, depth: it.size } : { width: it.width, depth: it.depth, height: it.height };
@@ -499,7 +571,7 @@ export function buildHouse(cfg, focus) {
     if (it.label !== false) {
       g.updateMatrixWorld(true);
       const c = new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3());
-      label(root, it.id, c.x, it.kind === 'cornerShower' ? 40 : (it.bottom ?? 0) + (it.height ?? 30) + 3, c.z).userData.owner = g;
+      label(root, it.label || it.id, c.x, it.kind === 'cornerShower' ? 40 : (it.bottom ?? 0) + (it.height ?? 30) + 3, c.z).userData.owner = g;
     }
   }
 
@@ -515,6 +587,32 @@ export function buildHouse(cfg, focus) {
     root.add(g);
     tag(g, { id: b.id, type: b.type || 'Steel beam', length: len, width: b.flange, height: b.depth, bottom, materials: mats(b.materials, 'steel'), notes: b.notes });
     label(g, `${b.id} · ${fmtIn(b.flange)} × ${fmtIn(b.depth)}`, len / 2, -3, 0);
+  }
+
+  // ---------- stairs, guards, LED lighting ----------
+  for (const st of cfg.stairs || []) {
+    const sg = IB.stair(root, ctx, I, st);
+    const n = st.risers ?? Math.round(st.rise / 7.5);
+    tag(sg, { id: st.id || 'Stair', type: 'Stair', width: st.x1 - st.x0, length: Math.abs(st.top - st.bottom), height: st.rise, materials: st.materials,
+      notes: `${n} risers of ${fmtIn(st.rise / n)} and ${n - 1} treads of ${fmtIn(Math.abs(st.top - st.bottom) / (n - 1))}, ${fmtIn(st.x1 - st.x0)} wide.${st.notes ? ' ' + st.notes : ''}` });
+    label(root, `UP ${st.top < st.bottom ? '↑' : '↓'}`, (st.x0 + st.x1) / 2, 2, st.bottom + (st.top - st.bottom) * 0.15, 'dimension stair').userData.owner = sg;
+  }
+  if (cfg.stairLabel) label(root, cfg.stairLabel.text, cfg.stairLabel.at[0], 2, cfg.stairLabel.at[1], 'dimension stair');
+  for (const gd of cfg.guards || []) tag(IB.glassGuard(root, I, gd), { id: gd.id || 'Guard', type: 'Glass guard', height: gd.height ?? 42, notes: gd.notes ?? 'Frameless glass guard on a steel shoe with a slim top rail.' });
+  // recessed LED lights: a grid over each room unless it lists its own or has lights: false,
+  // plus one point light per room for the light they give
+  if (cfg.lighting === 'led') {
+    const lg = new THREE.Group();
+    root.add(lg);
+    for (const r of cfg.rooms || []) {
+      if (r.lights === false) continue;
+      const pts = r.lights || IB.lightGrid(r, r.lightSpacing ?? 60);
+      for (const [x, z] of pts) IB.ledLight(lg, I, x, ceilingY(x, z), z, Math.atan((ceilingY(x, z + 1) - ceilingY(x, z - 1)) / 2));
+      const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2, light = new THREE.PointLight('#fff2e0', 2.4, 0, 2);
+      light.position.set(cx, ceilingY(cx, cz) - 8, cz);
+      lg.add(light);
+    }
+    tag(lg, { id: 'LED lighting', type: 'Recessed LED lights', materials: ['ledLights'], notes: cfg.lightingNotes });
   }
 
   // ---------- plan dimensions (drawn on the ground) ----------
@@ -559,14 +657,54 @@ export function buildHouse(cfg, focus) {
     tag(gf, { id: `${v.id} end (framing)`, type: 'Wall framing', depth: e.t, materials: ['studFraming'],
       notes: 'Short wall closing the end of the vault: a 2× plate on the beam and 2×4 studs 16″ on centre up to a raked plate under the last truss. ⚠ Stud layout drawn to standard spacing.' });
   }
+  // ---------- the level above (cfg.upper): built the same way and set on top of this one ----------
+  const U = cfg.upper, Y = U?.floor ?? 0;
+  const upperRoom = U && (focus === 'level:2' || (U.rooms || []).some((r) => r.name === focus));
+  let up = null;
+  if (U && !cfg.isUpper) {
+    const ucfg = {
+      ...cfg, ...U, id: 'upper', isUpper: true, upper: undefined, ceilingHeight: U.ceilingHeight, floor: undefined,
+      palette: { ...cfg.palette, ...(U.palette || {}) }, surfaces: { ...cfg.surfaces, ...(U.surfaces || {}) }, style: { ...cfg.style, ...(U.style || {}) },
+      grade: 0, dimensions: U.dimensions || [], fireplaces: [], slabJoints: [], stoneSteps: [], plumbing: U.plumbing || [], wiring: [], decks: [], beams: [],
+      vaults: [], ceilings: [], slopes: [], include: [], environment: undefined, views: undefined, fixtures: U.fixtures || [], stairs: U.stairs || [], guards: U.guards || [],
+      roof: cfg.roof && { ...cfg.roof, plate: cfg.roof.plate - Y }, footprint: U.footprint || cfg.footprint,
+    };
+    up = buildHouse(ucfg, upperRoom && focus !== 'level:2' ? focus : null);
+    up.root.position.y = Y;
+    root.add(up.root);
+    for (const l of up.labels) l.userData.level = 2;
+    labels.push(...up.labels);
+    framingLayers.push(...up.framing.layers);
+    finish.push(...up.framing.finish);
+  }
   const framing = { layers: framingLayers, finish };
+  const lift = (w) => ({ ...w, center: w.center.clone().setY(w.center.y + Y) });
+  const ceilings = { ceiling, ceilingTop: CH, ceilingUpper: up?.ceiling ?? null, ceilingUpperTop: up ? Y + up.ceilingPeak : 0, ceilingPeak };
+  const far = 1e5;
 
+  if (focus === 'level:1' || focus === 'level:2') {
+    // one floor of the building: everything above (or below) it is clipped away
+    const two = focus === 'level:2';
+    if (up?.roof) up.roof.group.visible = false;
+    const clip = { x0: -far, x1: far, z0: -far, z1: far, ...(two ? { y0: Y - 13 } : { y1: CH + 2 }) };
+    return { root, walls: two ? up.walls.map(lift) : walls, ...ceilings, labels, clip, level: two ? 2 : 1, framing, plumbing, wiring, ground,
+      views: two ? undefined : cfg.views, bounds: { W: bbox.x1 - bbox.x0, D: bbox.z1 - bbox.z0, H: two ? U.height : CH, floor: bbox, y0: two ? Y : 0 } };
+  }
+  if (upperRoom) {
+    // a room upstairs: the upper level's own cut-down view, lifted into place
+    if (up?.roof) up.roof.group.visible = false;
+    return { root, walls: up.walls.map(lift), ...ceilings, labels, clip: { ...up.clip, y0: Y - 13 }, framing, plumbing, wiring,
+      views: up.views, bounds: { ...up.bounds, y0: Y } }; // (the viewer lifts views to the level's floor)
+  }
   if (focus) {
     if (roof) roof.group.visible = false; // single-room views have no roof
-    return { ...focusRoom(cfg, focus, { root, ceiling, labels, wallGroups, label, H }), plumbing, wiring, framing };
+    if (up?.roof) up.roof.group.visible = false;
+    const f = focusRoom(cfg, focus, { root, ceiling, labels, wallGroups, label, H: CH });
+    return { ...f, ...ceilings, clip: U ? { ...f.clip, y1: CH + 2 } : f.clip, plumbing, wiring, framing };
   }
-  const roofInfo = roof && { group: roof.group, top: roof.top + 6, footprint: cfg.footprint };
-  return { root, walls, ceiling, labels, framing, plumbing, wiring, ground, roof: roofInfo, views: cfg.views, bounds: { W: bbox.x1 - bbox.x0, D: bbox.z1 - bbox.z0, H, floor: bbox } };
+  const top = up?.roof ? { group: up.roof.group, top: up.roof.top + Y, footprint: cfg.footprint } : roof && { group: roof.group, top: roof.top + 6, footprint: cfg.footprint };
+  return { root, walls: [...walls, ...(up ? up.walls.map(lift) : [])], ...ceilings, labels, framing, plumbing, wiring, ground, roof: top, views: cfg.views,
+    bounds: { W: bbox.x1 - bbox.x0, D: bbox.z1 - bbox.z0, H: U ? Y + U.height : H, floor: bbox, y0: 0 } };
 }
 
 // Cut the model down to one room (plus any rooms listed in its `with`): the clip box reaches through the walls around it

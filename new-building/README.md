@@ -4,13 +4,15 @@ An interactive 3D model of a new building, using the same browser viewer as the 
 
 **Live site (once GitHub Pages is on for the repository):** https://galaxy42000.github.io/TuPeek-/new-building/
 
-**Status:** modeled from the hand-drawn floor plan "3088 DELPS" (¼″ = 1′-0″). One open room, **40′-0″ × 20′-0½″** outside, with **8 × 8 × 16 concrete block (CMU) outside walls**:
+**Status:** the existing shell from the hand-drawn plan "3088 DELPS" (¼″ = 1′-0″), with a new design for a **3-bedroom, 2-bath house with a large kitchen** and a **second story**:
 
-- three 3′-0″ doors, nine windows and a glass storefront across the east side, all placed by the plan's dimensions;
-- the existing fireplace on the north side, of large natural river stone;
-- the seam in the concrete slab, the electric meter, the water service (H₂O) and the three ⌽ symbols, which are assumed to be outdoor outlets.
+- **Existing:** one storey, **40′-0″ × 20′-0½″** outside, 8 × 8 × 16 concrete block walls with their doors, windows and the east storefront placed by the plan's dimensions; the river stone fireplace on the north side; the seam in the slab, the meter, the water service and the ⌽ outlets.
+- **First floor (new inside):** 9′ ceilings. Bedrooms 2 and 3 at the west end with built-in wardrobes; a straight open-riser stair beside them, climbing north from the side door D3; bath 1; a kitchen with a sink run under window N2, a wall of pantry cabinets and wall ovens, and a walnut island with an induction cooktop; dining; and the living room round the fireplace and the storefront.
+- **Second floor (new):** wood-framed walls on the block. 400 sq ft enclosed at the west end: primary bedroom, primary bath, loft at the top of the stair and a laundry. The ceilings are 9′ at the walls and rise with the roof. The east half is a covered patio screened above 36″ walls, reached by a 6′ sliding door from the loft.
+- **Roof:** a 5-in-12 gable, ridge east–west, over the whole second floor.
+- **Finishes:** modern, with recessed LED lights in every room, LED strips under the kitchen uppers and the stair treads, and pocket doors to bath 1, the primary bedroom, the primary bath and the laundry.
 
-The plan gives only positions and widths. Every height, the roof (a gable, ridge east–west), the fireplace's firebox and chimney, and the finishes are assumptions, marked ⚠ in `rooms/building.js` and in the click-to-inspect notes.
+Everything not on the original plan is a design proposal or an assumption, marked ⚠ in `rooms/building.js` and in the click-to-inspect notes. The room menu has **First floor** and **Second floor** views, and the blueprint has a plan sheet for each floor.
 
 ## Blueprint view
 
@@ -18,7 +20,7 @@ Tick **Blueprint** to turn the model into flat **2D drawings**, like the sheets 
 
 | Sheet | What it shows |
 | --- | --- |
-| **Floor plan** | A horizontal section cut 4′-0″ above the floor, seen from straight above. Walls the cut passes through are outlined and hatched, with gaps at doors and windows; swing doors are drawn open with their swing arc; the roof's edge and ridge are dashed. Room names and sizes and the plan dimensions are labelled. |
+| **1st floor**, **2nd floor** | A horizontal section cut 4′-0″ above that floor, seen from straight above. Walls the cut passes through are outlined and hatched, with gaps at doors and windows; swing doors are drawn open with their swing arc; the roof's edge and ridge are dashed. Room names and sizes and the plan dimensions are labelled. |
 | **Roof plan** | The building from straight above, roof on. |
 | **Front**, **Back**, **Left**, **Right** | Elevations square on to each side (left and right as you face the front: `front` in `rooms/building.js`), with a ground line. In a single room's view (room menu) they are **interior elevations**: cut through the middle of the room, looking at the far wall. |
 
@@ -59,6 +61,9 @@ Optional (see `../rooms/house.js` for a worked example of each):
 - `decks`, `stoneSteps`: decks and porches with their framing, and steps
 - `plumbing`, `wiring`: x-ray layers for pipes and cables (Plumbing and Wiring checkboxes)
 - `environment`: the yard (Surroundings checkbox)
+- `upper`: a second floor, with its own `floor` (height above the first), `height`, walls, rooms, fixtures, `stairs`, `guards` and `floorHoles` (the stairwell); `ceilingFollowsRoof` gives it vaulted ceilings `roofDepth` below the roof, and `roofCeilings` zones (a porch's wood boards). `ceilingHeight` sets a first-floor ceiling lower than its walls
+- `stairs`: straight stairs (open risers, LED-lit treads); `guards`: glass guards; walls can have `type: 'screen'` openings (screened porch) and `bothOut` (siding both sides)
+- `lighting: 'led'`: recessed LED lights over every room (or a room's own `lights`), and the furniture and kitchen fixtures in `js/interiorBuilder.js` (kitchen runs, island, pendants, beds, sofas, tables, shower, tub, washer and dryer, wardrobes)
 - `construction: 'cmu'`: outside walls of 8 × 8 × 16 concrete block (bare block outside, painted inside, running up the gables); Framing then shows the block coursing with a lintel over each opening (`blockFraming` in `js/framingBuilder.js`). A wall can set its own `construction`
 - `fireplaces`: a masonry fireplace built into a wall (`masonry: 'riverStone'` or `'brick'`), with its firebox, hearth and chimney
 - `slabJoints`: control joints (seams) in a concrete floor slab; `palette.floorType: 'concrete'` draws the floor as concrete

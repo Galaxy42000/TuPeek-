@@ -127,6 +127,8 @@ async function loadRoom(id) {
   applyLabelVisibility();
   $('#framing-toggle').hidden = !room.framing?.layers.length;
   $('#roof-toggle').hidden = !room.roof;
+  document.querySelector('[data-sheet="plan2"]').hidden = !cfg.upper;
+  if (!cfg.upper && sheet === 'plan2') sheet = 'plan';
   $('#outside-btn').hidden = !viewPresets().outside;
   showFraming();
   $('#plumbing-toggle').hidden = !room.plumbing;
@@ -169,6 +171,9 @@ function clipTo(built) {
     new THREE.Plane(new THREE.Vector3(0, 0, 1), -c.z0 * IN),
     new THREE.Plane(new THREE.Vector3(0, 0, -1), c.z1 * IN),
   ];
+  // one floor of a taller building: clipped above and/or below too
+  if (c.y0 !== undefined) planes.push(new THREE.Plane(new THREE.Vector3(0, 1, 0), -c.y0 * IN));
+  if (c.y1 !== undefined) planes.push(new THREE.Plane(new THREE.Vector3(0, -1, 0), c.y1 * IN));
   built.clipPlanes = planes; // blueprint materials clip the same way
   built.root.updateMatrixWorld(true);
   const p = new THREE.Vector3();
@@ -178,15 +183,15 @@ function clipTo(built) {
   });
   for (const l of built.labels) if (!insideClip(c, l.getWorldPosition(p).divideScalar(IN), 2)) l.userData.outside = true;
 }
-const insideClip = (c, v, tol) => v.x >= c.x0 - tol && v.x <= c.x1 + tol && v.z >= c.z0 - tol && v.z <= c.z1 + tol;
+const insideClip = (c, v, tol) => v.x >= c.x0 - tol && v.x <= c.x1 + tol && v.z >= c.z0 - tol && v.z <= c.z1 + tol && v.y >= (c.y0 ?? -Infinity) - tol && v.y <= (c.y1 ?? Infinity) + tol;
 
 // ---------- camera views ----------
 // Defaults are derived from the floor area; a room config can override any of them
 // with views: { name: { pos: [x, y, z], target: [x, y, z] } } in inches.
 function viewPresets() {
-  const { W, D, H, floor: f } = room.bounds;
+  const { W, D, H, floor: f } = room.bounds, y0 = room.bounds.y0 || 0;
   const fw = f.x1 - f.x0, fd = f.z1 - f.z0, m = Math.max(fw, fd);
-  const v = (x, y, z) => new THREE.Vector3(x, y, z).multiplyScalar(IN);
+  const v = (x, y, z) => new THREE.Vector3(x, y + y0, z).multiplyScalar(IN); // y from the floor of the level shown
   const presets = {
     overview: { pos: v(f.x0 - 0.35 * fw, H + 0.95 * m, f.z0 + fd * 1.65), target: v(f.x0 + fw * 0.55, 24, f.z0 + fd * 0.42) },
     eye: { pos: v(f.x0 + fw * 0.1, 64, f.z1 - 14), target: v(f.x0 + fw * 0.62, 40, f.z0 + D * 0.15) },
@@ -425,14 +430,16 @@ function updateVisibility() {
     // 2D sheets: every wall stands; the floor plan is cut below the ceiling and roof
     for (const w of room.walls) w.group.visible = true;
     room.ceiling.visible = opts.ceiling && !bare && sheet !== 'plan';
-    if (room.roof) room.roof.group.visible = opts.roof && !bare && sheet !== 'plan';
+    if (room.ceilingUpper) room.ceilingUpper.visible = opts.ceiling && !bare && !PLANS.includes(sheet);
+    if (room.roof) room.roof.group.visible = opts.roof && !bare && !PLANS.includes(sheet);
     return;
   }
   for (const w of room.walls) {
     const outside = tmp.copy(camIn).sub(w.center).dot(w.normal) < -2;
     w.group.visible = !(opts.cutaway && outside);
   }
-  room.ceiling.visible = opts.ceiling && !bare && camIn.y < room.bounds.H;
+  room.ceiling.visible = opts.ceiling && !bare && camIn.y < (room.ceilingTop ?? room.bounds.H);
+  if (room.ceilingUpper) room.ceilingUpper.visible = opts.ceiling && !bare && camIn.y < room.ceilingUpperTop;
   // the roof shows from outside: always with walls up, or from below the ridge when cutting away
   const r = room.roof;
   if (r) {
@@ -465,7 +472,10 @@ function labelOwner(l) {
 function onSheet(l) {
   if (!opts.blueprint) return false;
   const c = l.element.classList;
-  return (sheet === 'plan' && (c.contains('room') || c.contains('dimension'))) || (sheet === 'roof' && c.contains('dimension'));
+  const two = l.userData.level === 2;
+  // the second floor plan: its own rooms and stair, and the building's dimensions
+  return (sheet === 'plan' && !two && (c.contains('room') || c.contains('dimension'))) || (sheet === 'plan2' && (two ? c.contains('room') || c.contains('dimension') : c.contains('dimension') && !c.contains('stair')))
+    || (sheet === 'roof' && !two && c.contains('dimension'));
 }
 function applyLabelVisibility() {
   if (!room) return;
@@ -495,7 +505,9 @@ const OPPOSITE = { north: 'south', south: 'north', east: 'west', west: 'east' };
 // wiring layers keep their colours. Lines are made the first time they are needed and kept.
 const BLUEPRINT = { paper: '#1d4e89', line: '#eef4ff', highlight: '#ffd84a' };
 const DEFAULT_HIGHLIGHT = highlight.material.color.getHex();
-const CUT = 48; // floor plan cut height, inches
+const CUT = 48; // floor plan cut height, inches above the floor
+const PLANS = ['plan', 'plan2']; // first and second floor plans
+const planFloor = (name) => (name === 'plan2' ? room?.cfg.upper?.floor ?? 0 : 0);
 const ELEVATIONS = ['front', 'back', 'left', 'right'];
 let sheet = 'plan'; // the blueprint sheet showing (kept when blueprint is switched off and on)
 const sheetSide = (name) => { const f = frontSide(); return { front: f, back: OPPOSITE[f], right: RIGHT_OF[f], left: OPPOSITE[RIGHT_OF[f]] }[name]; };
@@ -522,7 +534,8 @@ function setCut(plane) {
   bp.planes = planes.length ? planes : null;
   for (const m of bp.cutMats) { m.clippingPlanes = bp.planes; m.needsUpdate = true; }
 }
-const blueprintSkip = () => [room.plumbing, room.wiring, room.plan?.group, room.gradeLine].filter(Boolean);
+const roomOnly = () => !!(room.clip && !room.level); // a single room, not a whole floor
+const blueprintSkip = () => [room.plumbing, room.wiring, room.plan?.group, room.plan2?.group, room.gradeLine].filter(Boolean);
 
 function applyBlueprint() {
   const on = opts.blueprint;
@@ -586,13 +599,15 @@ function frameOrtho(half) {
 
 // The floor plan's extra drawing (made the first time the plan is shown): section lines
 // where the cut passes through things, hatched walls, door swings and the roof outline.
-function ensurePlan() {
-  if (room.plan) return;
-  const bp = blueprintMaterials(room);
-  addSectionLines(room.root, { material: bp.section, skip: blueprintSkip(), y: CUT });
-  const roofGeometry = room.cfg.roof?.pitch && !room.clip ? gableGeometry(room.cfg.roof) : null;
-  room.plan = planDrawing(room.cfg, { cut: CUT, paper: BLUEPRINT.paper, line: BLUEPRINT.line, clippingPlanes: room.clipPlanes || null, roofGeometry });
-  room.root.add(room.plan.group);
+function ensurePlan(name = 'plan') {
+  if (room[name]) return;
+  const bp = blueprintMaterials(room), y0 = planFloor(name);
+  addSectionLines(room.root, { material: bp.section, skip: blueprintSkip(), y: y0 + CUT, key: name === 'plan2' ? 'bpSection2' : 'bpSection' });
+  const roofGeometry = room.cfg.roof?.pitch && !roomOnly() ? gableGeometry(room.cfg.roof) : null;
+  const level = name === 'plan2' ? room.cfg.upper : room.cfg;
+  room[name] = planDrawing(level, { cut: CUT, paper: BLUEPRINT.paper, line: BLUEPRINT.line, clippingPlanes: room.clipPlanes || null, roofGeometry: roofGeometry && { ...roofGeometry, roof: room.cfg.roof } });
+  room[name].group.position.y = y0;
+  room.root.add(room[name].group);
 }
 // A ground line for the elevations, set across the view in front of the building by setSheet.
 function ensureGradeLine() {
@@ -605,16 +620,18 @@ function ensureGradeLine() {
 }
 // what shows on the current sheet beyond the model itself
 function showSheetLayers() {
-  const plan = opts.blueprint && sheet === 'plan';
-  if (room.plan) {
-    room.plan.group.visible = plan;
-    room.plan.caps.visible = !opts.framing;
+  const plan = opts.blueprint && PLANS.includes(sheet);
+  for (const name of PLANS) {
+    if (!room[name]) continue;
+    room[name].group.visible = opts.blueprint && sheet === name;
+    room[name].caps.visible = !opts.framing;
   }
   room.root.traverse((o) => {
-    if (o.userData.bpSection) o.userData.bpSection.visible = plan;
+    if (o.userData.bpSection) o.userData.bpSection.visible = opts.blueprint && sheet === 'plan';
+    if (o.userData.bpSection2) o.userData.bpSection2.visible = opts.blueprint && sheet === 'plan2';
     if (o.name === 'door leaf') o.visible = !plan; // the plan draws it open, with its swing
   });
-  if (room.gradeLine) room.gradeLine.visible = opts.blueprint && !room.clip && ELEVATIONS.includes(sheet);
+  if (room.gradeLine) room.gradeLine.visible = opts.blueprint && !roomOnly() && ELEVATIONS.includes(sheet);
 }
 
 function setSheet(name) {
@@ -625,16 +642,16 @@ function setSheet(name) {
   document.querySelectorAll('[data-sheet]').forEach((b) => b.classList.toggle('active', b.dataset.sheet === name));
   const { H, floor: f } = room.bounds;
   const fw = f.x1 - f.x0, fd = f.z1 - f.z0, cx = f.x0 + fw / 2, cz = f.z0 + fd / 2;
-  const grade = room.clip ? 0 : room.cfg.grade ?? 0, top = room.roof?.top ?? H;
-  const aspect = window.innerWidth / window.innerHeight, m = room.clip ? 24 : 66;
+  const grade = roomOnly() ? 0 : room.cfg.grade ?? 0, top = room.roof?.top ?? (room.bounds.y0 || 0) + H;
+  const aspect = window.innerWidth / window.innerHeight, m = roomOnly() ? 24 : 66;
   let pos, target, half, cut = null;
-  if (name === 'plan' || name === 'roof') {
-    target = [cx, 0, cz];
+  if (PLANS.includes(name) || name === 'roof') {
+    target = [cx, planFloor(name), cz];
     pos = [cx, top + 400, cz + 0.01]; // straight down, plan north up the screen
     half = Math.max(fd / 2 + m, (fw / 2 + m) / aspect);
-    if (name === 'plan') {
-      ensurePlan();
-      cut = new THREE.Plane(new THREE.Vector3(0, -1, 0), CUT * IN); // keep what is below the cut
+    if (PLANS.includes(name)) {
+      ensurePlan(name);
+      cut = new THREE.Plane(new THREE.Vector3(0, -1, 0), (planFloor(name) + CUT) * IN); // keep what is below the cut
     }
   } else {
     const d = PLAN_OUT[sheetSide(name)], wide = d[0] ? fd : fw, deep = d[0] ? fw : fd, cy = (grade + top) / 2;
@@ -642,7 +659,7 @@ function setSheet(name) {
     pos = [cx + d[0] * (deep / 2 + 400), cy, cz + d[1] * (deep / 2 + 400)];
     half = Math.max((top - grade) / 2 + 24, (wide / 2 + 24) / aspect);
     // a single room: an interior elevation, cut through the middle of the room (keep the far half)
-    if (room.clip) cut = new THREE.Plane(new THREE.Vector3(-d[0], 0, -d[1]), (d[0] * cx + d[1] * cz) * IN);
+    if (roomOnly()) cut = new THREE.Plane(new THREE.Vector3(-d[0], 0, -d[1]), (d[0] * cx + d[1] * cz) * IN);
     else {
       const gl = ensureGradeLine();
       gl.position.set(cx + d[0] * (deep / 2 + 60), grade, cz + d[1] * (deep / 2 + 60));
@@ -669,10 +686,11 @@ function applyBackdrop() {
 }
 
 function sheetTitle(name) {
-  if (name === 'plan') return `Floor plan · cut at ${fmtFt(CUT)}`;
+  if (name === 'plan') return `${room?.cfg.upper ? 'First floor' : 'Floor'} plan · cut at ${fmtFt(CUT)}`;
+  if (name === 'plan2') return `Second floor plan · cut at ${fmtFt(CUT)}`;
   if (name === 'roof') return 'Roof plan';
   const side = sheetSide(name);
-  if (room?.clip) return `Interior elevation · ${capDir(OPPOSITE[side])} wall`;
+  if (room?.clip && !room.level) return `Interior elevation · ${capDir(OPPOSITE[side])} wall`;
   return `${name[0].toUpperCase()}${name.slice(1)} elevation · ${capDir(side)}`;
 }
 function updateTitleBlock() {

@@ -183,7 +183,7 @@ function slice(t, y) {
 // hidden child LineSegments (userData.bpSection), drawn a hair below the cut. Where two
 // solids touch (a wall and its siding, a casing on a wall, two wall panels), the cut faces
 // that lie against each other are left out, so only the outline of the whole shows.
-export function addSectionLines(root, { material, skip = [], y }) {
+export function addSectionLines(root, { material, skip = [], y, key = 'bpSection' }) {
   root.updateMatrixWorld(true);
   const fromRoot = root.matrixWorld.clone().invert(), yc = y + 1e-3;
   const meshes = [];
@@ -199,7 +199,7 @@ export function addSectionLines(root, { material, skip = [], y }) {
   for (const m of meshes) if (!m.isInstancedMesh) all.set(m, triangles(m, toRoot(m)));
   const faces = fileByPlane([...all.values()].flat().filter((t) => Math.min(...t.p.map((p) => p.y)) <= yc && Math.max(...t.p.map((p) => p.y)) >= yc));
   for (const m of meshes) {
-    if (m.userData.bpSection) continue;
+    if (m.userData[key]) continue;
     const M = toRoot(m), back = M.clone().invert(), pts = [];
     const put = (a, b) => pts.push(a.setY(y - 0.01).applyMatrix4(back), b.setY(y - 0.01).applyMatrix4(back));
     if (m.isInstancedMesh) {
@@ -220,7 +220,7 @@ export function addSectionLines(root, { material, skip = [], y }) {
     const lines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), material);
     lines.raycast = () => {};
     lines.visible = false;
-    m.userData.bpSection = lines;
+    m.userData[key] = lines;
     m.add(lines);
   }
 }
@@ -321,9 +321,28 @@ export function planDrawing(cfg, { cut, paper, line, clippingPlanes = null, roof
   }
   if (doors.length) group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(doors), lineMat));
 
+  // pocket doors: the leaf slid into its pocket in the wall, dashed (hinge = the pocket's side)
+  const pockets = [];
+  for (const w of cfg.walls || []) {
+    const sd = SIDE[w.inside];
+    if (!sd) continue;
+    const ax = sd.along === 'x', a0 = ax ? w.x0 : w.z0, mid = ax ? (w.z0 + w.z1) / 2 : (w.x0 + w.x1) / 2;
+    for (const o of w.openings || []) {
+      if (o.type !== 'door' || o.door !== 'pocket') continue;
+      const j = a0 + o.at, back = o.hinge === (ax ? 'west' : 'north');
+      const [p, q] = back ? [j - o.width + 1, j] : [j + o.width, j + 2 * o.width - 1];
+      for (const off of [-0.6, 0.6]) pockets.push(new THREE.Vector3(...[...at(ax, p, mid + off)].flatMap((v, i) => (i === 0 ? [v, 1] : [v]))), new THREE.Vector3(...[...at(ax, q, mid + off)].flatMap((v, i) => (i === 0 ? [v, 1] : [v]))));
+    }
+  }
+  if (pockets.length) {
+    const pl = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pockets), new THREE.LineDashedMaterial({ color: line, toneMapped: false, dashSize: 3, gapSize: 2, clippingPlanes }));
+    pl.computeLineDistances();
+    group.add(pl);
+  }
+
   // roof outline, dashed
   if (roofGeometry) {
-    const g = roofGeometry, O = cfg.roof.overhang ?? 12, K = cfg.roof.rake ?? O, yr = cut - 0.02;
+    const g = roofGeometry, R = roofGeometry.roof ?? cfg.roof, O = R.overhang ?? 12, K = R.rake ?? O, yr = cut - 0.02;
     const c = [[g.u0 - K, g.v0 - O], [g.u1 + K, g.v0 - O], [g.u1 + K, g.v1 + O], [g.u0 - K, g.v1 + O]].map(([u, v]) => new THREE.Vector3(...g.P(u, yr, v)));
     const pts = [c[0], c[1], c[1], c[2], c[2], c[3], c[3], c[0], new THREE.Vector3(...g.P(g.u0 - K, yr, g.vm)), new THREE.Vector3(...g.P(g.u1 + K, yr, g.vm))];
     const roof = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: line, toneMapped: false, dashSize: 8, gapSize: 5, clippingPlanes }));
