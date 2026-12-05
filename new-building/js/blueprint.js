@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { freeIntervals } from './geometry.js';
 
 // Edge lines for the Blueprint view (see applyBlueprint in js/main.js).
 //
@@ -141,4 +142,176 @@ export function addBlueprintLines(root, { material, skip = [], angle = 20 } = {}
     m.add(lines);
   }
   return meshes.length;
+}
+
+// ---------- 2D sheets: floor plan ----------
+// The floor plan is a horizontal section: everything above the cut height is clipped away
+// (js/main.js), and what the cut passes through is outlined and the walls filled in.
+
+// Faces filed by plane (the way they point and their distance, in half-inch steps), so the
+// faces lying against a given one are found without searching them all.
+const planeKey = (n, d) => `${dirKey(n)}|${Math.round(d * 2)}`;
+function fileByPlane(tris) {
+  const faces = new Map();
+  for (const t of tris) {
+    const k = planeKey(t.n, t.d);
+    (faces.get(k) || faces.set(k, []).get(k)).push(t);
+  }
+  return faces;
+}
+// faces of other pieces lying flat against face f, facing the other way
+function against(faces, f) {
+  const n = f.n.clone().negate(), d = -f.d, out = [];
+  for (const dd of [-0.5, 0, 0.5]) for (const t of faces.get(planeKey(n, d + dd)) || []) if (t.mesh !== f.mesh && Math.abs(t.d - d) < EPS) out.push(t);
+  return out;
+}
+
+// Where the plane y = cut passes through a triangle: the segment, or null.
+function slice(t, y) {
+  const pts = [];
+  for (let k = 0; k < 3; k++) {
+    const a = t.p[k], b = t.p[(k + 1) % 3], ya = a.y - y, yb = b.y - y;
+    if (ya < 0 !== yb < 0) pts.push(a.clone().lerp(b, ya / (ya - yb)));
+  }
+  return pts.length === 2 ? pts : null;
+}
+
+// Section lines: where the cut at height `y` passes through each mesh under root, as a
+// hidden child LineSegments (userData.bpSection), drawn a hair below the cut. Where two
+// solids touch (a wall and its siding, a casing on a wall, two wall panels), the cut faces
+// that lie against each other are left out, so only the outline of the whole shows.
+export function addSectionLines(root, { material, skip = [], y }) {
+  root.updateMatrixWorld(true);
+  const fromRoot = root.matrixWorld.clone().invert(), yc = y + 1e-3;
+  const meshes = [];
+  const visit = (o) => {
+    if (skip.includes(o)) return;
+    if (o.isMesh) meshes.push(o);
+    for (const c of o.children) visit(c);
+  };
+  visit(root);
+  const toRoot = (m) => new THREE.Matrix4().multiplyMatrices(fromRoot, m.matrixWorld);
+  // every solid face that reaches across the cut, from every mesh, to find touching ones
+  const all = new Map();
+  for (const m of meshes) if (!m.isInstancedMesh) all.set(m, triangles(m, toRoot(m)));
+  const faces = fileByPlane([...all.values()].flat().filter((t) => Math.min(...t.p.map((p) => p.y)) <= yc && Math.max(...t.p.map((p) => p.y)) >= yc));
+  for (const m of meshes) {
+    if (m.userData.bpSection) continue;
+    const M = toRoot(m), back = M.clone().invert(), pts = [];
+    const put = (a, b) => pts.push(a.setY(y - 0.01).applyMatrix4(back), b.setY(y - 0.01).applyMatrix4(back));
+    if (m.isInstancedMesh) {
+      // framing: each member's own outline
+      const mt = new THREE.Matrix4();
+      for (let i = 0; i < m.count; i++) {
+        m.getMatrixAt(i, mt);
+        for (const t of triangles(m, M.clone().multiply(mt))) { const s = slice(t, yc); if (s) put(...s); }
+      }
+    } else {
+      for (const t of all.get(m)) {
+        const s = slice(t, yc);
+        if (!s) continue;
+        const cuts = against(faces, t).map((o) => insideTriangle(s[0], s[1], o)).filter(Boolean);
+        for (const [t0, t1] of remaining(cuts)) put(s[0].clone().lerp(s[1], t0), s[0].clone().lerp(s[1], t1));
+      }
+    }
+    const lines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), material);
+    lines.raycast = () => {};
+    lines.visible = false;
+    m.userData.bpSection = lines;
+    m.add(lines);
+  }
+}
+
+// Each wall's two faces and which way its room is, by the side the room is on (`inside`).
+const SIDE = {
+  south: { along: 'x', into: [0, 1] }, north: { along: 'x', into: [0, -1] },
+  west: { along: 'z', into: [-1, 0] }, east: { along: 'z', into: [1, 0] },
+};
+const DEFAULT_HEIGHT = { window: 48, door: 80 }; // as the house builder takes them
+
+// Diagonal hatching for cut walls, in the paper colour (opaque: it hides what is below).
+function hatch(paper, line) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const x = c.getContext('2d');
+  x.fillStyle = paper;
+  x.fillRect(0, 0, 64, 64);
+  x.strokeStyle = line;
+  x.lineWidth = 3;
+  for (const o of [-64, 0, 64]) { x.beginPath(); x.moveTo(o, 64); x.lineTo(o + 64, 0); x.stroke(); }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+// The plan's own drawing, from the config (plan inches, in a group to add to the model):
+//  • the walls where the cut passes through them, hatched (doors, and windows the cut
+//    passes through, leave gaps);
+//  • swing doors: the leaf drawn open square to the wall and its swing as an arc;
+//  • the roof's edge (eaves and rakes) and ridge, dashed, as seen from below.
+// Returns { group, caps } (caps: the hatched walls, hidden while the framing shows).
+export function planDrawing(cfg, { cut, paper, line, clippingPlanes = null, roofGeometry }) {
+  const group = new THREE.Group();
+  group.name = 'plan drawing';
+  const lineMat = new THREE.LineBasicMaterial({ color: line, toneMapped: false, clippingPlanes });
+  const at = (ax, a, b) => (ax ? [a, b] : [b, a]); // along-wall / across-wall → plan x, z
+
+  // hatched walls
+  const pos = [], uv = [], y = cut - 0.05, S = 6; // hatching every 6″
+  const quad = (x0, z0, x1, z1) => {
+    for (const [x, z] of [[x0, z0], [x1, z1], [x1, z0], [x0, z0], [x0, z1], [x1, z1]]) { pos.push(x, y, z); uv.push(x / S, z / S); }
+  };
+  for (const w of cfg.walls || []) {
+    const s = SIDE[w.inside];
+    if (!s) continue;
+    const ax = s.along === 'x', a0 = ax ? w.x0 : w.z0, len = ax ? w.x1 - w.x0 : w.z1 - w.z0;
+    const [b0, b1] = ax ? [w.z0, w.z1] : [w.x0, w.x1];
+    const gaps = (w.openings || []).filter((o) => {
+      const bot = o.bottom ?? 0, h = o.height ?? DEFAULT_HEIGHT[o.type] ?? 80;
+      return bot < cut && bot + h > cut;
+    }).map((o) => [o.at, o.at + o.width]);
+    for (const [p, q] of freeIntervals(len, gaps)) quad(...at(ax, a0 + p, b0), ...at(ax, a0 + q, b1));
+  }
+  const capGeo = new THREE.BufferGeometry();
+  capGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  capGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  const caps = new THREE.Mesh(capGeo, new THREE.MeshBasicMaterial({ map: hatch(paper, line), toneMapped: false, side: THREE.DoubleSide, clippingPlanes }));
+  caps.raycast = () => {};
+  group.add(caps);
+
+  // swing doors
+  const doors = [];
+  for (const w of cfg.walls || []) {
+    const s = SIDE[w.inside];
+    if (!s) continue;
+    const ax = s.along === 'x', a0 = ax ? w.x0 : w.z0;
+    const inner = { south: w.z1, north: w.z0, west: w.x0, east: w.x1 }[w.inside];
+    const outer = ax ? w.z0 + w.z1 - inner : w.x0 + w.x1 - inner;
+    for (const o of w.openings || []) {
+      if (o.type !== 'door' || o.door !== 'swing') continue;
+      const atStart = o.hinge === (ax ? 'west' : 'north'), j = a0 + o.at;
+      const pivot = at(ax, atStart ? j + 0.75 : j + o.width - 0.75, o.swing === 'out' ? outer : inner);
+      const closed = at(ax, atStart ? 1 : -1, 0), open = o.swing === 'out' ? s.into.map((v) => -v) : s.into, r = o.width - 1.5;
+      const p = (k, c) => new THREE.Vector3(pivot[0] + (closed[0] * c + open[0] * k) * r, 1, pivot[1] + (closed[1] * c + open[1] * k) * r);
+      doors.push(p(0, 0), p(1, 0)); // the leaf, open 90°
+      for (let i = 0; i < 24; i++) {
+        const t0 = (i / 24) * Math.PI / 2, t1 = ((i + 1) / 24) * Math.PI / 2;
+        doors.push(p(Math.sin(t0), Math.cos(t0)), p(Math.sin(t1), Math.cos(t1)));
+      }
+    }
+  }
+  if (doors.length) group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(doors), lineMat));
+
+  // roof outline, dashed
+  if (roofGeometry) {
+    const g = roofGeometry, O = cfg.roof.overhang ?? 12, K = cfg.roof.rake ?? O, yr = cut - 0.02;
+    const c = [[g.u0 - K, g.v0 - O], [g.u1 + K, g.v0 - O], [g.u1 + K, g.v1 + O], [g.u0 - K, g.v1 + O]].map(([u, v]) => new THREE.Vector3(...g.P(u, yr, v)));
+    const pts = [c[0], c[1], c[1], c[2], c[2], c[3], c[3], c[0], new THREE.Vector3(...g.P(g.u0 - K, yr, g.vm)), new THREE.Vector3(...g.P(g.u1 + K, yr, g.vm))];
+    const roof = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: line, toneMapped: false, dashSize: 8, gapSize: 5, clippingPlanes }));
+    roof.computeLineDistances();
+    group.add(roof);
+  }
+  for (const o of group.children) o.raycast = () => {};
+  return { group, caps };
 }

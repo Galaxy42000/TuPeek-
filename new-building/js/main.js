@@ -6,11 +6,12 @@ import { buildRoom } from './roomBuilder.js';
 import { buildHouse } from './houseBuilder.js';
 import { buildEnvironment } from './environmentBuilder.js';
 import { ROOMS } from '../rooms/index.js';
-import { IN, fmtIn, fmtFtIn } from './units.js';
+import { IN, fmtIn, fmtFtIn, fmtFt } from './units.js';
 import { trueVec, POINTS, capDir } from './compass.js';
 import MATERIALS from '../rooms/materials.js';
 import { overlapReport, resolveOverlaps } from './overlapCheck.js';
-import { addBlueprintLines } from './blueprint.js';
+import { addBlueprintLines, addSectionLines, planDrawing } from './blueprint.js';
+import { gableGeometry } from './roofBuilder.js';
 
 const $ = (s) => document.querySelector(s);
 const viewport = $('#viewport');
@@ -38,11 +39,16 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.5;
 
-const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.02, 200);
+// Two cameras: perspective for the 3D model, orthographic (flat, no perspective) for the
+// blueprint's 2D sheets. `camera` is whichever is in use; useCamera switches.
+const persp = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.02, 200);
+const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 500);
+let camera = persp;
 // Depth precision depends mostly on the near plane, so it moves out as the camera backs
 // away (orbit) and stays a few centimetres out when walking. Faces in the same plane are
 // pulled apart by resolveOverlaps when the room is built.
 function fitNearPlane() {
+  if (camera.isOrthographicCamera) return;
   const near = walk.on ? 0.05 : THREE.MathUtils.clamp(camera.position.distanceTo(controls.target) * 0.015, 0.02, 0.4);
   if (Math.abs(near - camera.near) > camera.near * 0.05) {
     camera.near = near;
@@ -129,8 +135,8 @@ async function loadRoom(id) {
   if (room.wiring) room.wiring.visible = opts.wiring;
   $('#env-toggle').hidden = !(cfg.environment && !built.clip);
   showEnvironment();
-  applyBlueprint();
-  setView('overview', false);
+  applyBlueprint(); // in blueprint mode this also shows the current sheet
+  if (!opts.blueprint) setView('overview', false);
 }
 
 // Surroundings on: lawn instead of the plain ground plate, a sky with haze at the
@@ -189,10 +195,10 @@ function viewPresets() {
   // elevations: level with the middle of the building (ground to roof), far enough back
   // to fit it on screen, square on to its front (`front` in the config) or its right side
   const grade = room.cfg.grade ?? 0, top = room.roof?.top ?? H, cy = (grade + top) / 2;
-  const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const tan = Math.tan(THREE.MathUtils.degToRad(persp.fov / 2));
   const elevation = ([dx, dz]) => {
     const wide = dx ? fd : fw, deep = dx ? fw : fd;
-    const dist = deep / 2 + 1.25 * Math.max(wide / 2 / (tan * camera.aspect), (top - grade) / 2 / tan);
+    const dist = deep / 2 + 1.25 * Math.max(wide / 2 / (tan * persp.aspect), (top - grade) / 2 / tan);
     const cx = f.x0 + fw / 2, cz = f.z0 + fd / 2;
     return { pos: v(cx + dx * dist, cy, cz + dz * dist), target: v(cx, cy, cz) };
   };
@@ -236,7 +242,7 @@ function stepTween(now) {
 const walk = { on: false, yaw: 0, pitch: 0, keys: new Set(), eye: 64 };
 
 function enterWalk() {
-  if (walk.on) return;
+  if (walk.on || opts.blueprint) return;
   tween = null;
   walk.on = true;
   controls.enabled = false;
@@ -414,11 +420,18 @@ const tmp = new THREE.Vector3();
 function updateVisibility() {
   if (!room) return;
   camIn.copy(camera.position).divideScalar(IN);
+  const bare = opts.framing && room.framing;
+  if (opts.blueprint) {
+    // 2D sheets: every wall stands; the floor plan is cut below the ceiling and roof
+    for (const w of room.walls) w.group.visible = true;
+    room.ceiling.visible = opts.ceiling && !bare && sheet !== 'plan';
+    if (room.roof) room.roof.group.visible = opts.roof && !bare && sheet !== 'plan';
+    return;
+  }
   for (const w of room.walls) {
     const outside = tmp.copy(camIn).sub(w.center).dot(w.normal) < -2;
     w.group.visible = !(opts.cutaway && outside);
   }
-  const bare = opts.framing && room.framing;
   room.ceiling.visible = opts.ceiling && !bare && camIn.y < room.bounds.H;
   // the roof shows from outside: always with walls up, or from below the ridge when cutting away
   const r = room.roof;
@@ -433,6 +446,7 @@ function showFraming() {
   if (!room?.framing) return;
   for (const l of room.framing.layers) l.visible = opts.framing;
   for (const f of room.framing.finish) f.visible = !opts.framing;
+  if (room.plan) room.plan.caps.visible = !opts.framing; // the plan's hatched walls would hide the studs
 }
 function setCutaway(on) {
   opts.cutaway = on;
@@ -446,9 +460,16 @@ function labelOwner(l) {
   for (let o = l.parent; o; o = o.parent) if (o.userData.info) return o;
   return null;
 }
+// On blueprint sheets the drawing's own labels show too: room names and sizes and the
+// dimensions on the floor plan, the dimensions on the roof plan.
+function onSheet(l) {
+  if (!opts.blueprint) return false;
+  const c = l.element.classList;
+  return (sheet === 'plan' && (c.contains('room') || c.contains('dimension'))) || (sheet === 'roof' && c.contains('dimension'));
+}
 function applyLabelVisibility() {
   if (!room) return;
-  for (const l of room.labels) l.visible = !l.userData.outside && (opts.dims || (selected !== null && labelOwner(l) === selected));
+  for (const l of room.labels) l.visible = !l.userData.outside && (opts.dims || onSheet(l) || (selected !== null && labelOwner(l) === selected));
 }
 
 // ---------- front / side ----------
@@ -456,39 +477,61 @@ function applyLabelVisibility() {
 const PLAN_OUT = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
 const frontSide = () => (PLAN_OUT[room?.cfg.front] ? room.cfg.front : 'south');
 const RIGHT_OF = { south: 'east', east: 'north', north: 'west', west: 'south' }; // facing the front, its right-hand side
+const OPPOSITE = { north: 'south', south: 'north', east: 'west', west: 'east' };
 
 // ---------- blueprint ----------
-// Blueprint on: the model is drawn as white lines on blueprint-blue grid paper, from any
-// camera (orbit, top down, front, walk). Every surface is filled flat in the paper colour,
-// so lines behind it stay hidden as on a drawing, and each mesh shows its edge lines
-// (js/blueprint.js). Glass gets no fill, so what is behind a window shows through it. The
-// plumbing and wiring layers keep their colours. The lines are made the first time they
-// are needed and kept, so switching back and forth is quick.
+// Blueprint on: the model becomes a set of flat 2D drawings, as on a printed blueprint:
+// white lines on blueprint-blue grid paper, seen through an orthographic camera (no
+// perspective) that only pans and zooms. Sheets:
+//  • Floor plan: a horizontal section cut CUT inches above the floor, seen from above. What
+//    the cut passes through is outlined and the walls hatched; doors show their swing; the
+//    roof's edge is dashed. Room names, sizes and dimensions are labelled.
+//  • Roof plan: the building seen from straight above.
+//  • Front, Back, Left, Right: elevations square on to each side (left and right as you
+//    face the front), with a ground line. In a single room's view they are interior
+//    elevations: cut through the middle of the room, looking at the far wall.
+// Every surface is filled flat in the paper colour, so lines behind it stay hidden, and
+// each mesh shows its edge lines (js/blueprint.js). Glass gets no fill. The plumbing and
+// wiring layers keep their colours. Lines are made the first time they are needed and kept.
 const BLUEPRINT = { paper: '#1d4e89', line: '#eef4ff', highlight: '#ffd84a' };
 const DEFAULT_HIGHLIGHT = highlight.material.color.getHex();
+const CUT = 48; // floor plan cut height, inches
+const ELEVATIONS = ['front', 'back', 'left', 'right'];
+let sheet = 'plan'; // the blueprint sheet showing (kept when blueprint is switched off and on)
+const sheetSide = (name) => { const f = frontSide(); return { front: f, back: OPPOSITE[f], right: RIGHT_OF[f], left: OPPOSITE[RIGHT_OF[f]] }[name]; };
 
-// fills (by the side of the material they replace) and the line material for this room
+// This room's blueprint materials. Fills (by the side of the material they replace) and
+// edge lines take the sheet's cut (setCut); section lines and the plan's own drawing don't.
 function blueprintMaterials(r) {
   if (r.bp) return r.bp;
-  const clippingPlanes = r.clipPlanes || null, fills = {};
-  r.bp = {
-    line: new THREE.LineBasicMaterial({ color: BLUEPRINT.line, toneMapped: false, clippingPlanes }),
-    fill: (src) => (fills[src.transparent ? 'glass' : src.side] ??= src.transparent
-      ? new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, clippingPlanes })
-      : new THREE.MeshBasicMaterial({ color: BLUEPRINT.paper, toneMapped: false, side: src.side, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, clippingPlanes })),
-  };
-  return r.bp;
+  const base = r.clipPlanes || null, fills = {};
+  const bp = (r.bp = { planes: base, cutMats: [] });
+  const track = (m) => (bp.cutMats.push(m), m);
+  bp.line = track(new THREE.LineBasicMaterial({ color: BLUEPRINT.line, toneMapped: false, clippingPlanes: base }));
+  bp.section = new THREE.LineBasicMaterial({ color: BLUEPRINT.line, toneMapped: false, clippingPlanes: base });
+  bp.fill = (src) => (fills[src.transparent ? 'glass' : src.side] ??= track(src.transparent
+    ? new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, clippingPlanes: bp.planes })
+    : new THREE.MeshBasicMaterial({ color: BLUEPRINT.paper, toneMapped: false, side: src.side, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, clippingPlanes: bp.planes })));
+  return bp;
 }
+// the sheet's cut (a THREE.Plane, world units) on top of the room's own clipping, or none
+function setCut(plane) {
+  const bp = room?.bp;
+  if (!bp) return;
+  const base = room.clipPlanes || [], planes = plane ? [...base, plane] : base;
+  bp.planes = planes.length ? planes : null;
+  for (const m of bp.cutMats) { m.clippingPlanes = bp.planes; m.needsUpdate = true; }
+}
+const blueprintSkip = () => [room.plumbing, room.wiring, room.plan?.group, room.gradeLine].filter(Boolean);
 
 function applyBlueprint() {
   const on = opts.blueprint;
   document.body.classList.toggle('blueprint', on);
   highlight.material.color.set(on ? BLUEPRINT.highlight : DEFAULT_HIGHLIGHT);
   applyBackdrop();
-  updateTitleBlock();
   if (!room) return;
   const bp = on && blueprintMaterials(room);
-  const skip = [room.plumbing, room.wiring];
+  const skip = blueprintSkip();
   if (on) for (const top of [room.root, room.env]) if (top) addBlueprintLines(top, { material: bp.line, skip }); // only meshes without lines yet
   const paint = (m) => {
     const d = m.userData;
@@ -507,6 +550,113 @@ function applyBlueprint() {
     for (const c of [...o.children]) visit(c);
   };
   for (const top of [room.root, room.env]) if (top) visit(top);
+
+  if (on) {
+    exitWalk();
+    if (camera !== ortho) {
+      useCamera(ortho);
+      controls.enableRotate = false; // 2D: pan and zoom only
+      controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
+      controls.touches.ONE = THREE.TOUCH.PAN;
+    }
+    setSheet(sheet);
+  } else if (camera !== persp) {
+    useCamera(persp);
+    controls.enableRotate = true;
+    controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
+    controls.touches.ONE = THREE.TOUCH.ROTATE;
+    setCut(null);
+    showSheetLayers();
+    applyLabelVisibility();
+    setView('overview', false);
+  }
+}
+
+function useCamera(c) {
+  camera = c;
+  controls.object = c;
+}
+// the flat camera's frame: `half` = half the height of the view, world units
+function frameOrtho(half) {
+  ortho.userData.half = half;
+  const a = window.innerWidth / window.innerHeight;
+  Object.assign(ortho, { left: -half * a, right: half * a, top: half, bottom: -half, zoom: 1 });
+  ortho.updateProjectionMatrix();
+}
+
+// The floor plan's extra drawing (made the first time the plan is shown): section lines
+// where the cut passes through things, hatched walls, door swings and the roof outline.
+function ensurePlan() {
+  if (room.plan) return;
+  const bp = blueprintMaterials(room);
+  addSectionLines(room.root, { material: bp.section, skip: blueprintSkip(), y: CUT });
+  const roofGeometry = room.cfg.roof?.pitch && !room.clip ? gableGeometry(room.cfg.roof) : null;
+  room.plan = planDrawing(room.cfg, { cut: CUT, paper: BLUEPRINT.paper, line: BLUEPRINT.line, clippingPlanes: room.clipPlanes || null, roofGeometry });
+  room.root.add(room.plan.group);
+}
+// A ground line for the elevations, set across the view in front of the building by setSheet.
+function ensureGradeLine() {
+  if (room.gradeLine) return room.gradeLine;
+  const pts = [new THREE.Vector3(-3000, 0, 0), new THREE.Vector3(3000, 0, 0)];
+  room.gradeLine = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), blueprintMaterials(room).section);
+  room.gradeLine.raycast = () => {};
+  room.root.add(room.gradeLine);
+  return room.gradeLine;
+}
+// what shows on the current sheet beyond the model itself
+function showSheetLayers() {
+  const plan = opts.blueprint && sheet === 'plan';
+  if (room.plan) {
+    room.plan.group.visible = plan;
+    room.plan.caps.visible = !opts.framing;
+  }
+  room.root.traverse((o) => {
+    if (o.userData.bpSection) o.userData.bpSection.visible = plan;
+    if (o.name === 'door leaf') o.visible = !plan; // the plan draws it open, with its swing
+  });
+  if (room.gradeLine) room.gradeLine.visible = opts.blueprint && !room.clip && ELEVATIONS.includes(sheet);
+}
+
+function setSheet(name) {
+  if (!room) return;
+  sheet = name;
+  viewName = name;
+  tween = null;
+  document.querySelectorAll('[data-sheet]').forEach((b) => b.classList.toggle('active', b.dataset.sheet === name));
+  const { H, floor: f } = room.bounds;
+  const fw = f.x1 - f.x0, fd = f.z1 - f.z0, cx = f.x0 + fw / 2, cz = f.z0 + fd / 2;
+  const grade = room.clip ? 0 : room.cfg.grade ?? 0, top = room.roof?.top ?? H;
+  const aspect = window.innerWidth / window.innerHeight, m = room.clip ? 24 : 66;
+  let pos, target, half, cut = null;
+  if (name === 'plan' || name === 'roof') {
+    target = [cx, 0, cz];
+    pos = [cx, top + 400, cz + 0.01]; // straight down, plan north up the screen
+    half = Math.max(fd / 2 + m, (fw / 2 + m) / aspect);
+    if (name === 'plan') {
+      ensurePlan();
+      cut = new THREE.Plane(new THREE.Vector3(0, -1, 0), CUT * IN); // keep what is below the cut
+    }
+  } else {
+    const d = PLAN_OUT[sheetSide(name)], wide = d[0] ? fd : fw, deep = d[0] ? fw : fd, cy = (grade + top) / 2;
+    target = [cx, cy, cz];
+    pos = [cx + d[0] * (deep / 2 + 400), cy, cz + d[1] * (deep / 2 + 400)];
+    half = Math.max((top - grade) / 2 + 24, (wide / 2 + 24) / aspect);
+    // a single room: an interior elevation, cut through the middle of the room (keep the far half)
+    if (room.clip) cut = new THREE.Plane(new THREE.Vector3(-d[0], 0, -d[1]), (d[0] * cx + d[1] * cz) * IN);
+    else {
+      const gl = ensureGradeLine();
+      gl.position.set(cx + d[0] * (deep / 2 + 60), grade, cz + d[1] * (deep / 2 + 60));
+      gl.rotation.y = d[0] ? Math.PI / 2 : 0;
+    }
+  }
+  ortho.position.set(...pos).multiplyScalar(IN);
+  controls.target.set(...target).multiplyScalar(IN);
+  frameOrtho(half * 1.08 * IN);
+  controls.update();
+  setCut(cut);
+  showSheetLayers();
+  applyLabelVisibility();
+  updateTitleBlock();
 }
 
 // sky (or the blueprint paper behind the canvas), fog and the plain ground plate
@@ -518,15 +668,33 @@ function applyBackdrop() {
   scene.fog = env && !opts.blueprint ? new THREE.Fog(SKY, 35, 75) : null;
 }
 
-const VIEW_NAMES = { overview: 'Overview (perspective)', eye: 'Eye level (perspective)', top: 'Plan (top down)', outside: 'Outside (perspective)', walk: 'Walk-through', custom: 'Perspective' };
+function sheetTitle(name) {
+  if (name === 'plan') return `Floor plan · cut at ${fmtFt(CUT)}`;
+  if (name === 'roof') return 'Roof plan';
+  const side = sheetSide(name);
+  if (room?.clip) return `Interior elevation · ${capDir(OPPOSITE[side])} wall`;
+  return `${name[0].toUpperCase()}${name.slice(1)} elevation · ${capDir(side)}`;
+}
 function updateTitleBlock() {
   if (!opts.blueprint) return;
   const entry = ROOMS.find((r) => r.id === $('#room-select').value);
-  const front = frontSide();
   $('#title-block .tb-name').textContent = $('.brand').textContent;
   $('#title-block .tb-sheet').textContent = entry?.name || '';
-  $('#title-block .tb-view').textContent = { front: `Front elevation (${capDir(front)})`, side: `Side elevation (${capDir(RIGHT_OF[front])})` }[viewName] || VIEW_NAMES[viewName] || viewName;
+  $('#title-block .tb-view').textContent = sheetTitle(sheet);
   $('#title-block .tb-date').textContent = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+}
+// Graphic scale bar: a round number of feet about 120 pixels long at the current zoom.
+let scaleKey = '';
+function updateScaleBar() {
+  if (!opts.blueprint || !camera.isOrthographicCamera) return;
+  const inPerPx = (ortho.top - ortho.bottom) / ortho.zoom / IN / renderer.domElement.clientHeight;
+  const want = (120 * inPerPx) / 12;
+  const ft = [1, 2, 4, 5, 10, 20, 25, 50, 100, 200].reduce((b, v) => (Math.abs(Math.log(v / want)) < Math.abs(Math.log(b / want)) ? v : b));
+  const px = Math.round((ft * 12) / inPerPx), key = `${ft}/${px}`;
+  if (key === scaleKey) return;
+  scaleKey = key;
+  $('#title-block .tb-bar').style.width = `${px}px`;
+  $('#title-block .tb-scale-text').textContent = `${ft}′`;
 }
 
 // ---------- UI wiring ----------
@@ -536,6 +704,7 @@ sel.addEventListener('change', () => (location.hash = sel.value));
 window.addEventListener('hashchange', () => loadRoom(location.hash.slice(1)));
 
 document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
+document.querySelectorAll('[data-sheet]').forEach((b) => b.addEventListener('click', () => setSheet(b.dataset.sheet)));
 $('#walk-btn').addEventListener('click', () => (walk.on ? exitWalk() : enterWalk()));
 $('#t-dims').addEventListener('change', (e) => { opts.dims = e.target.checked; applyLabelVisibility(); });
 $('#t-cutaway').addEventListener('change', (e) => (opts.cutaway = e.target.checked));
@@ -545,14 +714,21 @@ $('#t-plumbing').addEventListener('change', (e) => { opts.plumbing = e.target.ch
 $('#t-wiring').addEventListener('change', (e) => { opts.wiring = e.target.checked; if (room?.wiring) room.wiring.visible = opts.wiring; });
 $('#t-env').addEventListener('change', (e) => { opts.env = e.target.checked; showEnvironment(); });
 $('#t-framing').addEventListener('change', (e) => { opts.framing = e.target.checked; showFraming(); });
+controls.minZoom = 0.2; // flat camera: how far the sheets zoom
+controls.maxZoom = 40;
 $('#t-blueprint').addEventListener('change', (e) => { opts.blueprint = e.target.checked; applyBlueprint(); });
 // moving the camera by hand leaves the named view behind
-controls.addEventListener('start', () => { if (viewName !== 'custom') { viewName = 'custom'; updateTitleBlock(); } });
+controls.addEventListener('start', () => { if (!opts.blueprint && viewName !== 'custom') viewName = 'custom'; });
 $('#hud-toggle').addEventListener('click', () => document.body.classList.toggle('hud-collapsed'));
 
 window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
+  persp.aspect = window.innerWidth / window.innerHeight;
+  persp.updateProjectionMatrix();
+  if (ortho.userData.half) {
+    const a = window.innerWidth / window.innerHeight, h = ortho.userData.half;
+    Object.assign(ortho, { left: -h * a, right: h * a });
+    ortho.updateProjectionMatrix();
+  }
   renderer.setSize(window.innerWidth, window.innerHeight);
   labelRenderer.setSize(window.innerWidth, window.innerHeight);
 });
@@ -567,6 +743,7 @@ renderer.setAnimationLoop((now) => {
   fitNearPlane();
   updateVisibility();
   updateCompass();
+  updateScaleBar();
   if (selected) highlight.setFromObject(selected);
   renderer.render(scene, camera);
   labelRenderer.render(scene, camera);
@@ -585,4 +762,4 @@ loadRoom(location.hash.slice(1) || ROOMS[0].id)
 // handy for debugging from the browser console; checkOverlaps() lists coplanar faces
 // that would flicker (see js/overlapCheck.js)
 const checkOverlaps = (opts) => overlapReport(room.root, { scale: 1 / IN, ...opts });
-window.tupeek = { scene, camera, controls, setView, checkOverlaps, get room() { return room; } };
+window.tupeek = { scene, controls, setView, setSheet, checkOverlaps, get camera() { return camera; }, get room() { return room; } };

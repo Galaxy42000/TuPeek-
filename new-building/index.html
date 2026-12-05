@@ -30,7 +30,7 @@
       <button id="hud-toggle" class="icon" aria-label="Show or hide controls">☰</button>
     </div>
     <div class="hud-body">
-      <div class="btn-row">
+      <div class="btn-row" data-mode="3d">
         <button data-view="overview">Overview</button>
         <button data-view="eye">Eye level</button>
         <button data-view="top">Top down</button>
@@ -39,11 +39,20 @@
         <button data-view="outside" id="outside-btn" hidden>Outside</button>
         <button id="walk-btn">Walk</button>
       </div>
+      <!-- blueprint sheets (2D) -->
+      <div class="btn-row" data-mode="bp">
+        <button data-sheet="plan">Floor plan</button>
+        <button data-sheet="roof">Roof plan</button>
+        <button data-sheet="front">Front</button>
+        <button data-sheet="back">Back</button>
+        <button data-sheet="left">Left</button>
+        <button data-sheet="right">Right</button>
+      </div>
       <div class="toggles">
         <label><input type="checkbox" id="t-blueprint"> Blueprint</label>
         <label><input type="checkbox" id="t-dims"> All labels</label>
-        <label><input type="checkbox" id="t-cutaway" checked> Cut away walls</label>
-        <label><input type="checkbox" id="t-ceiling" checked> Ceiling</label>
+        <label data-mode="3d"><input type="checkbox" id="t-cutaway" checked> Cut away walls</label>
+        <label data-mode="3d"><input type="checkbox" id="t-ceiling" checked> Ceiling</label>
         <label id="roof-toggle" hidden><input type="checkbox" id="t-roof" checked> Roof</label>
         <label id="plumbing-toggle" hidden><input type="checkbox" id="t-plumbing"> Plumbing</label>
         <label id="wiring-toggle" hidden><input type="checkbox" id="t-wiring"> Wiring</label>
@@ -51,6 +60,7 @@
         <label id="framing-toggle" hidden><input type="checkbox" id="t-framing"> Framing</label>
       </div>
       <p class="hint orbit-hint">Drag to orbit · right-drag or two fingers to pan · scroll or pinch to zoom · click anything for its size, label and materials.</p>
+      <p class="hint bp-hint">Flat 2D drawing · drag to pan · scroll or pinch to zoom · click anything for its size, label and materials.</p>
       <p class="hint walk-hint">Drag to look · W A S D or arrow keys to move (Shift = faster) · Esc to leave.</p>
     </div>
   </header>
@@ -91,7 +101,7 @@
       <dt>Sheet</dt><dd class="tb-sheet"></dd>
       <dt>View</dt><dd class="tb-view"></dd>
       <dt>Units</dt><dd>Feet and inches</dd>
-      <dt>Scale</dt><dd>Not to scale</dd>
+      <dt>Scale</dt><dd><span class="tb-bar"></span><span class="tb-scale-text"></span></dd>
       <dt>Date</dt><dd class="tb-date"></dd>
     </dl>
   </div>

@@ -608,6 +608,7 @@ function doorLeaf(parent, ctx, o, t) {
   if (o.door === 'swing') {
     const right = o.hingeSide === 'right', out = o.swing === 'out';
     const pivot = new THREE.Group();
+    pivot.name = 'door leaf'; // the blueprint floor plan draws its own (open, with its swing)
     pivot.position.set(right ? x + w - 0.75 : x + 0.75, 0, out ? -t : 0);
     const ang = THREE.MathUtils.degToRad(o.open ?? 80);
     pivot.rotation.y = (right ? 1 : -1) * (out ? -1 : 1) * ang;
