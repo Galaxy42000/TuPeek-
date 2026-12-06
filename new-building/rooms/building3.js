@@ -6,7 +6,7 @@ import v1 from './building.js';
 //  • the first floor from the owner's third sketch: the stair moved to run along the
 //    south wall between doors D3 and D4, climbing west; bedroom 1 taking the space the
 //    old stair had (with a built-in closet); bath 1 in the south-west corner with a
-//    corner shower, toilet and two sinks; an L-shaped kitchen counter from the fridge
+//    corner shower, toilet, vanity and a sliding door into bedroom 1; an L-shaped kitchen counter from the fridge
 //    round to door D4, and an island;
 //  • the second floor rearranged round the new stairwell: bedrooms 2 and 3 at the west
 //    end, a hall from the stair landing, laundry and bath 2, a loft with the sliding door
@@ -38,6 +38,7 @@ v3.walls = [
   { id: 'Bedroom 1 south wall', inside: 'north', x0: EXT, z0: BR_S, x1: BR_E + P, z1: BR_S + P, materials: ['drywall'], notes: 'Between bedroom 1 and bath 1 and the entry.',
     openings: [
       { id: 'BR1 door', type: 'door', door: 'swing', hinge: 'east', at: 116 - EXT, width: 32, height: 84, notes: 'From the entry, swinging into the bedroom, as sketched.' },
+      { id: 'Bath 1 sliding door', type: 'door', door: 'pocket', hinge: 'west', at: 62 - EXT, width: 30, height: 84, notes: 'Sliding (pocket) door between bath 1 and bedroom 1, where the sketch showed a second vanity.' },
     ] },
   { id: 'Bath 1 east wall', inside: 'west', x0: BATH_E, z0: BR_S + P, x1: BATH_E + P, z1: D - EXT, materials: ['drywall'],
     openings: [
@@ -45,13 +46,13 @@ v3.walls = [
     ] },
 ];
 v3.rooms = [
-  { name: 'Bedroom 1', x0: EXT, z0: EXT, x1: BR_E, z1: BR_S, views: { eye: { pos: [150, 62, 30], target: [20, 36, 120] } },
-    notes: 'Windows N1 and W1; a built-in closet along the east wall, where the stair was in version 1. As on the third sketch.' },
+  { name: 'Bedroom 1', x0: EXT, z0: EXT, x1: BR_E, z1: BR_S, views: { eye: { pos: [138, 62, 128], target: [30, 36, 50] } },
+    notes: 'Windows N1 and W1; a built-in closet along the east wall, where the stair was in version 1; a sliding door into bath 1. As on the third sketch.' },
   { name: 'Bath 1', x0: EXT, z0: BR_S + P, x1: BATH_E, z1: D - EXT, lights: [[40, 175], [75, 210]],
-    notes: 'Corner shower, toilet and two sinks, windows W2 and S1; pocket door from the entry. As sketched.' },
+    notes: 'Corner shower, toilet and a vanity, windows W2 and S1; pocket doors from the entry and into bedroom 1.' },
   { name: 'Kitchen, dining & living', x0: BATH_E + P, z0: EXT, x1: W - EXT, z1: D - EXT, except: [{ x0: BATH_E + P, z0: EXT, x1: BR_E + P, z1: BR_S + P }],
     labelAt: [290, 110], views: { eye: { pos: [215, 62, 175], target: [455, 42, 60] } },
-    notes: 'One open space, as on the third sketch: the entry at door D3, the stair along the south wall, the living and dining areas, and the kitchen at the east end: a counter from the refrigerator by door D1 along the north wall, down the east wall and round to door D4, and an island.' },
+    notes: 'One open space, as on the third sketch: the entry at door D3, the stair along the south wall, the living area, and the kitchen at the east end: a counter from the refrigerator by door D1 along the north wall, down the east wall and round to door D4, and an island.' },
 ];
 const ext = v1.fixtures.filter((f) => f.kind === 'box' || f.kind === 'awning'); // meter, outlets, awnings
 v3.fixtures = [
@@ -69,23 +70,21 @@ v3.fixtures = [
   { id: 'Island', type: 'Kitchen island', kind: 'island', x: 352, z: 88, width: 72, depth: 48, facing: 'west', cooktop: true, seats: 3,
     notes: 'Where the sketch shows a square: natural maple, white quartz top with waterfall ends, induction cooktop with a downdraft vent, seats on the west side. ⚠ Size scaled off the sketch.' },
   { id: 'Island pendants', type: 'LED pendant lights', kind: 'pendants', x: 369, z: 92, width: 14, depth: 64, facing: 'east', count: 3, bottom: 72, label: false },
-  // living and dining
+  // living (no dining table in this version)
   { id: 'TV console', type: 'TV and console', kind: 'tvConsole', x: BR_E + P, z: 30, width: 72, depth: 16, facing: 'east', label: false },
   { id: 'Rug', type: 'Rug', kind: 'rug', x: 210, z: 20, width: 100, depth: 100, label: false },
   { id: 'Sofa', type: 'Sofa', kind: 'sofa', x: 268, z: 24, width: 84, depth: 38, facing: 'west', label: false },
   { id: 'Coffee table', type: 'Coffee table', kind: 'coffeeTable', x: 228, z: 46, width: 26, depth: 48, label: false },
-  { id: 'Dining table', type: 'Dining table', kind: 'diningTable', x: 250, z: 134, width: 60, depth: 34, facing: 'south', chairs: 4, label: false },
-  { id: 'Dining pendant', type: 'LED pendant light', kind: 'pendants', x: 250, z: 144, width: 60, depth: 14, count: 1, bottom: 66, linear: true, label: false },
   // bedroom 1
-  { id: 'Bed (BR1)', type: 'Queen bed', kind: 'bed', x: 26, z: BR_S - 80, width: 60, depth: 80, facing: 'north', label: false },
-  ...[8, 88].map((x) => ({ id: `Nightstand BR1 ${x}`, type: 'Nightstand', kind: 'nightstand', x, z: BR_S - 18, width: 16, depth: 18, facing: 'north', label: false })),
+  // bed against the north wall (clear of the sliding door to the bath)
+  { id: 'Bed (BR1)', type: 'Queen bed', kind: 'bed', x: 90, z: EXT, width: 60, depth: 80, facing: 'south', label: false },
+  ...[72, 152].map((x) => ({ id: `Nightstand BR1 ${x}`, type: 'Nightstand', kind: 'nightstand', x, z: EXT, width: 16, depth: 18, facing: 'south', label: false })),
   { id: 'Closet (BR1)', type: 'Built-in closet', kind: 'wardrobe', x: BR_E - 24, z: 30, width: 96, depth: 24, height: 96, facing: 'west', label: false,
     notes: 'Where the old stair was drawn: a built-in closet along the east wall of the bedroom.' },
   // bath 1, as sketched
   { id: 'Shower (bath 1)', type: 'Corner shower', kind: 'cornerShower', x: EXT, z: D - EXT, corner: 'south-west', size: 36, label: false },
   { id: 'Toilet (bath 1)', type: 'Toilet', kind: 'toilet', x: EXT, z: 154, width: 19, depth: 28, facing: 'east', label: false },
-  { id: 'Vanity (bath 1, north)', type: 'Vanity', kind: 'vanity', x: 62, z: BR_S + P, width: 40, depth: 21, facing: 'south', mirror: 'led', label: false },
-  { id: 'Vanity (bath 1, south)', type: 'Vanity', kind: 'vanity', x: 52, z: D - EXT - 21, width: 40, depth: 21, facing: 'north', mirror: 'led', label: false },
+  { id: 'Vanity (bath 1)', type: 'Vanity', kind: 'vanity', x: 52, z: D - EXT - 21, width: 40, depth: 21, facing: 'north', mirror: 'led', label: false },
 ];
 v3.stairs = [
   { id: 'Stair', along: 'x', z0: S.z0, z1: S.z1, bottom: S.bottom, top: S.top, rise: UP, risers: 16, rail: 'north',

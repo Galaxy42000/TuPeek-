@@ -17,7 +17,7 @@ An interactive 3D model of a new building, using the same browser viewer as the 
 
 - **Version 1** (`rooms/building.js`): the design above.
 - **Version 2** (`rooms/building2.js`): version 1 with the two upstairs bedrooms made one primary bedroom with an attached bath and a walk-in closet (2 bedrooms, 3 baths).
-- **Version 3** (`rooms/building3.js`): the first floor from the owner's third sketch, with the stair moved to run along the south wall between doors D3 and D4, bedroom 1 taking the old stair's space (with a built-in closet), and an L-shaped kitchen. The second floor is rearranged round the new stairwell: bedrooms 2 and 3, a hall from the stair landing, laundry, bath 2 and a loft. The enclosed rooms reach 27′ from the west end so the stairwell has headroom, and the screened patio is 13′.
+- **Version 3** (`rooms/building3.js`): the first floor from the owner's third sketch, with the stair moved to run along the south wall between doors D3 and D4, bedroom 1 taking the old stair's space (with a built-in closet and a sliding door into bath 1), an L-shaped kitchen and no dining table. The second floor is rearranged round the new stairwell: bedrooms 2 and 3, a hall from the stair landing, laundry, bath 2 and a loft. The enclosed rooms reach 27′ from the west end so the stairwell has headroom, and the screened patio is 13′.
 
 Versions 2 and 3 are built from version 1, so changes to its shell, finishes and awnings carry over. The side-by-side view is `rooms/both.js` (`twins` in `js/houseBuilder.js`); stairs can also run east–west (`along: 'x'`).
 
