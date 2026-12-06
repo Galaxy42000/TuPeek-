@@ -2,14 +2,13 @@ import v3 from './building3.js';
 
 // ============================================================================
 //  3088 DELPS — VERSION 6. Version 3 (rooms/building3.js) with its stair reversed:
-//  • first floor as version 3, but the stair along the south wall now starts beside
+//  • first floor as version 3, but bedroom 1 is 12′-0″ wide and the stair along the
+//    south wall now starts beside
 //    side door D3 (the door by bath 1) and climbs east, arriving upstairs at the east end;
-//  • second floor: the stairwell moves east with it, and the top of the stair needs a
-//    landing where version 3's patio began, so the enclosed rooms reach 33′-0″ from the
-//    west end along the south side and the screened patio becomes an L round that
-//    landing (13′-0″ deep on the north side, 7′-0″ on the south). The glass door to the
-//    patio opens off the landing. Bedrooms 2 and 3, bath 2 and the laundry are as in
-//    version 3; the hall runs along the north side of the stairwell to the landing.
+//  • second floor: the screened patio at the west end (12′-6″ × 20′); east of it,
+//    bedroom 2, bath 2 and bedroom 3 along the north side, a hall from the patio door
+//    along the north side of the stairwell to the landing at the top of the stair, and
+//    the laundry in the south-east corner off the landing.
 //  Inches, plan directions, as in building.js.
 // ============================================================================
 
@@ -19,9 +18,7 @@ v6.name = '3088 Delps · Version 6';
 v6.versionLabel = 'Version 6';
 
 const W = 480, D = 240.5, EXTU = 6.5, UH = v3.upper.height;
-const SPLIT = 324; // the patio's west side, north of the landing (as version 3)
-const LX = 396; // east side of the enclosed landing, south of the patio
-const PZ = 150; // the patio's south side next to the landing
+const P = 4.5;
 // the stair, reversed: bottom riser at x 198 by door D3, climbing east to x 348
 const S = { bottom: 198, top: 348 };
 // upstairs: the opening over the stair, as far as headroom needs
@@ -35,64 +32,118 @@ v6.stairs = [{
 const kdl = v6.rooms.find((r) => r.name === 'Kitchen, dining & living');
 kdl.notes = kdl.notes.replace('the stair along the south wall,', 'the stair along the south wall (starting by door D3 and climbing east),');
 
-// ---------- second floor ----------
+// bedroom 1 narrowed to 12′-0″ east–west (version 3 has it 15′-8⅞″): its east wall moves
+// west and the open space takes the difference
+const EXT = 7.625, BR_E = EXT + 144, BR_OLD = 196.5;
+const wall = (id) => v6.walls.find((w) => w.id === id);
+Object.assign(wall('Bedroom 1 east wall'), { x0: BR_E, x1: BR_E + P });
+wall('Bedroom 1 south wall').x1 = BR_E + P;
+const br1 = v6.rooms.find((r) => r.name === 'Bedroom 1');
+Object.assign(br1, { x1: BR_E, views: { eye: { pos: [140, 62, 128], target: [30, 36, 40] } },
+  notes: br1.notes.replace('As on the third sketch.', 'Narrowed to 12′-0″ east–west in this version.') });
+kdl.except = kdl.except.map((e) => (e.x1 === BR_OLD + P ? { ...e, x1: BR_E + P } : e));
+const fx = (id) => v6.fixtures.find((f) => f.id === id);
+fx('TV console').x = BR_E + P;
+fx('Bed (BR1)').x = 54;
+fx('Nightstand BR1 72').x = 36;
+fx('Nightstand BR1 152').x = 116;
+Object.assign(fx('Closet (BR1)'), { x: BR_E - 24, z: 24, width: 78 }); // clear of the bedroom door's swing
+
+
+// The patio takes the west 12′-6″; the rooms run east of it, round the stairwell: bedroom 2,
+// bath 2 and bedroom 3 along the north side, a hall along the north side of the stairwell
+// from the patio door (west) to the landing at the top of the stair (east), and the
+// laundry in the south-east corner off the landing.
 const U = v6.upper;
+const PX = 150; // the patio's east side: the wall between it and the house
+const RS = 150; // south side of the rooms along the north (north face of their wall)
+const B2 = 264, B3 = 340.5; // bath 2 between these (bedroom 2 west of it, bedroom 3 east)
+const LX = 396; // the landing's east side: the laundry is east of it
 U.floorHoles = [WELL];
 U.roofCeilings = [
-  { x0: 0, z0: 0, x1: SPLIT, z1: D, id: 'Vaulted ceiling', materials: ['drywallCeiling'] },
-  { x0: SPLIT, z0: PZ, x1: LX, z1: D, id: 'Vaulted ceiling (landing)', materials: ['drywallCeiling'] },
-  { x0: SPLIT, z0: 0, x1: W, z1: PZ, id: 'Patio ceiling', type: 'Porch ceiling', material: 'wood', materials: ['porchCeiling'], notes: 'Tongue-and-groove cedar boards following the roof.' },
-  { x0: LX, z0: PZ, x1: W, z1: D, id: 'Patio ceiling (south)', type: 'Porch ceiling', material: 'wood', materials: ['porchCeiling'], notes: 'Tongue-and-groove cedar boards following the roof.' },
+  { x0: 0, z0: 0, x1: PX, z1: D, id: 'Patio ceiling', type: 'Porch ceiling', material: 'wood', materials: ['porchCeiling'], notes: 'Tongue-and-groove cedar boards following the roof.' },
+  { x0: PX, z0: 0, x1: W, z1: D, id: 'Vaulted ceiling', materials: ['drywallCeiling'] },
 ];
 const screen = (w) => {
-  const L = w.inside === 'west' ? w.z1 - w.z0 : w.x1 - w.x0, post = 5.5, n = L > 200 ? 4 : L > 120 ? 3 : 2, bay = (L - (n + 1) * post) / n;
+  const L = w.inside === 'west' || w.inside === 'east' ? w.z1 - w.z0 : w.x1 - w.x0, post = 5.5, n = L > 200 ? 4 : L > 120 ? 3 : 2, bay = (L - (n + 1) * post) / n;
   return { ...w, exterior: true, bothOut: true, materials: ['porchWall'], notes: 'Screened: a 36″ wall (the guard) with insect screen above it, between posts, up to the roof beam.',
     openings: Array.from({ length: n }, (_, i) => ({ id: `${w.id} screen ${i + 1}`, type: 'screen', at: post + i * (bay + post), width: bay, bottom: 36, height: UH - 36 - 6, materials: ['screen'] })) };
 };
-const keep = (id) => U.walls.find((w) => w.id === id);
 U.walls = [
-  keep('North wall (2nd floor)'),
-  // the south wall now runs on past the stair to the landing's east side
-  { ...keep('South wall (2nd floor)'), x1: LX,
-    openings: [...keep('South wall (2nd floor)').openings.filter((o) => o.id !== 'U5'),
-      { id: 'U5', type: 'window', at: 140, width: 36, bottom: 36, height: 60, notes: 'Over the foot of the stair.' },
-      { id: 'U9', type: 'window', at: 352, width: 36, bottom: 36, height: 60, notes: 'On the landing at the top of the stair.' }] },
-  keep('West wall (2nd floor)'),
-  // walls between the house and the L-shaped patio
-  { id: 'Patio wall', exterior: true, inside: 'west', x0: SPLIT - EXTU, z0: EXTU, x1: SPLIT, z1: PZ,
-    notes: 'Between bath 2 and the laundry and the screened patio.',
-    openings: keep('Patio wall').openings.filter((o) => o.type === 'window') },
-  { id: 'Patio wall (landing)', exterior: true, inside: 'south', x0: SPLIT - EXTU, z0: PZ, x1: LX, z1: PZ + EXTU,
-    notes: 'Between the hall and landing and the screened patio.',
+  // outside walls of the rooms
+  { id: 'North wall (2nd floor)', exterior: true, inside: 'south', x0: PX, z0: 0, x1: W, z1: EXTU,
     openings: [
-      { id: 'U7', type: 'door', door: 'swing', hinge: 'east', swing: 'out', lites: 1, at: 344 - (SPLIT - EXTU), width: 36, height: 84,
-        notes: 'Single glass door out to the screened patio from the landing at the top of the stair; swings out onto the patio.' },
+      { id: 'U1', type: 'window', at: 40, width: 48, bottom: 24, height: 72, notes: 'Bedroom 2: tall window (egress).' },
+      { id: 'U3', type: 'window', at: 136, width: 30, bottom: 60, height: 30, notes: 'Bath 2: high window, obscure glass.' },
+      { id: 'U2', type: 'window', at: 226, width: 48, bottom: 24, height: 72, notes: 'Bedroom 3: tall window (egress).' },
     ] },
-  { id: 'Landing east wall', exterior: true, inside: 'west', x0: LX - EXTU, z0: PZ + EXTU, x1: LX, z1: D - EXTU,
-    openings: [{ id: 'U10', type: 'window', at: 30, width: 36, bottom: 36, height: 48, notes: 'Landing: window onto the screened patio.' }] },
-  // the screened sides of the patio
-  screen({ id: 'Patio north side', inside: 'south', x0: SPLIT, z0: 0, x1: W, z1: EXTU }),
-  screen({ id: 'Patio east side', inside: 'west', x0: W - EXTU, z0: EXTU, x1: W, z1: D - EXTU }),
-  screen({ id: 'Patio south side', inside: 'north', x0: LX, z0: D - EXTU, x1: W, z1: D }),
-  // inside walls as version 3
-  ...U.walls.filter((w) => !w.exterior),
+  { id: 'South wall (2nd floor)', exterior: true, inside: 'north', x0: PX, z0: D - EXTU, x1: W, z1: D,
+    openings: [
+      { id: 'U4', type: 'window', at: 20, width: 36, bottom: 36, height: 60, notes: 'Hall, by the patio door.' },
+      { id: 'U9', type: 'window', at: 205, width: 36, bottom: 36, height: 60, notes: 'On the landing at the top of the stair.' },
+      { id: 'U5', type: 'window', at: 268, width: 30, bottom: 54, height: 30, notes: 'Laundry: high window.' },
+    ] },
+  { id: 'East wall (2nd floor)', exterior: true, inside: 'west', x0: W - EXTU, z0: EXTU, x1: W, z1: D - EXTU,
+    openings: [
+      { id: 'U6', type: 'window', at: 50, width: 48, bottom: 24, height: 72, notes: 'Bedroom 3.' },
+    ] },
+  { id: 'Patio wall', exterior: true, inside: 'east', x0: PX, z0: EXTU, x1: PX + EXTU, z1: D - EXTU, notes: 'Between bedroom 2 and the hall and the screened patio.',
+    openings: [
+      { id: 'U8', type: 'window', at: 40, width: 48, bottom: 36, height: 48, notes: 'Bedroom 2: window onto the screened patio.' },
+      { id: 'U7', type: 'door', door: 'swing', hinge: 'south', swing: 'out', lites: 1, at: 175 - EXTU, width: 36, height: 84,
+        notes: 'Single glass door out to the screened patio at the west end of the hall; swings out onto the patio.' },
+    ] },
+  // the screened patio
+  screen({ id: 'Patio north side', inside: 'south', x0: 0, z0: 0, x1: PX, z1: EXTU }),
+  screen({ id: 'Patio west side', inside: 'east', x0: 0, z0: EXTU, x1: EXTU, z1: D - EXTU }),
+  screen({ id: 'Patio south side', inside: 'north', x0: 0, z0: D - EXTU, x1: PX, z1: D }),
+  // inside walls
+  { id: 'Rooms south wall (2nd floor)', inside: 'north', x0: PX + EXTU, z0: RS, x1: W - EXTU, z1: RS + P,
+    openings: [
+      { id: 'BR2 door', type: 'door', door: 'pocket', hinge: 'west', at: 70, width: 32, height: 84, notes: 'Pocket door from the hall.' },
+      { id: 'Bath 2 door', type: 'door', door: 'swing', hinge: 'east', at: 270 - PX - EXTU, width: 28, height: 84, notes: 'From the hall, swinging into the bath.' },
+      { id: 'BR3 door', type: 'door', door: 'pocket', hinge: 'east', at: 352 - PX - EXTU, width: 32, height: 84, notes: 'Pocket door from the landing.' },
+    ] },
+  { id: 'Bedroom 2 | bath 2 wall', inside: 'west', x0: B2, z0: EXTU, x1: B2 + P, z1: RS },
+  { id: 'Bath 2 | bedroom 3 wall', inside: 'east', x0: B3 - P, z0: EXTU, x1: B3, z1: RS },
+  { id: 'Laundry west wall', inside: 'east', x0: LX, z0: RS + P, x1: LX + P, z1: D - EXTU,
+    openings: [
+      { id: 'Laundry door', type: 'door', door: 'swing', hinge: 'south', at: 4, width: 30, height: 84, notes: 'From the landing into the laundry.' },
+    ] },
 ];
 U.rooms = [
-  ...U.rooms.filter((r) => ['Bedroom 2', 'Bedroom 3', 'Laundry', 'Bath 2'].includes(r.name)),
-  { name: 'Hall', x0: 152.5, z0: EXTU, x1: LX - EXTU, z1: D - EXTU, menu: false, labelAt: [173, 100],
-    except: [{ x0: 194.5, z0: EXTU, x1: LX, z1: 150 }, { x0: SPLIT - EXTU, z0: PZ, x1: LX, z1: PZ + EXTU }, WELL],
-    lights: [[173, 30], [173, 90], [173, 150], [173, 212], [210, 172], [270, 172], [330, 172], [370, 200]],
-    notes: 'From the bedrooms along the north side of the stairwell (glass guard) to the landing at the top of the stair, with the glass door out to the screened patio.' },
-  { name: 'Screened patio', x0: SPLIT, z0: EXTU, x1: W - EXTU, z1: D - EXTU, floor: 'tile', materials: ['patioFloor'], lightSpacing: 62,
-    except: [{ x0: SPLIT - EXTU, z0: PZ, x1: LX, z1: D }], labelAt: [400, 80],
-    views: { eye: { pos: [335, 62, 20], target: [460, 40, 200] } },
-    notes: 'An L round the landing at the top of the stair: covered by the main roof and enclosed with insect screens above 36″ walls. Porcelain pavers on a waterproof deck; cedar ceiling with LED lights.' },
+  { name: 'Bedroom 2', x0: PX + EXTU, z0: EXTU, x1: B2, z1: RS, views: { eye: { pos: [250, 62, 140], target: [170, 45, 40] } },
+    notes: 'Vaulted ceiling, egress window U1 to the north and window U8 onto the screened patio, built-in wardrobe; pocket door from the hall.' },
+  { name: 'Bath 2', x0: B2 + P, z0: EXTU, x1: B3 - P, z1: RS, lights: [[302, 30], [302, 100]], notes: 'Shower, toilet and vanity with an LED mirror; high window U3.' },
+  { name: 'Bedroom 3', x0: B3, z0: EXTU, x1: W - EXTU, z1: RS, views: { eye: { pos: [350, 62, 140], target: [460, 45, 40] } },
+    notes: 'Vaulted ceiling, egress window U2 to the north and U6 to the east, built-in wardrobe; pocket door from the landing.' },
+  { name: 'Hall', x0: PX + EXTU, z0: RS + P, x1: LX, z1: D - EXTU, except: [WELL], menu: false, labelAt: [190, 196],
+    lights: [[190, 175], [190, 215], [250, 172], [310, 172], [372, 172], [372, 212]],
+    notes: 'From the glass door to the screened patio at the west end, along the north side of the stairwell (glass guard) to the landing at the top of the stair, with the bedrooms, bath 2 and the laundry off it.' },
+  { name: 'Laundry', x0: LX + P, z0: RS + P, x1: W - EXTU, z1: D - EXTU, lights: [[437, 195]], notes: 'Washer and dryer under a folding counter, high window U5; door from the landing.' },
+  { name: 'Screened patio', x0: EXTU, z0: EXTU, x1: PX, z1: D - EXTU, floor: 'tile', materials: ['patioFloor'], lightSpacing: 62,
+    views: { eye: { pos: [140, 62, 225], target: [10, 40, 30] } },
+    notes: 'At the west end, covered by the main roof and enclosed with insect screens above 36″ walls on the north, west and south. Porcelain pavers on a waterproof deck; cedar ceiling with LED lights.' },
 ];
 U.fixtures = [
-  ...U.fixtures.filter((f) => !/^(Patio table|Outdoor sofa|Lounge chair \d)/.test(f.id)),
-  { id: 'Patio table', type: 'Outdoor dining table', kind: 'bistroTable', x: 395, z: 40, width: 60, depth: 36, facing: 'south', chairs: 4, label: false },
-  { id: 'Outdoor sofa', type: 'Outdoor sofa', kind: 'sofa', x: 402, z: 194, width: 66, depth: 34, facing: 'north', light: true, label: false },
-  { id: 'Lounge chair 430', type: 'Outdoor lounge chair', kind: 'loungeChair', x: 340, z: 20, width: 30, depth: 32, facing: 'south', label: false },
+  // bedroom 2
+  { id: 'Bed (BR2)', type: 'Queen bed', kind: 'bed', x: 180, z: 60, width: 60, depth: 80, facing: 'north', label: false },
+  ...[162, 242].map((x) => ({ id: `Nightstand BR2 ${x}`, type: 'Nightstand', kind: 'nightstand', x, z: 122, width: 16, depth: 18, facing: 'north', label: false })),
+  { id: 'Wardrobe (BR2)', type: 'Built-in wardrobe', kind: 'wardrobe', x: B2 - 24, z: 12, width: 44, depth: 24, facing: 'west', label: false },
+  // bath 2
+  { id: 'Shower (bath 2)', type: 'Shower', kind: 'shower', x: B2 + P, z: EXTU, width: B3 - P - B2 - P, depth: 36, facing: 'south', label: false },
+  { id: 'Vanity (bath 2)', type: 'Vanity', kind: 'vanity', x: B3 - P - 22, z: 60, width: 36, depth: 22, facing: 'west', mirror: 'led', label: false },
+  { id: 'Toilet (bath 2)', type: 'Toilet', kind: 'toilet', x: B2 + P, z: 104, width: 19, depth: 28, facing: 'east', label: false },
+  // bedroom 3
+  { id: 'Bed (BR3)', type: 'Queen bed', kind: 'bed', x: 390, z: 60, width: 60, depth: 80, facing: 'north', label: false },
+  ...[372, 452].map((x) => ({ id: `Nightstand BR3 ${x}`, type: 'Nightstand', kind: 'nightstand', x, z: 122, width: 16, depth: 18, facing: 'north', label: false })),
+  { id: 'Wardrobe (BR3)', type: 'Built-in wardrobe', kind: 'wardrobe', x: B3, z: 20, width: 44, depth: 24, facing: 'east', label: false },
+  // laundry
+  { id: 'Washer & dryer', type: 'Washer and dryer, folding counter over', kind: 'washerDryer', x: LX + P + 6, z: D - EXTU - 30, width: 56, depth: 30, facing: 'north', label: 'W/D' },
+  // patio
+  { id: 'Patio table', type: 'Outdoor dining table', kind: 'bistroTable', x: 40, z: 40, width: 60, depth: 36, facing: 'south', chairs: 4, label: false },
+  { id: 'Outdoor sofa', type: 'Outdoor sofa', kind: 'sofa', x: 30, z: 196, width: 78, depth: 34, facing: 'north', light: true, label: false },
+  { id: 'Lounge chair', type: 'Outdoor lounge chair', kind: 'loungeChair', x: 20, z: 128, width: 30, depth: 32, facing: 'east', label: false },
 ];
 U.guards = [
   { id: 'Stair guard (north)', from: [WELL.x0, WELL.z0 - 0.5], to: [WELL.x1, WELL.z0 - 0.5], height: 42, notes: 'Glass guard along the stairwell, 42″ high.' },
