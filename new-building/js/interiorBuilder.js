@@ -34,7 +34,21 @@ export function interiorMaterials(p = {}) {
 // top (z of the last riser, at the upper floor), rise (floor to floor), risers }. Open
 // risers: wood treads on two dark steel stringers, with a strip of LED light under the
 // nose of each tread and a steel handrail on the side given by `rail` ('west' | 'east').
+// An east–west stair (along: 'x'): { z0, z1 (sides), bottom, top (x of the first and last
+// risers), rail: 'north' | 'south' }, built as a north–south one turned a quarter round.
 export function stair(parent, ctx, I, s) {
+  if (s.along === 'x') {
+    // turned +90° about y: local x → plan −z, local z → plan x
+    const turn = new THREE.Group();
+    turn.rotation.y = Math.PI / 2;
+    parent.add(turn);
+    stairNS(turn, ctx, I, { ...s, along: undefined, x0: -s.z1, x1: -s.z0, rail: { north: 'east', south: 'west' }[s.rail] });
+    return turn;
+  }
+  return stairNS(parent, ctx, I, s);
+}
+
+function stairNS(parent, ctx, I, s) {
   const n = s.risers ?? Math.round(s.rise / 7.5), r = s.rise / n, runs = n - 1;
   const dir = Math.sign(s.top - s.bottom), go = Math.abs(s.top - s.bottom) / runs; // tread depth
   const w = s.x1 - s.x0, g = new THREE.Group();

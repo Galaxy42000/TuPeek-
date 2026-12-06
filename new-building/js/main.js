@@ -121,6 +121,7 @@ async function loadRoom(id) {
   sc.near = 0.1;
   sc.far = 30;
   sun.userData.span = span;
+  controls.maxDistance = Math.max(30, span * 2.2); // room to stand back from wide sites (several houses)
   sc.updateProjectionMatrix();
 
   select(null);
@@ -621,9 +622,9 @@ function ensurePlan(name = 'plan') {
     return d;
   };
   const parts = [draw(room.cfg, level, 0)];
-  // the second house of a side-by-side view gets its own plan drawing, moved over
-  const tw = room.cfg.twin;
-  if (tw && !room.clip) parts.push(draw(tw.config, name === 'plan2' ? tw.config.upper : tw.config, room.twinOffset));
+  // the other houses of a side-by-side view get their own plan drawings, moved over
+  const tws = room.cfg.twins || (room.cfg.twin ? [room.cfg.twin] : []);
+  if (!room.clip) tws.forEach((tw, i) => parts.push(draw(tw.config, name === 'plan2' ? tw.config.upper : tw.config, room.twinOffsets[i])));
   const group = new THREE.Group();
   for (const d of parts) group.add(d.group);
   room[name] = { group, caps: { set visible(v) { for (const d of parts) d.caps.visible = v; } } };

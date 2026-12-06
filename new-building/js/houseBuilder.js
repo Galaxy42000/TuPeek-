@@ -604,9 +604,11 @@ export function buildHouse(cfg, focus) {
   for (const st of cfg.stairs || []) {
     const sg = IB.stair(root, ctx, I, st);
     const n = st.risers ?? Math.round(st.rise / 7.5);
-    tag(sg, { id: st.id || 'Stair', type: 'Stair', width: st.x1 - st.x0, length: Math.abs(st.top - st.bottom), height: st.rise, materials: st.materials,
-      notes: `${n} risers of ${fmtIn(st.rise / n)} and ${n - 1} treads of ${fmtIn(Math.abs(st.top - st.bottom) / (n - 1))}, ${fmtIn(st.x1 - st.x0)} wide.${st.notes ? ' ' + st.notes : ''}` });
-    label(root, `UP ${st.top < st.bottom ? '↑' : '↓'}`, (st.x0 + st.x1) / 2, 2, st.bottom + (st.top - st.bottom) * 0.15, 'dimension stair').userData.owner = sg;
+    const ew = st.along === 'x', sw = ew ? st.z1 - st.z0 : st.x1 - st.x0, mid = ew ? (st.z0 + st.z1) / 2 : (st.x0 + st.x1) / 2;
+    tag(sg, { id: st.id || 'Stair', type: 'Stair', width: sw, length: Math.abs(st.top - st.bottom), height: st.rise, materials: st.materials,
+      notes: `${n} risers of ${fmtIn(st.rise / n)} and ${n - 1} treads of ${fmtIn(Math.abs(st.top - st.bottom) / (n - 1))}, ${fmtIn(sw)} wide.${st.notes ? ' ' + st.notes : ''}` });
+    const at = st.bottom + (st.top - st.bottom) * 0.15, arrow = ew ? (st.top < st.bottom ? '←' : '→') : (st.top < st.bottom ? '↑' : '↓');
+    label(root, `UP ${arrow}`, ew ? at : mid, 2, ew ? mid : at, 'dimension stair').userData.owner = sg;
   }
   if (cfg.stairLabel) label(root, cfg.stairLabel.text, cfg.stairLabel.at[0], 2, cfg.stairLabel.at[1], 'dimension stair');
   for (const gd of cfg.guards || []) tag(IB.glassGuard(root, I, gd), { id: gd.id || 'Guard', type: 'Glass guard', height: gd.height ?? 42, notes: gd.notes ?? 'Frameless glass guard on a steel shoe with a slim top rail.' });
@@ -721,14 +723,18 @@ export function buildHouse(cfg, focus) {
   const result = { root, walls: [...walls, ...(up ? up.walls.map(lift) : [])], ...ceilings, labels, framing, plumbing, wiring, ground, roof: top, views: cfg.views,
     bounds: { W: bbox.x1 - bbox.x0, D: bbox.z1 - bbox.z0, H: U ? Y + U.height : H, floor: bbox, y0: 0 } };
 
-  // ---------- a second house beside this one (cfg.twin: { config, gap }) ----------
+  // ---------- more houses beside this one (cfg.twins: [{ config, gap }], or cfg.twin) ----------
   // Built the same way, moved `gap` inches to the east, and merged in: its walls, labels,
   // ceilings, roof, framing, plumbing and dimensions join this house's so every viewer
   // toggle works on both. Each house gets its version label on the ground in front.
   const versionLabel = (text, x) => label(root, `<b>${text}</b>`, x, grade, bbox.z1 + 96, 'version');
-  if (cfg.twin && !cfg.isTwin && !cfg.isUpper) {
-    const off = bbox.x1 - bbox.x0 + cfg.twin.gap;
-    const t = buildHouse({ ...cfg.twin.config, isTwin: true }, null);
+  const twins = cfg.twins || (cfg.twin ? [cfg.twin] : []);
+  let next = bbox.x1;
+  result.twinOffsets = [];
+  if (twins.length && !cfg.isTwin && !cfg.isUpper) versionLabel(cfg.versionLabel || 'Version 1', (bbox.x0 + bbox.x1) / 2);
+  for (const tw of cfg.isTwin || cfg.isUpper ? [] : twins) {
+    const off = next + tw.gap - bbox.x0;
+    const t = buildHouse({ ...tw.config, isTwin: true }, null);
     t.root.position.x = off;
     root.add(t.root);
     // move one of its layers in with ours, keeping it where it is
@@ -750,16 +756,16 @@ export function buildHouse(cfg, focus) {
     framingLayers.push(...t.framing.layers);
     finish.push(...t.framing.finish);
     if (result.roof && t.roof) result.roof.footprint = [...result.roof.footprint, ...t.roof.footprint.map(([a, b, c, d]) => [a + off, b, c + off, d])];
-    const tb = t.bounds.floor, all = { ...bbox, x1: Math.max(bbox.x1, tb.x1 + off) };
+    const tb = t.bounds.floor, all = { ...result.bounds.floor, x1: Math.max(result.bounds.floor.x1, tb.x1 + off) };
     result.bounds = { ...result.bounds, W: all.x1 - all.x0, floor: all };
     if (ground) {
       ground.geometry.dispose();
       ground.geometry = new THREE.PlaneGeometry(all.x1 - all.x0 + 2 * gm, all.z1 - all.z0 + 2 * gm).rotateX(-Math.PI / 2);
       ground.position.x = (all.x0 + all.x1) / 2;
     }
-    result.twinOffset = off;
-    versionLabel(cfg.versionLabel || 'Version 1', (bbox.x0 + bbox.x1) / 2);
-    versionLabel(cfg.twin.config.versionLabel || 'Version 2', off + (tb.x0 + tb.x1) / 2);
+    result.twinOffsets.push(off);
+    next = tb.x1 + off;
+    versionLabel(tw.config.versionLabel || `Version ${result.twinOffsets.length + 1}`, off + (tb.x0 + tb.x1) / 2);
   }
   return result;
 }

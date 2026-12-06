@@ -1,7 +1,8 @@
 import v1 from './building.js';
 import v2 from './building2.js';
+import v3 from './building3.js';
 
-// Views in the room menu: both versions side by side, then each version on its own:
+// Views in the room menu: all versions side by side, then each version on its own:
 // the whole building, each floor and every room (unless it has menu: false).
 // A room modeled in detail on its own (like TuPeek's kitchen) gets a line here too:
 //   { id: 'kitchen', name: 'Kitchen', load: () => import('./kitchen.js') },
@@ -21,7 +22,8 @@ const version = (n, cfg, load) => {
 };
 
 export const ROOMS = [
-  { id: 'building', name: 'Both versions', load: () => import('./both.js') },
+  { id: 'building', name: 'All versions', load: () => import('./both.js') },
   ...version(1, v1, () => import('./building.js')),
   ...version(2, v2, () => import('./building2.js')),
+  ...version(3, v3, () => import('./building3.js')),
 ];
