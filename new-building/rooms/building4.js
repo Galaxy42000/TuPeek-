@@ -10,7 +10,8 @@ import v1 from './building.js';
 //    U-shaped counter round the east end, from the fridge by door D1 to door D4, and an
 //    island;
 //  • the second floor rearranged round the new stairwell: a hall from the landing along
-//    the stairwell to a glass door out to the screened patio, a laundry north of the hall,
+//    the stairwell to a glass door out to the screened patio, a laundry north of the hall
+//    behind a full-width bifold door system,
 //    and bedroom 2, bath 2 and bedroom 3 along the south side.
 //  Inches, plan directions, as in building.js.
 // ============================================================================
@@ -127,9 +128,12 @@ U.walls = [
   ...screened,
   // inside walls
   { id: 'Stairwell | laundry wall', inside: 'east', x0: WELL.x1, z0: EXTU, x1: WELL.x1 + P, z1: 49.5 },
-  { id: 'Laundry south wall', inside: 'north', x0: WELL.x1 + P, z0: 45, x1: SPLIT - EXTU, z1: 49.5,
+  // the laundry's front: a bifold door system 9′-0″ wide that folds right back, so the
+  // whole laundry opens to the hall (the panels fold out into the hall: the laundry is shallow)
+  { id: 'Laundry south wall', inside: 'south', x0: WELL.x1 + P, z0: 45, x1: SPLIT - EXTU, z1: 49.5,
     openings: [
-      { id: 'Laundry door', type: 'door', door: 'swing', hinge: 'west', at: 60, width: 30, height: 84, notes: 'From the hall into the laundry.' },
+      { id: 'Laundry bifold', type: 'door', door: 'bifold', at: 4.5, width: 108, height: 84, open: 80,
+        notes: 'Bifold door system, 9′-0″ wide and 7′-0″ high: four panels on a top track, two folding to each side, so the whole laundry opens to the hall. Shown open.' },
     ] },
   { id: 'Bedrooms north wall (2nd floor)', inside: 'south', x0: EXTU, z0: HALL_S, x1: SPLIT - EXTU, z1: HALL_S + P,
     openings: [
@@ -145,10 +149,10 @@ U.rooms = [
   { name: 'Hall', x0: EXTU, z0: EXTU, x1: SPLIT - EXTU, z1: HALL_S, except: [{ x0: WELL.x0, z0: EXTU, x1: SPLIT - EXTU, z1: 49.5 }], menu: false, labelAt: [100, 70],
     lights: [[25, 28], [25, 70], [90, 70], [160, 70], [230, 70], [280, 70]],
     notes: 'From the stair landing at the west end along the stairwell (glass guard) to the bedrooms, bath 2, the laundry and the glass door out to the screened patio.' },
-  { name: 'Laundry', x0: WELL.x1 + P, z0: EXTU, x1: SPLIT - EXTU, z1: 45, lights: [[205, 26], [265, 26]], notes: 'Washer and dryer under a folding counter, a utility sink, a linen cabinet, high window U2.' },
+  { name: 'Laundry', x0: WELL.x1 + P, z0: EXTU, x1: SPLIT - EXTU, z1: 45, lights: [[205, 26], [265, 26]], notes: 'Washer and dryer under a folding counter, a utility sink, a linen cabinet, high window U2; a 9′ bifold door system opens the whole front to the hall.' },
   { name: 'Bedroom 2', x0: EXTU, z0: HALL_S + P, x1: 118, z1: D - EXTU, views: { eye: { pos: [24, 62, 105], target: [110, 40, 200] } },
     notes: 'Vaulted ceiling, windows U4 (south) and U6 (west), built-in wardrobe; pocket door from the hall.' },
-  { name: 'Bath 2', x0: 122.5, z0: HALL_S + P, x1: 180, z1: D - EXTU, lights: [[151, 120], [151, 175], [151, 215]], notes: 'Shower along the south wall with high window U3, toilet, vanity with an LED mirror.' },
+  { name: 'Bath 2', x0: 122.5, z0: HALL_S + P, x1: 180, z1: D - EXTU, lights: [[151, 120], [151, 175], [151, 215]], notes: 'Shower along the south wall with high window U3; vanity with an LED mirror and the toilet side by side on the east wall.' },
   { name: 'Bedroom 3', x0: 184.5, z0: HALL_S + P, x1: SPLIT - EXTU, z1: D - EXTU, views: { eye: { pos: [285, 62, 105], target: [190, 40, 200] } },
     notes: 'Vaulted ceiling, egress window U5 (south) and window U8 onto the screened patio, built-in wardrobe; pocket door from the hall.' },
   patio,
@@ -160,7 +164,7 @@ U.fixtures = [
   { id: 'Wardrobe (BR2)', type: 'Built-in wardrobe', kind: 'wardrobe', x: EXTU, z: 94, width: 38, depth: 24, facing: 'east', label: false },
   // bath 2
   { id: 'Shower (bath 2)', type: 'Shower', kind: 'shower', x: 122.5, z: D - EXTU - 40, width: 57.5, depth: 40, facing: 'north', label: false },
-  { id: 'Toilet (bath 2)', type: 'Toilet', kind: 'toilet', x: 122.5, z: 160, width: 19, depth: 28, facing: 'east', label: false },
+  { id: 'Toilet (bath 2)', type: 'Toilet', kind: 'toilet', x: 180 - 28, z: 166, width: 19, depth: 28, facing: 'west', label: false }, // on the east wall, beside the vanity
   { id: 'Vanity (bath 2)', type: 'Vanity', kind: 'vanity', x: 158, z: 125, width: 36, depth: 22, facing: 'west', mirror: 'led', label: false },
   // bedroom 3
   { id: 'Bed (BR3)', type: 'Queen bed', kind: 'bed', x: 184.5, z: 135, width: 60, depth: 80, facing: 'east', label: false },
