@@ -79,7 +79,7 @@ scene.add(highlight);
 // ---------- state ----------
 let room = null; // result of buildRoom + config
 let selected = null;
-const opts = { dimensions: false, roomNames: true, cutaway: true, ceiling: true, dims: false, framing: false, roof: true, plumbing: false, wiring: false, env: false, blueprint: false };
+const opts = { awnings: true, dimensions: false, roomNames: true, cutaway: true, ceiling: true, dims: false, framing: false, roof: true, plumbing: false, wiring: false, env: false, blueprint: false };
 let viewName = 'overview'; // last camera preset, for the blueprint title block ('custom' once the camera is moved)
 
 // ---------- room loading ----------
@@ -141,6 +141,10 @@ async function loadRoom(id) {
   if (room.wiring) room.wiring.visible = opts.wiring;
   $('#env-toggle').hidden = !(cfg.environment && !built.clip);
   showEnvironment();
+  room.awnings = [];
+  built.root.traverse((o) => { if (o.name === 'awning') room.awnings.push(o); });
+  $('#awnings-toggle').hidden = !room.awnings.length;
+  showAwnings();
   applyBlueprint(); // in blueprint mode this also shows the current sheet
   if (!opts.blueprint) setView('overview', false);
 }
@@ -751,6 +755,11 @@ document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('clic
 document.querySelectorAll('[data-sheet]').forEach((b) => b.addEventListener('click', () => setSheet(b.dataset.sheet)));
 $('#walk-btn').addEventListener('click', () => (walk.on ? exitWalk() : enterWalk()));
 $('#t-dims').addEventListener('change', (e) => { opts.dims = e.target.checked; applyLabelVisibility(); });
+// Awnings: show or hide every awning (all the houses on a side-by-side site)
+function showAwnings() {
+  for (const a of room?.awnings || []) a.visible = opts.awnings;
+}
+$('#t-awnings').addEventListener('change', (e) => { opts.awnings = e.target.checked; showAwnings(); });
 $('#t-roomnames').addEventListener('change', (e) => { opts.roomNames = e.target.checked; applyLabelVisibility(); });
 $('#t-dimensions').addEventListener('change', (e) => { opts.dimensions = e.target.checked; applyLabelVisibility(); });
 $('#t-cutaway').addEventListener('change', (e) => (opts.cutaway = e.target.checked));

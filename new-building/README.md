@@ -37,6 +37,7 @@ Tick **Blueprint** to turn the model into flat **2D drawings**, like the sheets 
 
 - Framing works on every sheet: the plan then shows the studs, or the concrete blocks, cut through instead of hatching, and so do Roof, All labels and clicking things for their details.
 - Lines behind a surface stay hidden, as on a drawing; seams where an object is built from several pieces are left out. The plan's section lines, hatching, door swings and roof outline come from `js/blueprint.js`.
+- **Awnings** (ticked by default) shows or hides the awnings on every house, in 3D and on the sheets.
 - **Dimensions** (unticked by default) shows the plan's dimension lines and figures, on the sheets and in 3D.
 - **Room name** (ticked by default) shows the boxes with each room's name and size; untick it for a plan without them. It works in the 3D views too, including with All labels on.
 - The scale bar follows the zoom, so measure with it (or click something for its exact size); the screen has no fixed scale like ¼″ = 1′-0″.

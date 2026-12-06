@@ -575,6 +575,7 @@ export function buildHouse(cfg, focus) {
       else if (it.kind === 'laundry') HF.laundry(g, ctx, it.width, it.depth, it.height, it.unit);
       else if (it.kind === 'cabinet') F.tallCabinet(g, ctx, it.width, it.height, it.depth, 4, { fronts: 'doors', ...it });
       else if (IB.KINDS.has(it.kind)) IB.fixture(g, ctx, I, { ceiling: CH, ...it });
+      if (it.kind === 'awning') g.name = 'awning'; // the viewer's Awnings checkbox finds them by name
     }
     root.add(g);
     const size = it.kind === 'cornerShower' ? { width: it.size, depth: it.size } : { width: it.width, depth: it.depth, height: it.height };
