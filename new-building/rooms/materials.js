@@ -36,7 +36,8 @@ export default {
   screen: { name: 'Screen', Material: 'Charcoal fibreglass insect screen in black aluminium frames' },
   patioFloor: { name: 'Patio floor', Material: 'Porcelain pavers on a waterproof membrane over the floor framing, sloped to drain' },
   siding: { name: 'Siding', Material: 'Charcoal vertical siding (fibre cement or metal)', Note: '⚠ Not chosen yet' },
-  roofMetal: { name: 'Roof', Material: 'Dark standing-seam metal or architectural shingles, 5-in-12 pitch', Note: '⚠ Not chosen yet' },
+  skylight: { name: 'Skylight', Material: 'Fixed low-E glass skylight, about 2′ × 4′, black frame, drywall light well', Note: '⚠ Maker not chosen yet' },
+  roofMetal: { name: 'Roof', Material: 'White standing-seam metal roof, 16″ panels, 5-in-12 pitch', Note: '⚠ Maker and gauge not chosen yet' },
   ledLights: { name: 'Lighting', Material: '4″ recessed LED wafer lights, 2700–3000 K, dimmable; LED tape under the kitchen uppers and the stair treads', Note: '⚠ Fixtures not chosen yet' },
 
   // used by the viewer's Framing layer (js/houseBuilder.js refers to these keys)

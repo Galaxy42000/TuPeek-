@@ -40,6 +40,8 @@ U.walls.push(
   { id: 'Bath | closet wall', inside: 'west', x0: XB, z0: ZS + P, x1: XB + P, z1: 240.5 - EXTU },
 );
 
+U.skylights = [[40, 40, 64, 80], [88, 40, 112, 80]]; // two 2′ × 4′ skylights over the primary bedroom
+
 // ---- rooms ----
 U.rooms = [
   { name: 'Primary bedroom', x0: EXTU, z0: EXTU, x1: X1, z1: ZS, views: { eye: { pos: [100, 62, 128], target: [10, 42, 50] } },

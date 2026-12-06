@@ -96,7 +96,9 @@ const building = {
     floorType: 'concrete',
     ground: '#d3d8cf',
     siding: '#34383d', // charcoal vertical siding upstairs
-    shingles: '#3a3c40', // dark roof
+    roofType: 'metal', // standing-seam metal roof (every version)
+    roofMetal: '#f4f4f2', // white
+    shingles: '#3a3c40',
     fascia: '#2a2c2f',
     soffit: '#2f3236',
     porchCeiling: '#b88d5e', // cedar boards over the patio
@@ -339,6 +341,7 @@ const building = {
     palette: { floor: '#c9a97c', floorType: 'wood', floorPlankWidth: 7 }, // wide-plank white oak
     surfaces: { floor: ['oakFloor'], walls: ['drywall'], ceiling: ['drywallCeiling'] },
     floorHoles: [{ x0: ST0, z0: ST_TOP, x1: ST1, z1: ST_BOTTOM }], // the stairwell
+    skylights: [[65, 40, 89, 80], [65, 160, 89, 200]], // a 2′ × 4′ skylight over each upstairs bedroom
     footprint: [[0.5, 0.5, W - 0.5, D - 0.5]], // the floor deck, just inside the outside faces
     roofCeilings: [
       { x0: 0, z0: 0, x1: SPLIT, z1: D, id: 'Vaulted ceiling', materials: ['drywallCeiling'] },

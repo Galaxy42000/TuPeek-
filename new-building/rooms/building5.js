@@ -184,4 +184,6 @@ U.guards = [
 ];
 U.stairLabel = { text: 'DN ↓', at: [216, 80] };
 
+U.skylights = [[66, 40, 90, 80], [66, 160, 90, 200]]; // a 2′ × 4′ skylight over each upstairs bedroom
+
 export default v5;

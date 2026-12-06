@@ -219,6 +219,26 @@ export function riverStoneTexture(mortar) {
   return toTexture(c, S);
 }
 
+// Standing-seam metal roofing: 16″ panels, a raised seam between each running up the slope
+// (u along the eave, v up the slope), with a light highlight and shadow either side.
+export function standingSeamTexture(color) {
+  const S = 16, PX = 256, k = PX / S;
+  const [c, ctx] = canvas(PX, PX);
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, PX, PX);
+  // a faint stiffening rib in the middle of each panel
+  ctx.fillStyle = shade(color, -0.025);
+  ctx.fillRect(PX / 2 - 0.15 * k, 0, 0.3 * k, PX);
+  // the seam: shadow, raised rib, highlight
+  ctx.fillStyle = shade(color, -0.12);
+  ctx.fillRect(0, 0, 0.35 * k, PX);
+  ctx.fillStyle = shade(color, 0.04);
+  ctx.fillRect(0.35 * k, 0, 0.45 * k, PX);
+  ctx.fillStyle = shade(color, -0.06);
+  ctx.fillRect(0.8 * k, 0, 0.25 * k, PX);
+  return toTexture(c, S);
+}
+
 // Asphalt shingles: u along the eave, v up the slope.
 export function shingleTexture(color) {
   const S = 36, PX = 512, k = PX / S, course = 5.625;

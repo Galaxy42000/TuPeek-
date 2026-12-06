@@ -8,7 +8,7 @@ import { buildRoom, placeFootprint } from './roomBuilder.js';
 import { buildDecks } from './deckBuilder.js';
 import { buildPlumbing } from './plumbingBuilder.js';
 import { buildWiring } from './wiringBuilder.js';
-import { sidingTexture, shingleTexture, stoneTexture, tileTexture, speckleTexture, cmuTexture, brickTexture, riverStoneTexture, woodTexture } from './materials.js';
+import { sidingTexture, shingleTexture, stoneTexture, tileTexture, speckleTexture, cmuTexture, brickTexture, riverStoneTexture, woodTexture, standingSeamTexture } from './materials.js';
 import { buildRoof, gableGeometry } from './roofBuilder.js';
 import { framingMaterial, wallFraming, blockFraming, roofFraming, gableFraming } from './framingBuilder.js';
 import { fmtIn, fmtFt, fmtFtIn } from './units.js';
@@ -68,7 +68,10 @@ export function buildHouse(cfg, focus) {
     sidingBoth: new THREE.MeshStandardMaterial({ color: cfg.palette.siding || '#78838f', roughness: 0.6, side: THREE.DoubleSide }),
     exteriorTrim: std(cfg.palette.exteriorTrim || '#f4f2ea', 0.5),
     windowFrame: std(cfg.palette.windowFrame || '#1f1d1c', 0.45),
-    shingles: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, side: THREE.DoubleSide, map: shingleTexture(cfg.palette.shingles || '#45474b') }),
+    // roofing: asphalt shingles, or standing-seam metal (palette.roofType: 'metal', colour palette.roofMetal)
+    shingles: cfg.palette.roofType === 'metal'
+      ? new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.38, metalness: 0.25, side: THREE.DoubleSide, map: standingSeamTexture(cfg.palette.roofMetal || '#f3f3f1') })
+      : new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, side: THREE.DoubleSide, map: shingleTexture(cfg.palette.shingles || '#45474b') }),
     roofUnder: new THREE.MeshStandardMaterial({ color: '#d9d6cf', roughness: 0.9, side: THREE.DoubleSide }),
     soffit: std(cfg.palette.soffit || '#f2f0e8', 0.6),
     fascia: new THREE.MeshStandardMaterial({ color: cfg.palette.fascia || '#f4f2ea', roughness: 0.5, side: THREE.DoubleSide }),
@@ -599,6 +602,40 @@ export function buildHouse(cfg, focus) {
     root.add(g);
     tag(g, { id: b.id, type: b.type || 'Steel beam', length: len, width: b.flange, height: b.depth, bottom, materials: mats(b.materials, 'steel'), notes: b.notes });
     label(g, `${b.id} · ${fmtIn(b.flange)} × ${fmtIn(b.depth)}`, len / 2, -3, 0);
+  }
+
+  // ---------- skylights (cfg.skylights: [x0, z0, x1, z1] plan rectangles under the roof) ----------
+  // On the roof: a dark curb frame and glass lying on the slope. Under a vaulted ceiling: the
+  // light well's opening, a frame and bright sky glass just below the ceiling.
+  if (roof && cfg.skylights?.length) {
+    const quad = (parent, mat, x0, z0, x1, z1, y) => {
+      const pts = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => [x, y(x, z), z]);
+      const pos = [...pts[0], ...pts[1], ...pts[2], ...pts[0], ...pts[2], ...pts[3]];
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, mat);
+      parent.add(m);
+      return m;
+    };
+    M.skyGlassOut ??= new THREE.MeshStandardMaterial({ color: '#33414d', roughness: 0.06, metalness: 0.55, side: THREE.DoubleSide });
+    M.skyGlassIn ??= new THREE.MeshStandardMaterial({ color: '#e4eef7', roughness: 0.3, emissive: '#dbe8f5', emissiveIntensity: 0.9, side: THREE.DoubleSide });
+    M.skyFrame ??= Object.assign(M.frame.clone(), { side: THREE.DoubleSide });
+    const top = (x, z) => roof.heightAt(x, z);
+    for (const [i, [x0, z0, x1, z1]] of cfg.skylights.entries()) {
+      const sg = new THREE.Group();
+      roof.group.add(sg);
+      quad(sg, M.skyFrame, x0 - 2, z0 - 2, x1 + 2, z1 + 2, (x, z) => top(x, z) + 0.5);
+      quad(sg, M.skyGlassOut, x0, z0, x1, z1, (x, z) => top(x, z) + 1.2);
+      tag(sg, { id: `Skylight ${i + 1}`, type: 'Skylight', width: x1 - x0, materials: ['skylight'], notes: 'Fixed skylight over a bedroom, about 2′ × 4′, flashed into the metal roof, with a drywall light well down to the vaulted ceiling.' });
+      if (cfg.ceilingFollowsRoof) {
+        const cg = new THREE.Group();
+        ceiling.add(cg);
+        quad(cg, M.skyFrame, x0 - 1.5, z0 - 1.5, x1 + 1.5, z1 + 1.5, (x, z) => ceilingY(x, z) - 0.3);
+        quad(cg, M.skyGlassIn, x0, z0, x1, z1, (x, z) => ceilingY(x, z) - 0.6);
+        tag(cg, { id: `Skylight ${i + 1}`, type: 'Skylight (from inside)', materials: ['skylight'] });
+      }
+    }
   }
 
   // ---------- stairs, guards, LED lighting ----------
