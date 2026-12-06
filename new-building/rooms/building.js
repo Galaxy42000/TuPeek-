@@ -276,9 +276,14 @@ const building = {
     { id: 'Kitchen counter (north)', type: 'Kitchen cabinets', kind: 'kitchenRun', x: 384.5, z: EXT, width: W - EXT - 384.5, depth: 25.5, facing: 'south', label: 'Kitchen counter',
       parts: [{ kind: 'drawers', width: 30 }, { kind: 'base', width: 30 }, { kind: 'base', width: W - EXT - 384.5 - 60 }], uppers: [[0, W - EXT - 384.5 - 25.5]],
       notes: 'From the refrigerator to the north-east corner, on the wall where the fireplace was: natural maple flat-panel cabinets, white quartz top, upper cabinets with an LED strip under them.' },
-    { id: 'Kitchen counter (east)', type: 'Kitchen cabinets', kind: 'kitchenRun', x: W - EXT - 25.5, z: EXT + 25.5, width: 214 - EXT - 25.5, depth: 25.5, facing: 'west', label: false,
-      parts: [{ kind: 'drawers', width: 30 }, { kind: 'base', width: 214 - EXT - 25.5 - 153 }, { kind: 'dishwasher', width: 24 }, { kind: 'sink', width: 36 }, { kind: 'base', width: 33 }, { kind: 'drawers', width: 30 }],
-      notes: 'Down the east wall to its south end, as sketched, with the sink and dishwasher. ⚠ The counter stands in front of the lower part of the storefront glass (its sill is 16″ up): raising the sill to about 42″, above the counter, is worth considering.' },
+    { id: 'Kitchen counter (east)', type: 'Kitchen cabinets', kind: 'kitchenRun', x: W - EXT - 25.5, z: EXT + 25.5, width: D - 2 * EXT - 51, depth: 25.5, facing: 'west', label: false,
+      parts: [{ kind: 'drawers', width: 30 }, { kind: 'base', width: D - 2 * EXT - 51 - 153 }, { kind: 'dishwasher', width: 24 }, { kind: 'sink', width: 36 }, { kind: 'base', width: 33 }, { kind: 'drawers', width: 30 }],
+      notes: 'Down the east wall to the south-east corner, with the sink and dishwasher. ⚠ The counter stands in front of the lower part of the storefront glass (its sill is 16″ up): raising the sill to about 42″, above the counter, is worth considering.' },
+    // round the south-east corner and along the south wall toward the entry door D4
+    // (stopping 4″ past its jamb, clear of the door's swing)
+    { id: 'Kitchen counter (south)', type: 'Kitchen cabinets', kind: 'kitchenRun', x: 406, z: D - EXT - 25.5, width: W - EXT - 406, depth: 25.5, facing: 'north', label: false,
+      parts: [{ kind: 'drawers', width: 30 }, { kind: 'base', width: W - EXT - 406 - 30 }],
+      notes: 'The counter wrapped round the south-east corner and along the south wall toward door D4, ending clear of the door\'s swing; window S4 sits over it.' },
     { id: 'Island', type: 'Kitchen island', kind: 'island', x: 355, z: 88, width: 72, depth: 48, facing: 'west', cooktop: true, seats: 3,
       notes: 'Where the sketch shows a square: natural maple, 6′-0″ × 4′-0″, white quartz top with waterfall ends, 30″ induction cooktop with a downdraft vent (no hood against the glass), seats on the west side. ⚠ Size scaled off the sketch.' },
     { id: 'Island pendants', type: 'LED pendant lights', kind: 'pendants', x: 372, z: 92, width: 14, depth: 64, facing: 'east', count: 3, bottom: 72, label: false },
