@@ -127,8 +127,11 @@ async function loadRoom(id) {
   applyLabelVisibility();
   $('#framing-toggle').hidden = !room.framing?.layers.length;
   $('#roof-toggle').hidden = !room.roof;
-  document.querySelector('[data-sheet="plan2"]').hidden = !cfg.upper;
-  if (!cfg.upper && sheet === 'plan2') sheet = 'plan';
+  // a view of one floor (or a room on it) shows that floor's plan sheet only
+  document.querySelector('[data-sheet="plan"]').hidden = built.floor === 2;
+  document.querySelector('[data-sheet="plan2"]').hidden = !cfg.upper || built.floor === 1;
+  if (sheet === 'plan2' && (!cfg.upper || built.floor === 1)) sheet = 'plan';
+  if (sheet === 'plan' && built.floor === 2) sheet = 'plan2';
   $('#outside-btn').hidden = !viewPresets().outside;
   showFraming();
   $('#plumbing-toggle').hidden = !room.plumbing;

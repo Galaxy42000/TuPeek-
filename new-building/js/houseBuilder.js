@@ -697,20 +697,20 @@ export function buildHouse(cfg, focus) {
     const two = focus === 'level:2';
     if (up?.roof) up.roof.group.visible = false;
     const clip = { x0: -far, x1: far, z0: -far, z1: far, ...(two ? { y0: Y - 13 } : { y1: CH + 2 }) };
-    return { root, walls: two ? up.walls.map(lift) : walls, ...ceilings, labels, clip, level: two ? 2 : 1, framing, plumbing, wiring, ground,
+    return { root, walls: two ? up.walls.map(lift) : walls, ...ceilings, labels, clip, level: two ? 2 : 1, floor: two ? 2 : 1, framing, plumbing, wiring, ground,
       views: two ? undefined : cfg.views, bounds: { W: bbox.x1 - bbox.x0, D: bbox.z1 - bbox.z0, H: two ? U.height : CH, floor: bbox, y0: two ? Y : 0 } };
   }
   if (upperRoom) {
     // a room upstairs: the upper level's own cut-down view, lifted into place
     if (up?.roof) up.roof.group.visible = false;
-    return { root, walls: up.walls.map(lift), ...ceilings, labels, clip: { ...up.clip, y0: Y - 13 }, framing, plumbing, wiring,
+    return { root, walls: up.walls.map(lift), ...ceilings, labels, clip: { ...up.clip, y0: Y - 13 }, floor: 2, framing, plumbing, wiring,
       views: up.views, bounds: { ...up.bounds, y0: Y } }; // (the viewer lifts views to the level's floor)
   }
   if (focus) {
     if (roof) roof.group.visible = false; // single-room views have no roof
     if (up?.roof) up.roof.group.visible = false;
     const f = focusRoom(cfg, focus, { root, ceiling, labels, wallGroups, label, H: CH });
-    return { ...f, ...ceilings, clip: U ? { ...f.clip, y1: CH + 2 } : f.clip, plumbing, wiring, framing };
+    return { ...f, ...ceilings, clip: U ? { ...f.clip, y1: CH + 2 } : f.clip, floor: U ? 1 : undefined, plumbing, wiring, framing };
   }
   const top = up?.roof ? { group: up.roof.group, top: up.roof.top + Y, footprint: cfg.footprint } : roof && { group: roof.group, top: roof.top + 6, footprint: cfg.footprint };
   return { root, walls: [...walls, ...(up ? up.walls.map(lift) : [])], ...ceilings, labels, framing, plumbing, wiring, ground, roof: top, views: cfg.views,

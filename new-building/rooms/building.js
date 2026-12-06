@@ -403,9 +403,8 @@ const building = {
       { id: 'Shower (bath 2)', type: 'Shower', kind: 'shower', x: 237, z: EXTU, width: SPLIT - EXTU - 237, depth: 36, facing: 'south', label: false },
       { id: 'Vanity (bath 2)', type: 'Vanity', kind: 'vanity', x: SPLIT - EXTU - 22, z: 46, width: 36, depth: 22, facing: 'west', mirror: 'led', label: false },
       { id: 'Toilet (bath 2)', type: 'Toilet', kind: 'toilet', x: 245, z: 82, width: 19, depth: 28, facing: 'north', label: false },
-      // laundry and nook
+      // laundry (the sitting nook is left clear in front of the sliding door)
       { id: 'Washer & dryer', type: 'Washer and dryer, folding counter over', kind: 'washerDryer', x: SPLIT - EXTU - 30, z: 114.5, width: 50, depth: 30, facing: 'west', label: 'W/D' },
-      { id: 'Lounge chair (nook)', type: 'Lounge chair', kind: 'loungeChair', x: 245, z: 182, width: 30, depth: 32, facing: 'east', label: false },
       // patio
       { id: 'Patio table', type: 'Outdoor dining table', kind: 'bistroTable', x: 330, z: 100, width: 60, depth: 36, facing: 'south', chairs: 4, label: false },
       { id: 'Outdoor sofa', type: 'Outdoor sofa', kind: 'sofa', x: 380, z: 184, width: 84, depth: 34, facing: 'north', light: true, label: false },
