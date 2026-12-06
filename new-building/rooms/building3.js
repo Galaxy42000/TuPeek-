@@ -64,7 +64,7 @@ v3.fixtures = [
     notes: 'From the refrigerator to the north-east corner, with upper cabinets.' },
   { id: 'Kitchen counter (east)', type: 'Kitchen cabinets', kind: 'kitchenRun', x: W - EXT - 25.5, z: EXT + 25.5, width: 207.4 - EXT - 25.5, depth: 25.5, facing: 'west', label: false,
     parts: [{ kind: 'drawers', width: 30 }, { kind: 'base', width: 207.4 - EXT - 25.5 - 150 }, { kind: 'dishwasher', width: 24 }, { kind: 'sink', width: 36 }, { kind: 'base', width: 30 }, { kind: 'drawers', width: 30 }],
-    notes: 'Down the east wall, in front of the storefront glass, with the sink and dishwasher. ⚠ Raising the storefront sill above the counter is worth considering.' },
+    notes: 'Down the east wall, in front of the storefront glass, with the sink and dishwasher. The storefront sill is 3′-0″ up, at the counter top.' },
   { id: 'Kitchen counter (south)', type: 'Kitchen cabinets', kind: 'kitchenRun', x: 404, z: 207.4, width: W - EXT - 404, depth: 25.5, facing: 'north', label: false,
     parts: [{ kind: 'drawers', width: 30 }, { kind: 'base', width: W - EXT - 404 - 30 }], notes: 'The short return along the south wall to door D4, as sketched.' },
   { id: 'Island', type: 'Kitchen island', kind: 'island', x: 352, z: 88, width: 72, depth: 48, facing: 'west', cooktop: true, seats: 3,

@@ -172,8 +172,8 @@ const building = {
     { id: 'East wall', exterior: true, inside: 'west', x0: W - EXT, z0: EXT, x1: W, z1: D - EXT,
       notes: 'Concrete block piers 23¾″ wide at each corner, glass storefront between. The plan writes 19′-9½″ along this side, 3″ less than the 20′-0½″ on the west side. ⚠ Modeled square at 20′-0½″.',
       openings: [
-        { id: 'SF', type: 'window', kind: 'Storefront window', at: 23.75 - EXT, width: D - 2 * 23.75, bottom: 2 * C, height: HEAD - 2 * C, grid: [4, 1], materials: ['storefront'],
-          notes: 'Four equal lights between three mullions, as drawn. ⚠ Height assumed: 16″ (two courses) of block below, head at 7′-4″.' },
+        { id: 'SF', type: 'window', kind: 'Storefront window', at: 23.75 - EXT, width: D - 2 * 23.75, bottom: 36, height: HEAD - 36, grid: [4, 1], materials: ['storefront'],
+          notes: 'Four equal lights between three mullions, as drawn. Sill 3′-0″ above the floor (just over the kitchen counters, 36″), head at 7′-4″; the opening below the sill filled with block.' },
       ] },
 
     // ---- first floor, inside walls (as on the owner's first floor sketch) ----
@@ -278,7 +278,7 @@ const building = {
       notes: 'From the refrigerator to the north-east corner, on the wall where the fireplace was: natural maple flat-panel cabinets, white quartz top, upper cabinets with an LED strip under them.' },
     { id: 'Kitchen counter (east)', type: 'Kitchen cabinets', kind: 'kitchenRun', x: W - EXT - 25.5, z: EXT + 25.5, width: D - 2 * EXT - 51, depth: 25.5, facing: 'west', label: false,
       parts: [{ kind: 'drawers', width: 30 }, { kind: 'base', width: D - 2 * EXT - 51 - 153 }, { kind: 'dishwasher', width: 24 }, { kind: 'sink', width: 36 }, { kind: 'base', width: 33 }, { kind: 'drawers', width: 30 }],
-      notes: 'Down the east wall to the south-east corner, with the sink and dishwasher. ⚠ The counter stands in front of the lower part of the storefront glass (its sill is 16″ up): raising the sill to about 42″, above the counter, is worth considering.' },
+      notes: 'Down the east wall to the south-east corner, with the sink and dishwasher. The storefront sill is 3′-0″ up, at the counter top.' },
     // round the south-east corner and along the south wall toward the entry door D4
     // (stopping 4″ past its jamb, clear of the door's swing)
     { id: 'Kitchen counter (south)', type: 'Kitchen cabinets', kind: 'kitchenRun', x: 406, z: D - EXT - 25.5, width: W - EXT - 406, depth: 25.5, facing: 'north', label: false,
