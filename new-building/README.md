@@ -13,13 +13,14 @@ An interactive 3D model of a new building, using the same browser viewer as the 
 - **Roof:** a 5-in-12 gable, ridge east–west, over the whole second floor.
 - **Finishes:** modern, with natural maple cabinets throughout, with recessed LED lights in every room, LED strips under the kitchen uppers and the stair treads, and pocket doors to the baths, the upstairs bedrooms, the laundry and the closet.
 
-**Three versions, side by side.** The room menu opens on **All versions**: versions 1, 2 and 3 in a row, 20′ apart, each labelled on the ground in front, with a group in the menu for each one on its own (whole building, each floor, each room).
+**Four versions, side by side.** The room menu opens on **All versions**: versions 1 to 4 in a row, 20′ apart, each labelled on the ground in front, with a group in the menu for each one on its own (whole building, each floor, each room).
 
 - **Version 1** (`rooms/building.js`): the design above.
 - **Version 2** (`rooms/building2.js`): version 1 with the two upstairs bedrooms made one primary bedroom with an attached bath and a walk-in closet (2 bedrooms, 3 baths).
 - **Version 3** (`rooms/building3.js`): the first floor from the owner's third sketch, with the stair moved to run along the south wall between doors D3 and D4, bedroom 1 taking the old stair's space (with a built-in closet and a sliding door into bath 1), an L-shaped kitchen and no dining table. The second floor is rearranged round the new stairwell: bedrooms 2 and 3, a hall from the stair landing along the stairwell to a single glass door out to the patio, and a large laundry and bath 2 (no loft or slider). The enclosed rooms reach 27′ from the west end so the stairwell has headroom, and the screened patio is 13′.
+- **Version 4** (`rooms/building4.js`): the first floor from the owner's fourth sketch, with the stair along the north wall at the west end, bedroom 1 filling the rest of the west end, bath 1 off a short hall from the foot of the stair (side door D3 becomes a high window in its shower), and a U-shaped kitchen round the east end. The second floor is rearranged round the new stairwell: a hall along it to a glass door out to the patio, a laundry, and bedroom 2, bath 2 and bedroom 3 along the south side.
 
-Versions 2 and 3 are built from version 1, so changes to its shell, finishes and awnings carry over. The side-by-side view is `rooms/both.js` (`twins` in `js/houseBuilder.js`); stairs can also run east–west (`along: 'x'`).
+Versions 2, 3 and 4 are built from version 1, so changes to its shell, finishes and awnings carry over. The side-by-side view is `rooms/both.js` (`twins` in `js/houseBuilder.js`); stairs can also run east–west (`along: 'x'`).
 
 Everything not on the original plan is a design proposal or an assumption, marked ⚠ in `rooms/building.js` and in the click-to-inspect notes. The room menu has **First floor** and **Second floor** views, and the blueprint has a plan sheet for each floor.
 
