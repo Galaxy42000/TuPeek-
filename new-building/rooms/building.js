@@ -2,7 +2,7 @@
 //  3088 DELPS — every number in this file is in INCHES.
 //  Existing: the hand-drawn floor plan "3088 DELPS", scale ¼″ = 1′-0″: a 40′-0″ × 20′-0½″
 //  shell of concrete block (CMU) outside walls with its doors, windows, storefront and a
-//  river stone fireplace.
+//  river stone fireplace (removed in the new design: its opening is filled with block).
 //  New: a 3-bedroom, 2-bath house. First floor from the owner's sketch: 9′ ceilings,
 //  bedroom 1 and bath 1 at the west end, the stair between them and one open kitchen,
 //  dining and living space. Second floor (`upper`, designed to suit): wood-framed rooms on
@@ -42,7 +42,6 @@ const C = 8; // one course of block
 const H = 15 * C; // 10′-0″ of block (15 courses): the 9′ ceiling, then the second floor's framing on top
 const CEIL = 108; // 9′-0″ ceilings on the first floor
 const HEAD = 11 * C; // ⚠ 7′-4″ to the top of every door and window opening (11 courses)
-const FP0 = 392.5, FP1 = 464.5; // the existing fireplace: 6′-0″ of the north side, 392½″ to 464½″ from the west corner
 
 // Second floor: wood-framed walls on top of the block, 9′-0″ high, ceilings rising with
 // the roof from there. 400 sq ft enclosed (the west 20′-0″ × 20′-0½″); the east half is a
@@ -56,7 +55,6 @@ const ROOF_DEPTH = 13.5; // roof surface to the vaulted ceiling, measured straig
 // roof surface over the outside face of the eave walls, set so the ceiling meets the
 // inside of those walls at 9′-0″ above the second floor
 const PLATE = UP + UH + ROOF_DEPTH - PITCH * EXTU;
-const RIDGE = PLATE + PITCH * (D / 2); // roof ridge height (see `roof`)
 
 // the stair (from the owner's first floor sketch): 3′-6″ wide between its walls, east of
 // bedroom 1, climbing north from the side door D3 to the second floor
@@ -137,17 +135,15 @@ const building = {
   // door: 'swing' | 'pair' | 'pocket' | 'bypass' | 'slider' | 'bifold';  hinge = which jamb the hinges are on (plan direction)
   walls: [
     // North side, west → east on the plan: 47⅝″, window 32″ (to 80¼″), 10′-6″, window 32″
-    // (208″ to 240½″), 6′-0″, door 36″ (from 312½″), 44″, the existing fireplace 6′-0″
-    // wide (see `fireplaces`), 16″ to the corner.
-    { id: 'North wall', exterior: true, inside: 'south', x0: 0, z0: 0, x1: FP0, z1: EXT,
-      notes: 'Concrete block, under the north eave of the roof. The existing fireplace takes the next 6′-0″ of the north side.',
+    // (208″ to 240½″), 6′-0″, door 36″ (from 312½″), 44″, the fireplace 6′-0″ wide, 16″
+    // to the corner. The fireplace is removed and its opening filled with block.
+    { id: 'North wall', exterior: true, inside: 'south', x0: 0, z0: 0, x1: W, z1: EXT,
+      notes: 'Concrete block, under the north eave of the roof. The existing river stone fireplace (392½″ to 464½″ from the west corner) is taken out and its 6′-0″ opening filled with block to match. ⚠ The block infill and the patch where the chimney stood to be detailed.',
       openings: [
         win('N1', 47.625, 32, 'From 47⅝″ to about 80″ from the west corner (the plan marks 80¼″ at its east side).'),
         win('N2', 208, 32, 'From 208″ to about 240″ from the west corner (the plan marks 240½″ at its east side).'),
         door('D1', 312.5, 'west', 'Starts 312½″ from the west corner. Swings in, hinged on the west jamb, as drawn.'),
       ] },
-    { id: 'North wall (east end)', exterior: true, inside: 'south', x0: FP1, z0: 0, x1: W, z1: EXT,
-      notes: 'Concrete block, the 16″ between the fireplace and the north-east corner.' },
     // South side, west → east: 47½″, window 32″, wall, door 36″, wall, window 2′-0″, wall,
     // window 32″, 20″, door 36″, 20″, window 32″, 24″ to the corner (from the east end:
     // 24″, 56″, 76″, 115¾″, 135¾″). A seam in the concrete 24′ from the west end.
@@ -205,7 +201,7 @@ const building = {
     // one open space: the entry at the foot of the stair, living, dining and the kitchen
     { name: 'Kitchen, dining & living', x0: 116.5, z0: EXT, x1: W - EXT, z1: D - EXT, except: [{ x0: 116.5, z0: EXT, x1: ST1 + P, z1: 152 + P }],
       labelAt: [300, 150], views: GREAT_ROOM,
-      notes: 'One open space, as on the first floor sketch: the entry and stair at its west end, the living area, dining by windows S2 and S3, and the kitchen along the east side with the island, the refrigerator by door D1 and the river stone fireplace.' },
+      notes: 'One open space, as on the first floor sketch: the entry and stair at its west end, the living area, dining by windows S2 and S3, and the kitchen: a counter from the refrigerator by door D1 round the north-east corner and down the east wall, and the island.' },
   ],
 
   // Roof (see js/roofBuilder.js). ⚠ Not on the plan: assumed a simple gable roof with its
@@ -224,16 +220,8 @@ const building = {
     { id: 'Seam in concrete', from: [288, EXT], to: [288, D - EXT], notes: 'Seam (joint) in the concrete slab, 24′-0″ from the west end and 16′-0″ from the east end, as written on the plan.' },
   ],
 
-  // The existing fireplace: the 6′-0″ outlined on the north side, standing about 24″ out
-  // past the wall (scaled) with its face flush with the inside of the wall.
-  fireplaces: [
-    { id: 'Fireplace', type: 'Fireplace (existing)', x0: FP0, x1: FP1, z0: -24, z1: EXT, height: H,
-      firebox: { width: 36, height: 29, depth: 18, bottom: 0 },
-      hearth: { width: 60, depth: 20, thickness: 1 },
-      chimney: { x0: (FP0 + FP1) / 2 - 16, x1: (FP0 + FP1) / 2 + 16, z0: -24, z1: -4, top: Math.ceil(RIDGE + 24) }, // 2′ over the ridge
-      masonry: 'riverStone', materials: ['fireplace'],
-      notes: 'Existing fireplace of large natural river stone, 6′-0″ wide on the north side (392½″ to 464½″ from the west corner), standing about 24″ out past the wall. ⚠ Only its outline is on the plan: the depth is scaled, and the firebox, hearth and chimney are assumed.' },
-  ],
+  // The existing river stone fireplace is removed (see the north wall).
+  fireplaces: [],
 
   // Dimension lines on the ground outside the walls, as written on the plan.
   dimensions: [
@@ -272,9 +260,14 @@ const building = {
     // kitchen: counters along the east side, an island, the refrigerator by door D1
     { id: 'Refrigerator', type: 'Refrigerator', kind: 'kitchenRun', x: 348.5, z: EXT, width: 36, depth: 30, facing: 'south', label: 'Fridge',
       parts: [{ kind: 'fridge', width: 36 }], notes: 'By door D1, where the sketch shows a box. ⚠ Assumed the refrigerator.' },
-    { id: 'Kitchen counter', type: 'Kitchen cabinets', kind: 'kitchenRun', x: W - EXT - 25.5, z: 31, width: 183, depth: 25.5, facing: 'west', label: 'Kitchen counter',
-      parts: [{ kind: 'drawers', width: 30 }, { kind: 'base', width: 30 }, { kind: 'dishwasher', width: 24 }, { kind: 'sink', width: 36 }, { kind: 'base', width: 33 }, { kind: 'drawers', width: 30 }],
-      notes: 'Along the east wall from the hearth to the south end, as sketched: charcoal flat-panel cabinets, white quartz top, sink and dishwasher. ⚠ The counter stands in front of the lower part of the storefront glass (its sill is 16″ up): raising the sill to about 42″, above the counter, is worth considering.' },
+    // the counter runs from the refrigerator along the north wall (where the fireplace was),
+    // round the corner and down the east wall
+    { id: 'Kitchen counter (north)', type: 'Kitchen cabinets', kind: 'kitchenRun', x: 384.5, z: EXT, width: W - EXT - 384.5, depth: 25.5, facing: 'south', label: 'Kitchen counter',
+      parts: [{ kind: 'drawers', width: 30 }, { kind: 'base', width: 30 }, { kind: 'base', width: W - EXT - 384.5 - 60 }], uppers: [[0, W - EXT - 384.5 - 25.5]],
+      notes: 'From the refrigerator to the north-east corner, on the wall where the fireplace was: charcoal flat-panel cabinets, white quartz top, upper cabinets with an LED strip under them.' },
+    { id: 'Kitchen counter (east)', type: 'Kitchen cabinets', kind: 'kitchenRun', x: W - EXT - 25.5, z: EXT + 25.5, width: 214 - EXT - 25.5, depth: 25.5, facing: 'west', label: false,
+      parts: [{ kind: 'drawers', width: 30 }, { kind: 'base', width: 214 - EXT - 25.5 - 153 }, { kind: 'dishwasher', width: 24 }, { kind: 'sink', width: 36 }, { kind: 'base', width: 33 }, { kind: 'drawers', width: 30 }],
+      notes: 'Down the east wall to its south end, as sketched, with the sink and dishwasher. ⚠ The counter stands in front of the lower part of the storefront glass (its sill is 16″ up): raising the sill to about 42″, above the counter, is worth considering.' },
     { id: 'Island', type: 'Kitchen island', kind: 'island', x: 355, z: 88, width: 72, depth: 48, facing: 'west', cooktop: true, seats: 3,
       notes: 'Where the sketch shows a square: walnut, 6′-0″ × 4′-0″, white quartz top with waterfall ends, 30″ induction cooktop with a downdraft vent (no hood against the glass), seats on the west side. ⚠ Size scaled off the sketch.' },
     { id: 'Island pendants', type: 'LED pendant lights', kind: 'pendants', x: 372, z: 92, width: 14, depth: 64, facing: 'east', count: 3, bottom: 72, label: false },
