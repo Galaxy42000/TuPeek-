@@ -143,7 +143,12 @@ export function buildHouse(cfg, focus) {
     let flat = [{ x: x0, y: z0, w: x1 - x0, h: z1 - z0 }];
     for (const v of [...vaults, ...(cfg.ceilings || []), ...(cfg.slopes || [])]) flat = carve(flat, { x: v.x0, y: v.z0, w: v.x1 - v.x0, h: v.z1 - v.z0 });
     if (cfg.ceilingFollowsRoof) flat = []; // built under the roof, below
-    for (const r of carveAll(flat, ceilingHoles)) addBox(ceiling, M.ceiling, r.x, CH, r.y, r.w, 1, r.h, { cast: false });
+    // a ceiling below the wall tops stops just inside the outside faces (it would show on them)
+    const e = CH < H ? 1 : 0;
+    for (const r of carveAll(flat, ceilingHoles)) {
+      const x0c = Math.max(r.x, x0 + e), x1c = Math.min(r.x + r.w, x1 - e), z0c = Math.max(r.y, z0 + e), z1c = Math.min(r.y + r.h, z1 - e);
+      if (x1c > x0c && z1c > z0c) addBox(ceiling, M.ceiling, x0c, CH, z0c, x1c - x0c, 1, z1c - z0c, { cast: false });
+    }
   }
   // the sides of a hole through the ceiling and the floor above (the stairwell), drywall
   for (const h of ceilingHoles) {

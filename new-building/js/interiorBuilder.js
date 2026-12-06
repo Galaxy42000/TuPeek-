@@ -115,7 +115,7 @@ export function lightGrid(r, spacing = 60, inset = 24) {
 //  • bed, sofa, armchair, diningTable (with chairs), coffeeTable, desk, nightstand, rug,
 //    loungeChair, bistroTable;
 //  • shower (glass enclosure on a tiled floor), tub (alcove), washerDryer, wardrobe.
-export const KINDS = new Set(['kitchenRun', 'island', 'bed', 'sofa', 'armchair', 'diningTable', 'coffeeTable', 'desk', 'nightstand', 'rug', 'loungeChair', 'bistroTable', 'shower', 'tub', 'washerDryer', 'wardrobe', 'tvConsole', 'pendants']);
+export const KINDS = new Set(['kitchenRun', 'island', 'bed', 'sofa', 'armchair', 'diningTable', 'coffeeTable', 'desk', 'nightstand', 'rug', 'loungeChair', 'bistroTable', 'shower', 'tub', 'washerDryer', 'wardrobe', 'tvConsole', 'pendants', 'awning']);
 
 export function fixture(g, ctx, I, it) {
   const M = ctx.M, w = it.width, d = it.depth;
@@ -225,6 +225,33 @@ export function fixture(g, ctx, I, it) {
         addMesh(g, new THREE.CylinderGeometry(3.5, 3.5, 9, 28, 1, true), I.blackMetal, x, b + 4.5, cz);
         addMesh(g, new THREE.CylinderGeometry(3.3, 3.3, 0.2, 28), I.led, x, b + 0.6, cz, { cast: false });
         addMesh(g, new THREE.CylinderGeometry(0.1, 0.1, top - b - 9, 6), I.blackMetal, x, (top + b + 9) / 2, cz, { cast: false });
+      }
+      break;
+    }
+    case 'awning': {
+      // modern flat canopy cantilevered off the wall (back at z = 0, projecting `depth`):
+      // a black steel frame and deck, cedar slats underneath with LED downlights, and
+      // slim tie rods from the front edge up to the wall every 8′ or so
+      const b = it.bottom ?? 96, h = it.thickness ?? 8, cedar = std(it.slats || '#b88d5e', 0.7);
+      addBox(g, I.blackMetal, 0, b, 0, w, h, 2); // ledger on the wall
+      addBox(g, I.blackMetal, 0, b, d - 2, w, h, 2); // front fascia
+      addBox(g, I.blackMetal, 0, b, 2, 2, h, d - 4); // ends
+      addBox(g, I.blackMetal, w - 2, b, 2, 2, h, d - 4);
+      addBox(g, I.blackMetal, 2, b + h - 1.25, 2, w - 4, 1.25, d - 4); // deck
+      for (let z = 3; z + 3 <= d - 3; z += 4) addBox(g, cedar, 2.5, b + 1, z, w - 5, 0.75, 3, { cast: false });
+      const rodTop = it.rodTop ?? b + 34, n = Math.max(2, Math.round(w / 96) + 1);
+      for (let i = 0; i < n; i++) {
+        const x = 6 + ((w - 12) * i) / (n - 1), a = new THREE.Vector3(x, b + h - 0.5, d - 3), c = new THREE.Vector3(x, rodTop, 0.5);
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, a.distanceTo(c), 10), I.blackMetal);
+        rod.position.copy(a).lerp(c, 0.5);
+        rod.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), c.clone().sub(a).normalize());
+        g.add(rod);
+        addBox(g, I.blackMetal, x - 1.5, rodTop - 1.5, 0, 3, 3, 0.75); // wall plate
+      }
+      for (let x = 24; x < w - 12; x += 48) {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.2, 20), I.led);
+        m.position.set(x, b + 0.9, d / 2);
+        g.add(m);
       }
       break;
     }

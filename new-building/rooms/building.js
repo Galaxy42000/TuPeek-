@@ -257,6 +257,11 @@ const building = {
       notes: 'Drawn as ⌽ outside the wall on the plan. ⚠ Assumed a weatherproof outlet; its height is typical.',
     })),
 
+    // modern awning along the south side: flat black steel canopy at 8′-0″, 3′-6″ deep,
+    // over both doors and the windows, held by tie rods to the wall
+    { id: 'Awning', type: 'Awning (south side)', kind: 'awning', x: 24, z: D, width: W - 48, depth: 42, facing: 'south', bottom: 96, thickness: 8, rodTop: 116, materials: ['awning'],
+      notes: 'Flat cantilevered canopy, 3′-6″ deep and 38′-0″ long, 8′-0″ above the floor (clear of the door and window heads at 7′-4″): black powder-coated steel frame and deck with a 1-in-12 fall hidden in the frame, cedar slat soffit with LED downlights, black steel tie rods to the wall. ⚠ Size and fixing to the block wall to be engineered.' },
+
     // ---- first floor furnishings, from the sketch where it shows them (sizes typical) ----
     // kitchen: counters along the east side, an island, the refrigerator by door D1
     { id: 'Refrigerator', type: 'Refrigerator', kind: 'kitchenRun', x: 348.5, z: EXT, width: 36, depth: 30, facing: 'south', label: 'Fridge',

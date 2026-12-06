@@ -25,6 +25,7 @@ export default {
   outlet: { name: 'Outlet', Note: '⚠ Assumed from the ⌽ symbol on the plan' },
 
   // the new interior and second floor
+  awning: { name: 'Awning', Material: 'Black powder-coated steel frame, deck and tie rods; cedar slat soffit; LED downlights', Note: '⚠ To be engineered' },
   maple: { name: 'Cabinets', Material: 'Natural maple, flat-panel (slab) doors, clear matte finish', Note: '⚠ Maker not chosen yet' },
   drywall: { name: 'Walls', Material: 'Gypsum board (drywall) on 2×4 studs, painted white, flush (no baseboard)' },
   drywallCeiling: { name: 'Ceiling', Material: 'Gypsum board, painted flat white' },
