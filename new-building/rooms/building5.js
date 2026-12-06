@@ -6,7 +6,8 @@ import v3 from './building3.js';
 //  (rooms/building.js), with:
 //  • the first floor from the owner's fifth sketch: bath 1 in the south-west corner
 //    (corner shower, vanity, toilet), bedroom 1 in the north-west with its door off the
-//    entry, a closet between the bedroom and the stair, the stair running north–south in
+//    entry, a hallway between the bedroom and the stair from the entry round to the
+//    kitchen (a closet on the sketch, made a hallway), the stair running north–south in
 //    the middle and climbing north from the entry at side door D3, and one open space east
 //    of it: the kitchen (fridge and a range against the stair's back wall, a counter
 //    along the south wall with the sink, an island), dining by the storefront and a
@@ -41,15 +42,12 @@ v5.walls = v1.walls.filter((w) => w.exterior).map((w) => w.id !== 'South wall' ?
   ...w, openings: w.openings.map((o) => o.id === 'D3' ? { ...o, hinge: 'west', notes: 'Side door into the entry at the foot of the stair; swings in, hinged on the west jamb, as on the fifth sketch.' } : o),
 });
 v5.walls.push(
-  { id: 'Bedroom 1 south wall', inside: 'north', x0: EXT, z0: BR_S, x1: S.x0, z1: BR_S + P, materials: ['drywall'], notes: 'Between bedroom 1 and the closet (north) and bath 1 and the entry (south).',
+  { id: 'Bedroom 1 south wall', inside: 'north', x0: EXT, z0: BR_S, x1: BR_E + P, z1: BR_S + P, materials: ['drywall'], notes: 'Between bedroom 1 (north) and bath 1 and the entry (south).',
     openings: [
       { id: 'BR1 door', type: 'door', door: 'swing', hinge: 'east', at: 123 - EXT, width: 30, height: 84, notes: 'From the entry, swinging into the bedroom, as sketched.' },
     ] },
-  { id: 'Bedroom 1 east wall', inside: 'west', x0: BR_E, z0: EXT, x1: BR_E + P, z1: BR_S, materials: ['drywall'],
-    openings: [
-      { id: 'Closet door', type: 'door', door: 'swing', hinge: 'north', at: 20 - EXT, width: 28, height: 84, notes: 'From the bedroom into its closet.' },
-    ] },
-  { id: 'Closet | stair wall', inside: 'west', x0: S.x0 - P, z0: EXT, x1: S.x0, z1: BR_S, materials: ['drywall'] },
+  { id: 'Bedroom 1 east wall', inside: 'west', x0: BR_E, z0: EXT, x1: BR_E + P, z1: BR_S, materials: ['drywall'], notes: 'Between bedroom 1 and the hallway.' },
+  { id: 'Hallway | stair wall', inside: 'west', x0: S.x0 - P, z0: S.top, x1: S.x0, z1: BR_S, materials: ['drywall'], notes: 'Between the hallway and the stair.' },
   { id: 'Bath 1 east wall', inside: 'west', x0: BATH_E, z0: BR_S + P, x1: BATH_E + P, z1: D - EXT, materials: ['drywall'],
     openings: [
       { id: 'Bath 1 door', type: 'door', door: 'swing', hinge: 'south', at: 157 - BR_S - P, width: 30, height: 84, notes: 'From the entry, swinging into the bath, as sketched.' },
@@ -58,15 +56,13 @@ v5.walls.push(
 );
 v5.rooms = [
   { name: 'Bedroom 1', x0: EXT, z0: EXT, x1: BR_E, z1: BR_S, views: { eye: { pos: [140, 62, 132], target: [20, 38, 50] } },
-    notes: 'The north-west corner, as on the fifth sketch: windows N1 and W1; a closet off it; door from the entry.' },
-  { name: 'Closet', x0: BR_E + P, z0: EXT, x1: S.x0 - P, z1: BR_S, menu: false, label: false, lights: [[174, 40], [174, 110]],
-    notes: 'Walk-in closet off bedroom 1, between it and the stair. ⚠ The sketch shows this space walled in without a door; a door from the bedroom is assumed.' },
+    notes: 'The north-west corner, as on the fifth sketch: windows N1 and W1; a built-in wardrobe on the east wall; door from the entry.' },
   { name: 'Bath 1', x0: EXT, z0: BR_S + P, x1: BATH_E, z1: D - EXT, lights: [[40, 175], [85, 205]],
     notes: 'Corner shower, vanity on the north wall and toilet on the south wall, windows W2 and S1; door from the entry. As sketched.' },
   { name: 'Kitchen, dining & living', x0: BATH_E + P, z0: EXT, x1: W - EXT, z1: D - EXT,
-    except: [{ x0: BATH_E + P, z0: EXT, x1: S.x0, z1: BR_S + P }, { x0: S.x0, z0: 49, x1: SB, z1: D - EXT }],
+    except: [{ x0: BATH_E + P, z0: EXT, x1: BR_E + P, z1: BR_S + P }, { x0: S.x0, z0: 49, x1: SB, z1: D - EXT }],
     labelAt: [400, 125], views: { eye: { pos: [460, 62, 60], target: [255, 40, 180] } },
-    notes: 'One open space, as on the fifth sketch: the entry at door D3 and the foot of the stair, the kitchen (refrigerator and range against the stair\'s back wall, counter and sink along the south wall, island), dining by the storefront and a living area.' },
+    notes: 'One open space, as on the fifth sketch: the entry at door D3 and the foot of the stair, a hallway from the entry north beside the stair and round past its top into the kitchen, the kitchen (refrigerator and range against the stair\'s back wall, counter and sink along the south wall, island), dining by the storefront and a living area.' },
 ];
 const ext = v1.fixtures.filter((f) => f.kind === 'box' || f.kind === 'awning'); // meter, outlets, awnings
 v5.fixtures = [
@@ -93,7 +89,7 @@ v5.fixtures = [
   // bedroom 1
   { id: 'Bed (BR1)', type: 'Queen bed', kind: 'bed', x: EXT, z: 40, width: 60, depth: 80, facing: 'east', label: false },
   ...[22, 100].map((z) => ({ id: `Nightstand BR1 ${z}`, type: 'Nightstand', kind: 'nightstand', x: EXT, z, width: 18, depth: 18, facing: 'east', label: false })),
-  { id: 'Closet (BR1)', type: 'Closet: hanging and drawers', kind: 'wardrobe', x: S.x0 - P - 24, z: 52, width: 90, depth: 24, height: 90, facing: 'west', label: false },
+  { id: 'Wardrobe (BR1)', type: 'Built-in wardrobe', kind: 'wardrobe', x: BR_E - 24, z: 24, width: 72, depth: 24, height: 90, facing: 'west', label: false },
   // bath 1, as sketched
   { id: 'Shower (bath 1)', type: 'Corner shower', kind: 'cornerShower', x: EXT, z: D - EXT, corner: 'south-west', size: 36, label: false },
   { id: 'Vanity (bath 1)', type: 'Vanity', kind: 'vanity', x: 16, z: BR_S + P, width: 48, depth: 22, facing: 'south', mirror: 'led', label: false },
