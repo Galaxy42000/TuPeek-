@@ -10,7 +10,7 @@ An interactive 3D model of a new building, using the same browser viewer as the 
 - **First floor (new inside, from the owner's sketch):** 9′ ceilings. Bedroom 1 (with a closet under the stair landing) and bath 1 (corner shower) at the west end. A straight open-riser stair between them, climbing north from the side door D3. One open kitchen, dining and living space: a counter running from the refrigerator by door D1 along the north wall (upper cabinets over it), round the corner and down the east wall with the sink, and an island with an induction cooktop.
 - **Second floor (new, designed around the stair):** wood-framed walls on the block. About 500 sq ft enclosed at the west end: bedrooms 2 and 3, a hall round the stairwell with glass guards, bath 2, a laundry, and a sitting nook with a 5′ sliding door to the patio. The ceilings are 9′ at the walls and rise with the roof. The east 15′ is a covered patio screened above 36″ walls.
 - **Roof:** a 5-in-12 gable, ridge east–west, over the whole second floor.
-- **Finishes:** modern, with recessed LED lights in every room, LED strips under the kitchen uppers and the stair treads, and pocket doors to the baths, the upstairs bedrooms, the laundry and the closet.
+- **Finishes:** modern, with natural maple cabinets throughout, with recessed LED lights in every room, LED strips under the kitchen uppers and the stair treads, and pocket doors to the baths, the upstairs bedrooms, the laundry and the closet.
 
 Everything not on the original plan is a design proposal or an assumption, marked ⚠ in `rooms/building.js` and in the click-to-inspect notes. The room menu has **First floor** and **Second floor** views, and the blueprint has a plan sheet for each floor.
 

@@ -25,6 +25,7 @@ export default {
   outlet: { name: 'Outlet', Note: '⚠ Assumed from the ⌽ symbol on the plan' },
 
   // the new interior and second floor
+  maple: { name: 'Cabinets', Material: 'Natural maple, flat-panel (slab) doors, clear matte finish', Note: '⚠ Maker not chosen yet' },
   drywall: { name: 'Walls', Material: 'Gypsum board (drywall) on 2×4 studs, painted white, flush (no baseboard)' },
   drywallCeiling: { name: 'Ceiling', Material: 'Gypsum board, painted flat white' },
   doorSlab: { name: 'Door', Material: 'Flat slab door, painted black, black lever or pull', Note: '⚠ Make not chosen yet' },
