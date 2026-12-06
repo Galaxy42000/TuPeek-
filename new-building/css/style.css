@@ -110,6 +110,7 @@ body.walking .orbit-hint { display: none; }
 .dim-label.room { background: rgba(255, 255, 255, 0.9); color: #26323f; text-align: center; font-weight: 500; border: 1px solid rgba(38, 50, 63, 0.18); }
 .dim-label.room b { font-weight: 700; }
 .dim-label.dimension { background: #3d4b5c; }
+.dim-label.version { background: #1f2a36; font-size: 15px; font-weight: 700; padding: 5px 12px; letter-spacing: 0.04em; }
 .dim-label.dimension.estimate { background: rgba(61, 75, 92, 0.6); font-style: italic; }
 
 /* Compass: fixed in the corner, turned so N points at true north on screen. */
@@ -174,11 +175,13 @@ body.blueprint .dim-label,
 body.blueprint .dim-label.room,
 body.blueprint .dim-label.wall,
 body.blueprint .dim-label.island,
-body.blueprint .dim-label.dimension {
+body.blueprint .dim-label.dimension,
+body.blueprint .dim-label.version {
   background: var(--bp-paper); color: var(--bp-line); border: 1px solid var(--bp-faint);
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-weight: 500; letter-spacing: 0.03em;
 }
 body.blueprint .dim-label.dimension.estimate { border-style: dashed; }
+body.blueprint .dim-label.version { font-size: 15px; font-weight: 700; border-width: 2px; }
 
 body.blueprint #compass svg { filter: none; }
 body.blueprint #compass .dial { fill: var(--bp-paper); stroke: var(--bp-line); }

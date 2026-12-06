@@ -71,7 +71,8 @@ const door = (id, at, hinge, notes) => ({ id, type: 'door', door: 'swing', hinge
 const building = {
   id: 'building',
   kind: 'house', // built by js/houseBuilder.js
-  name: '3088 Delps',
+  name: '3088 Delps · Version 1',
+  versionLabel: 'Version 1',
   height: H, // the block walls, up to the second floor
   ceilingHeight: CEIL,
   front: 'south', // ⚠ assumed: the side with two doors and the water service (the Front and Side views look at it)

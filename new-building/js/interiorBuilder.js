@@ -257,7 +257,7 @@ export function fixture(g, ctx, I, it) {
     }
     case 'tvConsole':
       addBox(g, I.wood, 0, 6, 0, w, 16, d);
-      addBox(g, M.black, w / 2 - 30, it.tvAt ?? 52, 1, 60, 34, 1.5); // TV on the wall above
+      if (it.tv !== false) addBox(g, M.black, w / 2 - 30, it.tvAt ?? 52, 1, 60, 34, 1.5); // TV on the wall above
       break;
     case 'rug':
       addBox(g, std(it.color || '#a7a49e', 1), 0, 0.02, 0, w, 0.35, d, { cast: false });

@@ -13,6 +13,8 @@ An interactive 3D model of a new building, using the same browser viewer as the 
 - **Roof:** a 5-in-12 gable, ridge east–west, over the whole second floor.
 - **Finishes:** modern, with natural maple cabinets throughout, with recessed LED lights in every room, LED strips under the kitchen uppers and the stair treads, and pocket doors to the baths, the upstairs bedrooms, the laundry and the closet.
 
+**Two versions, side by side.** The room menu opens on **Both versions**: version 1 (`rooms/building.js`, the design above) and, 20′ to its east, **version 2** (`rooms/building2.js`), each labelled on the ground in front. Version 2 is a copy of version 1 except upstairs, where bedrooms 2 and 3 become one **primary bedroom** with an attached **primary bath** (corner shower, toilet, vanity; pocket door) and a **walk-in closet**. That makes version 2 a 2-bedroom, 3-bath house. Each version also has its own group in the menu (whole building, each floor, each room). Changes to `building.js` carry over to version 2 except its upstairs suite; the side-by-side view is `rooms/both.js` (`twin` in `js/houseBuilder.js`).
+
 Everything not on the original plan is a design proposal or an assumption, marked ⚠ in `rooms/building.js` and in the click-to-inspect notes. The room menu has **First floor** and **Second floor** views, and the blueprint has a plan sheet for each floor.
 
 ## Blueprint view

@@ -123,7 +123,7 @@ export function buildHouse(cfg, focus) {
   const gm = 240;
   const grade = cfg.grade ?? 0; // ground level relative to the floor inside
   let ground = null;
-  if (!cfg.isUpper) {
+  if (!cfg.isUpper && !cfg.isTwin) {
     ground = new THREE.Mesh(new THREE.PlaneGeometry(bbox.x1 - bbox.x0 + 2 * gm, bbox.z1 - bbox.z0 + 2 * gm).rotateX(-Math.PI / 2), M.ground);
     ground.position.set((bbox.x0 + bbox.x1) / 2, grade - 0.6, (bbox.z0 + bbox.z1) / 2);
     ground.receiveShadow = true;
@@ -678,7 +678,7 @@ export function buildHouse(cfg, focus) {
   let up = null;
   if (U && !cfg.isUpper) {
     const ucfg = {
-      ...cfg, ...U, id: 'upper', isUpper: true, upper: undefined, ceilingHeight: U.ceilingHeight, floor: undefined,
+      ...cfg, ...U, id: 'upper', isUpper: true, upper: undefined, twin: undefined, ceilingHeight: U.ceilingHeight, floor: undefined,
       palette: { ...cfg.palette, ...(U.palette || {}) }, surfaces: { ...cfg.surfaces, ...(U.surfaces || {}) }, style: { ...cfg.style, ...(U.style || {}) },
       grade: 0, dimensions: U.dimensions || [], fireplaces: [], slabJoints: [], stoneSteps: [], plumbing: U.plumbing || [], wiring: [], decks: [], beams: [],
       vaults: [], ceilings: [], slopes: [], include: [], environment: undefined, views: undefined, fixtures: U.fixtures || [], stairs: U.stairs || [], guards: U.guards || [],
@@ -701,14 +701,14 @@ export function buildHouse(cfg, focus) {
     // one floor of the building: everything above (or below) it is clipped away
     const two = focus === 'level:2';
     if (up?.roof) up.roof.group.visible = false;
-    const clip = { x0: -far, x1: far, z0: -far, z1: far, ...(two ? { y0: Y - 13 } : { y1: CH + 2 }) };
+    const clip = { x0: -far, x1: far, z0: -far, z1: far, ...(two ? { y0: Y - 3 } : { y1: CH + 2 }) };
     return { root, walls: two ? up.walls.map(lift) : walls, ...ceilings, labels, clip, level: two ? 2 : 1, floor: two ? 2 : 1, framing, plumbing, wiring, ground,
       views: two ? undefined : cfg.views, bounds: { W: bbox.x1 - bbox.x0, D: bbox.z1 - bbox.z0, H: two ? U.height : CH, floor: bbox, y0: two ? Y : 0 } };
   }
   if (upperRoom) {
     // a room upstairs: the upper level's own cut-down view, lifted into place
     if (up?.roof) up.roof.group.visible = false;
-    return { root, walls: up.walls.map(lift), ...ceilings, labels, clip: { ...up.clip, y0: Y - 13 }, floor: 2, framing, plumbing, wiring,
+    return { root, walls: up.walls.map(lift), ...ceilings, labels, clip: { ...up.clip, y0: Y - 3 }, floor: 2, framing, plumbing, wiring,
       views: up.views, bounds: { ...up.bounds, y0: Y } }; // (the viewer lifts views to the level's floor)
   }
   if (focus) {
@@ -718,8 +718,50 @@ export function buildHouse(cfg, focus) {
     return { ...f, ...ceilings, clip: U ? { ...f.clip, y1: CH + 2 } : f.clip, floor: U ? 1 : undefined, plumbing, wiring, framing };
   }
   const top = up?.roof ? { group: up.roof.group, top: up.roof.top + Y, footprint: cfg.footprint } : roof && { group: roof.group, top: roof.top + 6, footprint: cfg.footprint };
-  return { root, walls: [...walls, ...(up ? up.walls.map(lift) : [])], ...ceilings, labels, framing, plumbing, wiring, ground, roof: top, views: cfg.views,
+  const result = { root, walls: [...walls, ...(up ? up.walls.map(lift) : [])], ...ceilings, labels, framing, plumbing, wiring, ground, roof: top, views: cfg.views,
     bounds: { W: bbox.x1 - bbox.x0, D: bbox.z1 - bbox.z0, H: U ? Y + U.height : H, floor: bbox, y0: 0 } };
+
+  // ---------- a second house beside this one (cfg.twin: { config, gap }) ----------
+  // Built the same way, moved `gap` inches to the east, and merged in: its walls, labels,
+  // ceilings, roof, framing, plumbing and dimensions join this house's so every viewer
+  // toggle works on both. Each house gets its version label on the ground in front.
+  const versionLabel = (text, x) => label(root, `<b>${text}</b>`, x, grade, bbox.z1 + 96, 'version');
+  if (cfg.twin && !cfg.isTwin && !cfg.isUpper) {
+    const off = bbox.x1 - bbox.x0 + cfg.twin.gap;
+    const t = buildHouse({ ...cfg.twin.config, isTwin: true }, null);
+    t.root.position.x = off;
+    root.add(t.root);
+    // move one of its layers in with ours, keeping it where it is
+    const adopt = (into, obj) => {
+      if (!into || !obj) return;
+      const w = new THREE.Group();
+      w.position.x = off;
+      into.add(w);
+      w.add(obj);
+    };
+    adopt(ceiling, t.ceiling);
+    adopt(result.ceilingUpper, t.ceilingUpper);
+    adopt(result.roof?.group, t.roof?.group);
+    adopt(dimensions, t.dimensions);
+    adopt(plumbing, t.plumbing);
+    adopt(wiring, t.wiring);
+    result.walls.push(...t.walls.map((w) => ({ ...w, center: w.center.clone().setX(w.center.x + off) })));
+    labels.push(...t.labels);
+    framingLayers.push(...t.framing.layers);
+    finish.push(...t.framing.finish);
+    if (result.roof && t.roof) result.roof.footprint = [...result.roof.footprint, ...t.roof.footprint.map(([a, b, c, d]) => [a + off, b, c + off, d])];
+    const tb = t.bounds.floor, all = { ...bbox, x1: Math.max(bbox.x1, tb.x1 + off) };
+    result.bounds = { ...result.bounds, W: all.x1 - all.x0, floor: all };
+    if (ground) {
+      ground.geometry.dispose();
+      ground.geometry = new THREE.PlaneGeometry(all.x1 - all.x0 + 2 * gm, all.z1 - all.z0 + 2 * gm).rotateX(-Math.PI / 2);
+      ground.position.x = (all.x0 + all.x1) / 2;
+    }
+    result.twinOffset = off;
+    versionLabel(cfg.versionLabel || 'Version 1', (bbox.x0 + bbox.x1) / 2);
+    versionLabel(cfg.twin.config.versionLabel || 'Version 2', off + (tb.x0 + tb.x1) / 2);
+  }
+  return result;
 }
 
 // Cut the model down to one room (plus any rooms listed in its `with`): the clip box reaches through the walls around it

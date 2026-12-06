@@ -486,8 +486,9 @@ function applyLabelVisibility() {
   if (room.dimensions) room.dimensions.visible = opts.dimensions;
   // "Dimensions" off hides the dimension lines and their figures (not the stair's UP / DN)
   const hidden = (c) => (!opts.roomNames && c.contains('room')) || (!opts.dimensions && c.contains('dimension') && !c.contains('stair'));
-  for (const l of room.labels) l.visible = !l.userData.outside && !hidden(l.element.classList)
-    && (opts.dims || onSheet(l) || (selected !== null && labelOwner(l) === selected));
+  // version labels (side by side) always show
+  for (const l of room.labels) l.visible = !l.userData.outside && (l.element.classList.contains('version')
+    || (!hidden(l.element.classList) && (opts.dims || onSheet(l) || (selected !== null && labelOwner(l) === selected))));
 }
 
 // ---------- front / side ----------
@@ -613,9 +614,20 @@ function ensurePlan(name = 'plan') {
   addSectionLines(room.root, { material: bp.section, skip: blueprintSkip(), y: y0 + CUT, key: name === 'plan2' ? 'bpSection2' : 'bpSection' });
   const roofGeometry = room.cfg.roof?.pitch && !roomOnly() ? gableGeometry(room.cfg.roof) : null;
   const level = name === 'plan2' ? room.cfg.upper : room.cfg;
-  room[name] = planDrawing(level, { cut: CUT, paper: BLUEPRINT.paper, line: BLUEPRINT.line, clippingPlanes: room.clipPlanes || null, roofGeometry: roofGeometry && { ...roofGeometry, roof: room.cfg.roof } });
-  room[name].group.position.y = y0;
-  room.root.add(room[name].group);
+  const draw = (cfg, lvl, x) => {
+    const rg = roofGeometry && cfg.roof && { ...gableGeometry(cfg.roof), roof: cfg.roof };
+    const d = planDrawing(lvl, { cut: CUT, paper: BLUEPRINT.paper, line: BLUEPRINT.line, clippingPlanes: room.clipPlanes || null, roofGeometry: rg });
+    d.group.position.set(x, y0, 0);
+    return d;
+  };
+  const parts = [draw(room.cfg, level, 0)];
+  // the second house of a side-by-side view gets its own plan drawing, moved over
+  const tw = room.cfg.twin;
+  if (tw && !room.clip) parts.push(draw(tw.config, name === 'plan2' ? tw.config.upper : tw.config, room.twinOffset));
+  const group = new THREE.Group();
+  for (const d of parts) group.add(d.group);
+  room[name] = { group, caps: { set visible(v) { for (const d of parts) d.caps.visible = v; } } };
+  room.root.add(group);
 }
 // A ground line for the elevations, set across the view in front of the building by setSheet.
 function ensureGradeLine() {
@@ -725,7 +737,12 @@ function updateScaleBar() {
 
 // ---------- UI wiring ----------
 const sel = $('#room-select');
-for (const r of ROOMS) sel.add(new Option(r.name, r.id));
+// entries with a `group` go under that heading
+const groups = {};
+for (const r of ROOMS) {
+  const parent = r.group ? (groups[r.group] ??= sel.appendChild(Object.assign(document.createElement('optgroup'), { label: r.group }))) : sel;
+  parent.appendChild(new Option(r.name, r.id));
+}
 sel.addEventListener('change', () => (location.hash = sel.value));
 window.addEventListener('hashchange', () => loadRoom(location.hash.slice(1)));
 
