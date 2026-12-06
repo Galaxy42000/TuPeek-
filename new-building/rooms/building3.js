@@ -9,8 +9,8 @@ import v1 from './building.js';
 //    corner shower, toilet, vanity and a sliding door into bedroom 1; an L-shaped kitchen counter from the fridge
 //    round to door D4, and an island;
 //  • the second floor rearranged round the new stairwell: bedrooms 2 and 3 at the west
-//    end, a hall from the stair landing, laundry and bath 2, a loft with the sliding door
-//    to the screened patio. The enclosed rooms reach 27′-0″ from the west end so the
+//    end, a hall from the stair landing along the stairwell to a glass door out to the
+//    screened patio, and a large laundry and bath 2. The enclosed rooms reach 27′-0″ from the west end so the
 //    stairwell (and the headroom over the stair) is inside them; the patio is 13′-0″.
 //  Inches, plan directions, as in building.js.
 // ============================================================================
@@ -112,7 +112,7 @@ U.walls = [
     openings: [
       { id: 'U1', type: 'window', at: 30, width: 60, bottom: 24, height: 72, notes: 'Bedroom 2: tall window (egress).' },
       { id: 'U2', type: 'window', at: 212, width: 30, bottom: 54, height: 30, notes: 'Laundry: high window.' },
-      { id: 'U3', type: 'window', at: 268, width: 40, bottom: 24, height: 72, notes: 'Loft.' },
+      { id: 'U3', type: 'window', at: 268, width: 36, bottom: 54, height: 30, notes: 'Laundry: high window over the washer and dryer.' },
     ] },
   { id: 'South wall (2nd floor)', exterior: true, inside: 'north', x0: 0, z0: D - EXTU, x1: SPLIT, z1: D,
     openings: [
@@ -123,9 +123,11 @@ U.walls = [
     openings: [
       { id: 'U6', type: 'window', at: 150 - EXTU, width: 48, bottom: 24, height: 72, notes: 'Bedroom 3.' },
     ] },
-  { id: 'Patio wall', exterior: true, inside: 'west', x0: SPLIT - EXTU, z0: EXTU, x1: SPLIT, z1: D - EXTU, notes: 'Between the loft and hall and the screened patio.',
+  { id: 'Patio wall', exterior: true, inside: 'west', x0: SPLIT - EXTU, z0: EXTU, x1: SPLIT, z1: D - EXTU, notes: 'Between the laundry, bath 2 and the hall and the screened patio.',
     openings: [
-      { id: 'U7', type: 'door', door: 'slider', at: 70 - EXTU, width: 60, height: 84, notes: '5′-0″ sliding glass door from the loft out to the patio.' },
+      { id: 'U8', type: 'window', at: 95 - EXTU, width: 36, bottom: 60, height: 30, notes: 'Bath 2: high window onto the patio, obscure glass.' },
+      { id: 'U7', type: 'door', door: 'swing', hinge: 'north', swing: 'out', lites: 1, at: 152 - EXTU, width: 36, height: 84,
+        notes: 'Single glass door out to the screened patio, at the east end of the hall beside the stair opening; swings out onto the patio.' },
     ] },
   ...screened,
   // bedrooms
@@ -140,12 +142,11 @@ U.walls = [
     openings: [
       { id: 'Laundry door', type: 'door', door: 'swing', hinge: 'north', at: 15 - EXTU, width: 28, height: 84, notes: 'From the hall into the laundry.' },
     ] },
-  { id: 'Laundry | bath wall', inside: 'north', x0: 199, z0: 60, x1: 256, z1: 64.5 },
-  { id: 'Bath 2 south wall', inside: 'north', x0: 194.5, z0: 145.5, x1: 260.5, z1: 150,
+  { id: 'Laundry | bath wall', inside: 'north', x0: 199, z0: 60, x1: SPLIT - EXTU, z1: 64.5 },
+  { id: 'Bath 2 south wall', inside: 'north', x0: 194.5, z0: 145.5, x1: SPLIT - EXTU, z1: 150,
     openings: [
       { id: 'Bath 2 door', type: 'door', door: 'swing', hinge: 'west', at: 10.5, width: 28, height: 84, notes: 'From the hall along the stairwell.' },
     ] },
-  { id: 'Bath 2 east wall', inside: 'west', x0: 256, z0: EXTU, x1: 260.5, z1: 145.5 },
 ];
 U.rooms = [
   { name: 'Bedroom 2', x0: EXTU, z0: EXTU, x1: 148, z1: 118, views: { eye: { pos: [140, 62, 100], target: [20, 50, 30] } },
@@ -153,10 +154,10 @@ U.rooms = [
   { name: 'Bedroom 3', x0: EXTU, z0: 122.5, x1: 148, z1: D - EXTU, views: { eye: { pos: [140, 62, 135], target: [20, 50, 220] } },
     notes: 'Vaulted ceiling, windows U4 (south) and U6 (west), built-in wardrobe; pocket door from the stair landing.' },
   { name: 'Hall', x0: 152.5, z0: EXTU, x1: SPLIT - EXTU, z1: D - EXTU, except: [{ x0: 194.5, z0: EXTU, x1: SPLIT - EXTU, z1: 150 }], menu: false, labelAt: [173, 100],
-    lights: [[173, 30], [173, 90], [173, 150], [173, 212], [225, 170], [285, 170]], notes: 'From the stair landing at the west end of the stairwell, north to the bedrooms and laundry and east along the stairwell (glass guard) to the loft.' },
-  { name: 'Laundry', x0: 199, z0: EXTU, x1: 256, z1: 60, lights: [[227, 33]], notes: 'Washer and dryer under a folding counter, high window U2.' },
-  { name: 'Bath 2', x0: 199, z0: 64.5, x1: 256, z1: 145.5, lights: [[227, 82], [227, 125]], notes: 'Shower with glass, toilet, vanity with an LED mirror.' },
-  { name: 'Loft', x0: 260.5, z0: EXTU, x1: SPLIT - EXTU, z1: 150, lights: [[289, 40], [289, 110]], notes: 'Open to the hall, with window U3 and the sliding door U7 to the screened patio.' },
+    lights: [[173, 30], [173, 90], [173, 150], [173, 212], [225, 170], [285, 170]], notes: 'From the stair landing at the west end of the stairwell, north to the bedrooms, and east along the stairwell (glass guard) to bath 2 and the glass door out to the screened patio.' },
+  { name: 'Laundry', x0: 199, z0: EXTU, x1: SPLIT - EXTU, z1: 60, lights: [[230, 33], [290, 33]], notes: 'Washer and dryer under a folding counter, a utility sink, high windows U2 and U3.' },
+  { name: 'Bath 2', x0: 199, z0: 64.5, x1: SPLIT - EXTU, z1: 145.5, lights: [[235, 90], [235, 125], [298, 105]], views: { eye: { pos: [212, 62, 135], target: [310, 40, 80] } },
+    notes: 'Walk-in shower along the east wall, double vanity with an LED mirror, toilet; high window U8 onto the patio.' },
   { name: 'Screened patio', x0: SPLIT, z0: EXTU, x1: W - EXTU, z1: D - EXTU, floor: 'tile', materials: ['patioFloor'], lightSpacing: 62,
     views: { eye: { pos: [330, 62, 222], target: [465, 40, 30] } },
     notes: 'Covered by the main roof and enclosed with insect screens above 36″ walls. Porcelain pavers on a waterproof deck; cedar ceiling with LED lights.' },
@@ -170,14 +171,13 @@ U.fixtures = [
   { id: 'Bed (BR3)', type: 'Queen bed', kind: 'bed', x: 50, z: 122.5, width: 60, depth: 80, facing: 'south', label: false },
   ...[32, 112].map((x) => ({ id: `Nightstand BR3 ${x}`, type: 'Nightstand', kind: 'nightstand', x, z: 122.5, width: 16, depth: 18, facing: 'south', label: false })),
   { id: 'Wardrobe (BR3)', type: 'Built-in wardrobe', kind: 'wardrobe', x: EXTU, z: D - EXTU - 24, width: 48, depth: 24, facing: 'north', label: false },
-  // laundry, bath 2, hall, loft
-  { id: 'Washer & dryer', type: 'Washer and dryer, folding counter over', kind: 'washerDryer', x: 226, z: 8, width: 50, depth: 30, facing: 'west', label: 'W/D' },
-  { id: 'Shower (bath 2)', type: 'Shower', kind: 'shower', x: 199, z: 64.5, width: 57, depth: 36, facing: 'south', label: false },
-  { id: 'Toilet (bath 2)', type: 'Toilet', kind: 'toilet', x: 199, z: 106, width: 19, depth: 28, facing: 'east', label: false },
-  { id: 'Vanity (bath 2)', type: 'Vanity', kind: 'vanity', x: 234, z: 102, width: 40, depth: 22, facing: 'west', mirror: 'led', label: false },
+  // laundry, bath 2, hall
+  { id: 'Washer & dryer', type: 'Washer and dryer, folding counter over', kind: 'washerDryer', x: 258, z: EXTU, width: 56, depth: 30, facing: 'south', label: 'W/D' },
+  { id: 'Laundry sink', type: 'Utility sink cabinet', kind: 'kitchenRun', x: 232, z: EXTU, width: 26, depth: 25.5, facing: 'south', label: false, parts: [{ kind: 'base', width: 26 }] },
+  { id: 'Shower (bath 2)', type: 'Walk-in shower', kind: 'shower', x: SPLIT - EXTU - 36, z: 64.5, width: 81, depth: 36, facing: 'west', label: false },
+  { id: 'Toilet (bath 2)', type: 'Toilet', kind: 'toilet', x: 199, z: 92, width: 19, depth: 28, facing: 'east', label: false },
+  { id: 'Vanity (bath 2)', type: 'Double vanity', kind: 'vanity', x: 218, z: 64.5, width: 60, depth: 22, facing: 'south', mirror: 'led', mirrorWidth: 48, label: false },
   { id: 'Linen cabinet', type: 'Linen cabinet', kind: 'wardrobe', x: 154.5, z: EXTU, width: 38, depth: 18, height: 90, facing: 'south', label: false },
-  { id: 'Desk', type: 'Desk', kind: 'desk', x: 265, z: EXTU, width: 48, depth: 24, facing: 'south', label: false },
-  { id: 'Lounge chair (loft)', type: 'Lounge chair', kind: 'loungeChair', x: 266, z: 95, width: 30, depth: 32, facing: 'east', label: false },
   // patio
   { id: 'Patio table', type: 'Outdoor dining table', kind: 'bistroTable', x: 360, z: 100, width: 60, depth: 36, facing: 'south', chairs: 4, label: false },
   { id: 'Outdoor sofa', type: 'Outdoor sofa', kind: 'sofa', x: 372, z: 186, width: 84, depth: 34, facing: 'north', light: true, label: false },
