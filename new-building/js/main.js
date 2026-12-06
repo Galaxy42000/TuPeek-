@@ -79,7 +79,7 @@ scene.add(highlight);
 // ---------- state ----------
 let room = null; // result of buildRoom + config
 let selected = null;
-const opts = { roomNames: true, cutaway: true, ceiling: true, dims: false, framing: false, roof: true, plumbing: false, wiring: false, env: false, blueprint: false };
+const opts = { dimensions: false, roomNames: true, cutaway: true, ceiling: true, dims: false, framing: false, roof: true, plumbing: false, wiring: false, env: false, blueprint: false };
 let viewName = 'overview'; // last camera preset, for the blueprint title block ('custom' once the camera is moved)
 
 // ---------- room loading ----------
@@ -480,7 +480,10 @@ function onSheet(l) {
 function applyLabelVisibility() {
   if (!room) return;
   // "Room name" off hides the room boxes (name and size) everywhere, even with All labels on
-  for (const l of room.labels) l.visible = !l.userData.outside && (opts.roomNames || !l.element.classList.contains('room'))
+  if (room.dimensions) room.dimensions.visible = opts.dimensions;
+  // "Dimensions" off hides the dimension lines and their figures (not the stair's UP / DN)
+  const hidden = (c) => (!opts.roomNames && c.contains('room')) || (!opts.dimensions && c.contains('dimension') && !c.contains('stair'));
+  for (const l of room.labels) l.visible = !l.userData.outside && !hidden(l.element.classList)
     && (opts.dims || onSheet(l) || (selected !== null && labelOwner(l) === selected));
 }
 
@@ -728,6 +731,7 @@ document.querySelectorAll('[data-sheet]').forEach((b) => b.addEventListener('cli
 $('#walk-btn').addEventListener('click', () => (walk.on ? exitWalk() : enterWalk()));
 $('#t-dims').addEventListener('change', (e) => { opts.dims = e.target.checked; applyLabelVisibility(); });
 $('#t-roomnames').addEventListener('change', (e) => { opts.roomNames = e.target.checked; applyLabelVisibility(); });
+$('#t-dimensions').addEventListener('change', (e) => { opts.dimensions = e.target.checked; applyLabelVisibility(); });
 $('#t-cutaway').addEventListener('change', (e) => (opts.cutaway = e.target.checked));
 $('#t-roof').addEventListener('change', (e) => (opts.roof = e.target.checked));
 $('#t-ceiling').addEventListener('change', (e) => (opts.ceiling = e.target.checked));

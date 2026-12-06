@@ -622,14 +622,17 @@ export function buildHouse(cfg, focus) {
     tag(lg, { id: 'LED lighting', type: 'Recessed LED lights', materials: ['ledLights'], notes: cfg.lightingNotes });
   }
 
-  // ---------- plan dimensions (drawn on the ground) ----------
+  // ---------- plan dimensions (drawn on the ground; one layer the viewer can hide) ----------
+  const dimensions = new THREE.Group();
+  dimensions.name = 'dimensions';
+  root.add(dimensions);
   for (const dm of cfg.dimensions || []) {
     const [x0, z0] = dm.from, [x1, z1] = dm.to;
     const len = Math.hypot(x1 - x0, z1 - z0);
     const g = new THREE.Group();
     g.position.set(x0, grade, z0);
     g.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
-    root.add(g);
+    dimensions.add(g);
     addBox(g, M.dimension, 0, -0.4, -0.4, len, 0.3, 0.8, { cast: false, receive: false });
     for (const e of [0, len]) {
       const tick = addBox(g, M.dimension, -0.4, -0.4, -6, 0.8, 0.3, 12, { cast: false, receive: false });
@@ -686,7 +689,7 @@ export function buildHouse(cfg, focus) {
   }
   const framing = { layers: framingLayers, finish };
   const lift = (w) => ({ ...w, center: w.center.clone().setY(w.center.y + Y) });
-  const ceilings = { ceiling, ceilingTop: CH, ceilingUpper: up?.ceiling ?? null, ceilingUpperTop: up ? Y + up.ceilingPeak : 0, ceilingPeak };
+  const ceilings = { dimensions, ceiling, ceilingTop: CH, ceilingUpper: up?.ceiling ?? null, ceilingUpperTop: up ? Y + up.ceilingPeak : 0, ceilingPeak };
   const far = 1e5;
 
   if (focus === 'level:1' || focus === 'level:2') {
