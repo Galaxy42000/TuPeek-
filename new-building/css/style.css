@@ -110,7 +110,8 @@ body.walking .orbit-hint { display: none; }
 .dim-label.room { background: rgba(255, 255, 255, 0.9); color: #26323f; text-align: center; font-weight: 500; border: 1px solid rgba(38, 50, 63, 0.18); }
 .dim-label.room b { font-weight: 700; }
 .dim-label.dimension { background: #3d4b5c; }
-.dim-label.version { background: #1f2a36; font-size: 15px; font-weight: 700; padding: 5px 12px; letter-spacing: 0.04em; }
+.dim-label.version { background: #1f2a36; font-size: 15px; font-weight: 700; padding: 5px 12px; letter-spacing: 0.04em; text-align: center; }
+.dim-label.version small { font-size: 11px; font-weight: 600; opacity: 0.85; }
 .dim-label.dimension.estimate { background: rgba(61, 75, 92, 0.6); font-style: italic; }
 
 /* Compass: fixed in the corner, turned so N points at true north on screen. */

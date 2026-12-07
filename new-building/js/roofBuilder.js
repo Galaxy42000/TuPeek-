@@ -92,13 +92,42 @@ export function buildRoof(cfg, M) {
     for (const e of eaves) board(group, M.fascia, P(u, h(e.v), e.v), P(u, ridgeY, vm), F, outVec(s, along));
   }
 
+  // exposed timbers (R.timbers, a Pacific Northwest look): open eaves with the cedar underside
+  // of the roof showing, rafter tails every 24″ along the eaves, and at each gable end
+  // heavy timber outlookers under the rake with knee braces down to the wall
+  if (R.timbers) {
+    const T = M.timber;
+    const beam = (a, b, w, d) => {
+      const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), len = A.distanceTo(B);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(len, d, w), T);
+      m.position.copy(A).lerp(B, 0.5);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), B.clone().sub(A).normalize());
+      m.castShadow = m.receiveShadow = true;
+      group.add(m);
+    };
+    for (const e of eaves) {
+      for (let u = g.u0 + 12; u < g.u1 - 6; u += 24) {
+        const yw = h(e.wall) - 4 - 3.5, ye = h(e.v + -e.out * 3) - 4 - 3.5;
+        beam(P(u, yw, e.wall), P(u, ye, e.v - e.out * 3), 3, 7); // rafter tail
+      }
+    }
+    for (const [uw, s] of [[g.u0, -1], [g.u1, 1]]) {
+      for (const f of [-0.6, 0, 0.6]) {
+        const v = vm + f * g.half, y = h(v) - 4 - 4;
+        const end = uw + s * (K - 3);
+        beam(P(uw, y, v), P(end, y, v), 6, 8); // outlooker
+        beam(P(uw, y - 40, v), P(uw + s * (K - 8), y - 4, v), 5.5, 5.5); // knee brace
+      }
+    }
+  }
+
   // soffits under the eaves, from the fascia back to the wall, and their lights
   const yS = h(eaves[0].v) - F;
   const soffit = (uA, uB, vA, vB) => {
     const [xa, , za] = P(uA, 0, vA), [xb, , zb] = P(uB, 0, vB);
     addBox(group, M.soffit, Math.min(xa, xb), yS - 0.5, Math.min(za, zb), Math.abs(xb - xa), 0.5, Math.abs(zb - za), { cast: false });
   };
-  for (const e of eaves) soffit(ua, ub, Math.min(e.v, e.wall), Math.max(e.v, e.wall));
+  if (!R.timbers) for (const e of eaves) soffit(ua, ub, Math.min(e.v, e.wall), Math.max(e.v, e.wall)); // (open eaves with exposed timbers)
   for (const [x, z] of R.lights || []) {
     const l = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 0.3, 20), M.canLens);
     l.position.set(x, yS - 0.6, z);

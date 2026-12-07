@@ -8,7 +8,7 @@ import { buildRoom, placeFootprint } from './roomBuilder.js';
 import { buildDecks } from './deckBuilder.js';
 import { buildPlumbing } from './plumbingBuilder.js';
 import { buildWiring } from './wiringBuilder.js';
-import { sidingTexture, shingleTexture, stoneTexture, tileTexture, speckleTexture, cmuTexture, brickTexture, riverStoneTexture, woodTexture, standingSeamTexture } from './materials.js';
+import { sidingTexture, shingleTexture, stoneTexture, tileTexture, speckleTexture, cmuTexture, brickTexture, riverStoneTexture, woodTexture, standingSeamTexture, grainTexture } from './materials.js';
 import { buildRoof, gableGeometry } from './roofBuilder.js';
 import { framingMaterial, wallFraming, blockFraming, roofFraming, gableFraming } from './framingBuilder.js';
 import { fmtIn, fmtFt, fmtFtIn } from './units.js';
@@ -72,7 +72,7 @@ export function buildHouse(cfg, focus) {
     shingles: cfg.palette.roofType === 'metal'
       ? new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.38, metalness: 0.25, side: THREE.DoubleSide, map: standingSeamTexture(cfg.palette.roofMetal || '#f3f3f1') })
       : new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, side: THREE.DoubleSide, map: shingleTexture(cfg.palette.shingles || '#45474b') }),
-    roofUnder: new THREE.MeshStandardMaterial({ color: '#d9d6cf', roughness: 0.9, side: THREE.DoubleSide }),
+    roofUnder: new THREE.MeshStandardMaterial({ color: cfg.palette.roofUnder || '#d9d6cf', roughness: 0.9, side: THREE.DoubleSide }),
     soffit: std(cfg.palette.soffit || '#f2f0e8', 0.6),
     fascia: new THREE.MeshStandardMaterial({ color: cfg.palette.fascia || '#f4f2ea', roughness: 0.5, side: THREE.DoubleSide }),
     wood: std('#b48a5a', 0.8),
@@ -80,7 +80,11 @@ export function buildHouse(cfg, focus) {
     obscureGlass: new THREE.MeshStandardMaterial({ color: '#e9eef0', roughness: 0.35, transparent: true, opacity: 0.7 }),
     dimension: new THREE.MeshBasicMaterial({ color: '#3d4b5c' }),
     // concrete block walls (construction: 'cmu'): bare block outside, painted block inside
-    cmuOut: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, map: cmuTexture(cfg.palette.cmu || '#a3a19b', cfg.palette.mortar || '#b9b6ae') }),
+    // outside face of the block: bare block, or clad in vertical wood siding (palette.cmuClad)
+    cmuOut: cfg.palette.cmuClad
+      ? new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.8, map: sidingTexture(cfg.palette.cmuClad) })
+      : new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, map: cmuTexture(cfg.palette.cmu || '#a3a19b', cfg.palette.mortar || '#b9b6ae') }),
+    timber: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.75, map: grainTexture(cfg.palette.timber || '#8a5a33') }),
     cmuIn: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, map: cmuTexture(cfg.palette.walls || '#ebe8e1', shade(cfg.palette.walls || '#ebe8e1', -0.06)) }),
     cmuBlock: std(cfg.palette.cmu || '#a3a19b', 0.95),
     frame: std(cfg.palette.frames || '#3a3631', 0.4, 0.3),
@@ -396,7 +400,7 @@ export function buildHouse(cfg, focus) {
       // then up to the roof as a gable
       const gb = Math.min(0, grade - 0.6);
       const topAt = roof && spec.exterior ? (lx) => roof.heightAt(...toWorld(lx, -t)) - (roof.under ?? 0) : null;
-      fin.add(masonryWall(spec.exterior ? [M.cmuOut, M.cmuIn, M.cmuIn] : [M.cmuIn, M.cmuIn, M.cmuIn], L, t, gb, H, ops, topAt));
+      fin.add(masonryWall(spec.exterior ? [M.cmuOut, M.cmuIn, M.cmuOut] : [M.cmuIn, M.cmuIn, M.cmuIn], L, t, gb, H, ops, topAt)); // (outside walls' ends and top match their outside face)
       const blocks = blockFraming(M.cmuBlock, L, t, H, ops, topAt, grade);
       blocks.visible = false;
       g.add(blocks);
@@ -408,7 +412,7 @@ export function buildHouse(cfg, focus) {
       // ceiling (inside walls); siding outside, drywall inside (siding both sides on a porch)
       const topAt = spec.exterior ? (lx) => roof.heightAt(...toWorld(lx, -t)) - (roof.under ?? 0) : (lx) => ceilingY(...toWorld(lx, -t / 2)) + 0.5;
       const out = spec.exterior ? M.sidingPlain : M.wall, inn = spec.bothOut ? M.sidingPlain : M.wall;
-      fin.add(masonryWall([out, inn, inn], L, t, 0, H, ops, topAt));
+      fin.add(masonryWall([out, inn, spec.exterior ? out : inn], L, t, 0, H, ops, topAt));
       const studs = wallFraming(FM, L, t, H, ops, topAt, beamCuts);
       studs.visible = false;
       g.add(studs);

@@ -37,6 +37,8 @@ export default {
   patioFloor: { name: 'Patio floor', Material: 'Porcelain pavers on a waterproof membrane over the floor framing, sloped to drain' },
   siding: { name: 'Siding', Material: 'Charcoal vertical siding (fibre cement or metal)', Note: '⚠ Not chosen yet' },
   skylight: { name: 'Skylight', Material: 'Fixed low-E glass skylight, about 2′ × 4′, black frame, drywall light well', Note: '⚠ Maker not chosen yet' },
+  cedarSiding: { name: 'Siding', Material: 'Natural western red cedar, vertical, clear penetrating stain', Note: 'Version 7 (Pacific Northwest)' },
+  cmuClad: { name: 'Concrete block wall, clad', Material: 'Concrete block (8 × 8 × 16) with furring and charcoal-stained vertical wood siding outside', Note: 'Version 7 (Pacific Northwest)' },
   roofMetal: { name: 'Roof', Material: 'White standing-seam metal roof, 16″ panels, 5-in-12 pitch', Note: '⚠ Maker and gauge not chosen yet' },
   ledLights: { name: 'Lighting', Material: '4″ recessed LED wafer lights, 2700–3000 K, dimmable; LED tape under the kitchen uppers and the stair treads', Note: '⚠ Fixtures not chosen yet' },
 
