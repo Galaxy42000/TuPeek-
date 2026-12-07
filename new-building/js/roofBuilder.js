@@ -167,7 +167,7 @@ export function buildRoof(cfg, M) {
     }
     // outlookers: halfway up each slope and near its high edge (on a gable, also at the ridge)
     const spots = g.split
-      ? slopes.flatMap((q) => [q.wall + (vm - q.wall) * 0.45, q.top + q.out * 8].map((v) => [v, q.h]))
+      ? slopes.flatMap((q) => (q.high ? [q.wall + (vm - q.wall) * 0.45] : [q.wall + (vm - q.wall) * 0.45, q.top + q.out * 8]).map((v) => [v, q.h])) // (none under the upper slope's lap: no wall below it)
       : [-0.6, 0, 0.6].map((f) => [vm + f * g.half, g.h]);
     for (const [uw, s] of [[g.u0, -1], [g.u1, 1]]) {
       for (const [v, hh] of spots) {
