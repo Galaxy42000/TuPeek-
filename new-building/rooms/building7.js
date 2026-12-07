@@ -34,4 +34,11 @@ Object.assign(v7.roof, {
 v7.surfaces = { ...v7.surfaces, siding: ['cedarSiding'], masonry: ['cmuClad'] };
 for (const w of v7.walls) if (w.exterior) w.notes = `${w.notes ? w.notes + ' ' : ''}Clad in charcoal-stained vertical wood siding (version 7).`;
 
+// awnings sloped 3-in-12 down away from the wall so leaves and twigs slide off: raised so
+// the front edge still clears 7′-9″, tie rods up to the second floor wall
+for (const f of v7.fixtures) if (f.kind === 'awning') {
+  Object.assign(f, { slope: 3 / 12, bottom: 104, rodTop: 134 });
+  f.notes = 'Sloped 3-in-12 down away from the wall so leaves and twigs slide off (version 7): 8′-8″ above the floor at the wall, about 7′-9″ at the front edge, 3′-6″ deep. Black steel, cedar slat soffit with LED downlights, tie rods to the wall. ⚠ Fixing to be engineered.';
+}
+
 export default v7;
