@@ -20,9 +20,9 @@ v6.versionLabel = 'Version 6';
 const W = 480, D = 240.5, EXTU = 6.5, UH = v3.upper.height;
 const P = 4.5;
 // the stair, reversed: bottom riser at x 198 by door D3, climbing east to x 348
-const S = { bottom: 198, top: 348 };
+const S = { bottom: 186, top: 336 }; // moved 12″ west (left on the plan) from version 3's reversed position
 // upstairs: the opening over the stair, as far as headroom needs
-const WELL = { x0: 228, z0: 190, x1: S.top, z1: D - EXTU };
+const WELL = { x0: 216, z0: 190, x1: S.top, z1: D - EXTU };
 
 // ---------- first floor: as version 3, the stair reversed ----------
 v6.stairs = [{
@@ -157,7 +157,7 @@ U.guards = [
   { id: 'Stair guard (north)', from: [WELL.x0, WELL.z0 - 0.5], to: [WELL.x1, WELL.z0 - 0.5], height: 42, notes: 'Glass guard along the stairwell, 42″ high.' },
   { id: 'Stair guard (west)', from: [WELL.x0 - 0.5, WELL.z0 - 0.5], to: [WELL.x0 - 0.5, WELL.z1], height: 42, notes: 'Glass guard across the west end of the stairwell, 42″ high.' },
 ];
-U.stairLabel = { text: 'DN ←', at: [330, 212] };
+U.stairLabel = { text: 'DN ←', at: [318, 212] };
 
 U.skylights = [[270, 40, 294, 80], [399, 40, 423, 80]]; // a 2′ × 4′ skylight over each upstairs bedroom
 
