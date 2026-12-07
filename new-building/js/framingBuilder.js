@@ -293,6 +293,15 @@ export function roofFraming(cfg, mat) {
   for (let u = g.u0 + T / 2; u < g.u1 - T / 2; u += R.rafterSpacing ?? 24) us.push(u);
   us.push(g.u1 - T / 2);
   const rafters = (u) => {
+    if (g.split) {
+      // split gable: each slope's rafters run from its eave to its own high edge (the lower
+      // slope to the clerestory wall, the upper one on past it, over the lower roof)
+      for (const q of g.slopes) {
+        const ve = q.wall + q.out * (q.out < 0 ? R.overhangNorth ?? O : R.overhangSouth ?? O), vt = q.high ? q.top : g.vm + q.out * 2.75;
+        fm.add(g.P(u, q.h(ve) - c, ve), g.P(u, q.h(vt) - c, vt), n, T, rd);
+      }
+      return;
+    }
     for (const [ve, s] of [[g.v0 - O, -1], [g.v1 + O, 1]]) fm.add(g.P(u, g.h(ve) - c, ve), g.P(u, g.ridgeY - c, g.vm + (s * T) / 2), n, T, rd);
   };
   for (const u of us) {
@@ -301,6 +310,16 @@ export function roofFraming(cfg, mat) {
   }
   rafters(g.u0 - K + T / 2); // barge rafters under the rakes
   rafters(g.u1 + K - T / 2);
+  // split gable: a beam under the clerestory wall (carrying it, the top of the lower slope
+  // and the upper slope's rafters, which rest on the wall's top plate)
+  if (g.split) {
+    const bd = R.ridgeBeam?.depth ?? 12, yb = g.lowTop - (cfg.roofDepth ?? 12) - bd / 2;
+    fm.add(g.P(g.u0, yb, g.vm), g.P(g.u1, yb, g.vm), across, R.ridgeBeam?.width ?? 5.125, bd);
+    const hi = g.slopes.find((q) => q.high), yt = hi.h(g.vm) - c - rd / 2 - T / 2;
+    fm.add(g.P(g.u0, yt, g.vm), g.P(g.u1, yt, g.vm), [0, 1, 0], T, 5.5); // top plate of the clerestory wall
+    for (let u = g.u0 + T / 2; u <= g.u1; u += 16) fm.add(g.P(Math.min(u, g.u1 - T / 2), yb + bd / 2, g.vm), g.P(Math.min(u, g.u1 - T / 2), yt - T / 2, g.vm), across, T, 5.5); // its studs (between the windows)
+    return fm.mesh(mat, 'roof framing');
+  }
   // ridge: a board, or with a vaulted ceiling (no ceiling joists to tie the rafters) a
   // structural ridge beam the rafters hang from
   if (cfg.ceilingFollowsRoof || R.ridgeBeam) fm.add(g.P(g.u0 - K, g.ridgeY - c - (R.ridgeBeam?.depth ?? 12) / 2 + rd / 2, g.vm), g.P(g.u1 + K, g.ridgeY - c - (R.ridgeBeam?.depth ?? 12) / 2 + rd / 2, g.vm), across, R.ridgeBeam?.width ?? 5.125, R.ridgeBeam?.depth ?? 12);

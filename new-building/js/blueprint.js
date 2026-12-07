@@ -343,8 +343,11 @@ export function planDrawing(cfg, { cut, paper, line, clippingPlanes = null, roof
   // roof outline, dashed
   if (roofGeometry) {
     const g = roofGeometry, R = roofGeometry.roof ?? cfg.roof, O = R.overhang ?? 12, K = R.rake ?? O, yr = cut - 0.02;
-    const c = [[g.u0 - K, g.v0 - O], [g.u1 + K, g.v0 - O], [g.u1 + K, g.v1 + O], [g.u0 - K, g.v1 + O]].map(([u, v]) => new THREE.Vector3(...g.P(u, yr, v)));
-    const pts = [c[0], c[1], c[1], c[2], c[2], c[3], c[3], c[0], new THREE.Vector3(...g.P(g.u0 - K, yr, g.vm)), new THREE.Vector3(...g.P(g.u1 + K, yr, g.vm))];
+    const c = [[g.u0 - K, g.v0 - (R.overhangNorth ?? O)], [g.u1 + K, g.v0 - (R.overhangNorth ?? O)], [g.u1 + K, g.v1 + (R.overhangSouth ?? O)], [g.u0 - K, g.v1 + (R.overhangSouth ?? O)]].map(([u, v]) => new THREE.Vector3(...g.P(u, yr, v)));
+    const ridge = (v) => [new THREE.Vector3(...g.P(g.u0 - K, yr, v)), new THREE.Vector3(...g.P(g.u1 + K, yr, v))];
+    // a split gable: the clerestory line and the upper slope's high edge instead of one ridge
+    const hiTop = g.split ? g.slopes.find((q) => q.high).top : null;
+    const pts = [c[0], c[1], c[1], c[2], c[2], c[3], c[3], c[0], ...ridge(g.vm), ...(g.split ? ridge(hiTop) : [])];
     const roof = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: line, toneMapped: false, dashSize: 8, gapSize: 5, clippingPlanes }));
     roof.computeLineDistances();
     group.add(roof);

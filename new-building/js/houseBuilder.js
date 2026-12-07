@@ -261,6 +261,11 @@ export function buildHouse(cfg, focus) {
   if (roof) {
     root.add(roof.group);
     tag(roof.group, { id: 'Roof', type: 'Roof', materials: mats(cfg.roof.materials, 'roof'), notes: cfg.roof.notes });
+    if (roof.clerestory) {
+      root.add(roof.clerestory);
+      tag(roof.clerestory, { id: 'Clerestory', type: 'Clerestory windows', materials: ['clerestory'],
+        notes: `A continuous ${fmtIn(cfg.roof.split.glass ?? 36)} band of windows along the whole ridge, in the wall between the lower and the upper roof slopes; it sits on a beam carried on posts. ⚠ Beam and posts to be engineered.` });
+    }
   }
 
   // ceilings that follow the gable roof (ceilingFollowsRoof: a vaulted top floor), roofDepth
@@ -274,8 +279,11 @@ export function buildHouse(cfg, focus) {
         : !alongX && gg.vm > zn.x0 && gg.vm < zn.x1 ? [[zn.x0, zn.z0, gg.vm, zn.z1], [gg.vm, zn.z0, zn.x1, zn.z1]] : [[zn.x0, zn.z0, zn.x1, zn.z1]];
       const pos = [], uv = [];
       for (const [a0, b0, a1, b1] of parts) {
+        // (at the ridge line of a split gable each side takes its own slope's height)
+        const north = alongX ? b1 <= gg.vm + 0.01 : a1 <= gg.vm + 0.01;
         for (const [x, z] of [[a0, b0], [a1, b1], [a1, b0], [a0, b0], [a0, b1], [a1, b1]]) {
-          const y = ceilingY(x, z);
+          const nudge = (w) => (Math.abs(w - gg.vm) < 0.01 ? w + (north ? -0.01 : 0.01) : w);
+          const y = alongX ? ceilingY(x, nudge(z)) : ceilingY(nudge(x), z);
           pos.push(x, y, z);
           uv.push(x, z);
           ceilingPeak = Math.max(ceilingPeak, y);

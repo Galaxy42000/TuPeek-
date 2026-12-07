@@ -18,13 +18,26 @@ import { addBox } from './geometry.js';
 // `under` is the depth of the roof below that surface.
 
 // Plan frame of a gable roof: u runs along the ridge, v across it. P(u, y, v) → [x, y, z].
+// R.split = { high: 'south' | 'north' | 'east' | 'west', step, lap } makes it a split gable:
+// the slope on the `high` side is raised `step` inches at the ridge line and carries on
+// `lap` inches past it, over the top of the lower slope; a clerestory wall of windows
+// fills the step along the ridge line. `slopes` lists each slope: wall (v of its eave
+// wall), top (v of its high edge), out (−1: the v0 side), h(v) its surface height.
 export function gableGeometry(R) {
   const alongZ = R.ridge === 'z';
   const [u0, u1, v0, v1] = alongZ ? [R.z0, R.z1, R.x0, R.x1] : [R.x0, R.x1, R.z0, R.z1];
   const vm = (v0 + v1) / 2, half = (v1 - v0) / 2;
-  const h = (v) => R.plate + R.pitch * (half - Math.abs(v - vm));
+  const sp = R.split, hiSide = sp ? ({ south: 1, east: 1, north: -1, west: -1 }[sp.high] ?? 1) : 0;
+  const slopeH = (out, raise) => (v) => R.plate + raise + R.pitch * (out < 0 ? v - v0 : v1 - v);
+  const slopes = [-1, 1].map((out) => {
+    const hi = out === hiSide;
+    return { out, wall: out < 0 ? v0 : v1, top: hi ? vm - out * (sp.lap ?? 0) : vm, h: slopeH(out, hi ? sp.step : 0), high: hi };
+  });
+  // the surface over a point: the lower slope up to the ridge line, past it the other one
+  const h = (v) => (v <= vm ? slopes[0] : slopes[1]).h(v);
   return {
-    u0, u1, v0, v1, vm, half, h, ridgeY: h(vm),
+    u0, u1, v0, v1, vm, half, h, slopes, split: !!sp, ridgeY: Math.max(...slopes.map((q) => q.h(q.top))),
+    lowTop: Math.min(...slopes.map((q) => q.h(vm))), // top of the lower slope at the ridge line
     P: alongZ ? (u, y, v) => [v, y, u] : (u, y, v) => [u, y, v],
     uv: alongZ ? (x, z) => [z, x] : (x, z) => [x, z],
     along: alongZ ? [0, 1] : [1, 0], // plan unit vectors
@@ -74,22 +87,63 @@ export function buildRoof(cfg, M) {
   group.name = 'roof';
   const O = R.overhang ?? 12, K = R.rake ?? O, F = R.fascia ?? 6;
   const g = gableGeometry(R);
-  const { P, h, vm, ridgeY, along, across } = g;
+  const { P, vm, along, across } = g;
   const ua = g.u0 - K, ub = g.u1 + K; // ends of the roof, past the gables
-  const eaves = [{ v: g.v0 - O, wall: g.v0, out: -1 }, { v: g.v1 + O, wall: g.v1, out: 1 }];
   const outVec = (s, vec) => [vec[0] * s, vec[1] * s];
+  // each slope: its eave (v of the roof edge past the wall), its high edge and its height
+  const slopes = g.slopes.map((q) => ({ ...q, v: q.wall + q.out * (q.out < 0 ? R.overhangNorth ?? O : R.overhangSouth ?? O) }));
 
-  // the two slopes: shingles on top, the underside of the sheathing 4″ below
-  for (const e of eaves) {
-    const pts = [P(ua, h(e.v), e.v), P(ub, h(e.v), e.v), P(ub, ridgeY, vm), P(ua, ridgeY, vm)];
+  // the slopes: roofing on top, the underside of the sheathing 4″ below
+  for (const q of slopes) {
+    const pts = [P(ua, q.h(q.v), q.v), P(ub, q.h(q.v), q.v), P(ub, q.h(q.top), q.top), P(ua, q.h(q.top), q.top)];
     group.add(face(pts, M.shingles, along));
     group.add(face(pts.map(([x, y, z]) => [x, y - 4, z]), M.roofUnder, along));
   }
 
-  // fascia: level along the eaves, sloped up the rakes at both gable ends
-  for (const e of eaves) board(group, M.fascia, P(ua, h(e.v), e.v), P(ub, h(e.v), e.v), F, outVec(e.out, across));
-  for (const [u, s] of [[ua, -1], [ub, 1]]) {
-    for (const e of eaves) board(group, M.fascia, P(u, h(e.v), e.v), P(u, ridgeY, vm), F, outVec(s, along));
+  // fascia: level along the eaves, sloped up the rakes at both gable ends, and along the
+  // free high edge of a split gable's upper slope
+  for (const q of slopes) {
+    board(group, M.fascia, P(ua, q.h(q.v), q.v), P(ub, q.h(q.v), q.v), F, outVec(q.out, across));
+    for (const [u, s] of [[ua, -1], [ub, 1]]) board(group, M.fascia, P(u, q.h(q.v), q.v), P(u, q.h(q.top), q.top), F, outVec(s, along));
+    if (q.high && g.split) board(group, M.fascia, P(ua, q.h(q.top), q.top), P(ub, q.h(q.top), q.top), F, outVec(-q.out, across));
+  }
+
+  // split gable: the clerestory wall along the ridge line, from the lower slope's ceiling up
+  // under the upper slope, with a continuous band of windows (R.split.glass tall)
+  // (built apart from the roof, so it stays in rooms' views, which hide the roof)
+  const clerestory = g.split ? new THREE.Group() : null;
+  if (g.split) {
+    const group = clerestory;
+    const lo = slopes.find((q) => !q.high), hi = slopes.find((q) => q.high);
+    const yLow = lo.h(vm), yTop = hi.h(vm) - 4.5, base = yLow - (cfg.roofDepth ?? 12), t = 5.5;
+    const gl = R.split.glass ?? 36, g0 = yLow + 2, g1 = g0 + gl;
+    const lowOut = lo.out; // the outside face of the clerestory looks over the lower slope
+    const sideMats = (inMat, outMat) => { // box faces +x −x +y −y +z −z (ridge along x: z faces are the wall's faces)
+      const zOut = lowOut < 0 ? 5 : 4, m = [outMat, outMat, outMat, outMat, inMat, inMat];
+      m[zOut] = outMat; m[zOut === 5 ? 4 : 5] = inMat;
+      return m;
+    };
+    const wallMats = sideMats(M.wall, M.sidingPlain ?? M.siding);
+    const box = (y0, y1, mats) => {
+      const [x0, , z0] = P(g.u0, 0, vm - t / 2), [x1, , z1] = P(g.u1, 0, vm + t / 2);
+      addBox(group, mats, Math.min(x0, x1), y0, Math.min(z0, z1), Math.abs(x1 - x0), y1 - y0, Math.abs(z1 - z0));
+    };
+    box(base, g0, wallMats); // under the windows (down to the lower ceiling)
+    box(g1, yTop, wallMats); // header over them
+    // the windows: frames every 4′ or so, glass between
+    const Fm = M.frame, n = Math.max(1, Math.round((g.u1 - g.u0) / 48)), bay = (g.u1 - g.u0) / n;
+    for (let i = 0; i <= n; i++) {
+      const u = g.u0 + i * bay;
+      const [x, , z] = P(Math.min(Math.max(u - 1, g.u0), g.u1 - 2), 0, vm - 2);
+      const [x2, , z2] = P(Math.min(Math.max(u - 1, g.u0), g.u1 - 2) + 2, 0, vm + 2);
+      addBox(group, Fm, Math.min(x, x2), g0, Math.min(z, z2), Math.abs(x2 - x) || 4, gl, Math.abs(z2 - z) || 4);
+    }
+    for (const y of [g0, g1 - 2]) {
+      const [x0, , z0] = P(g.u0, 0, vm - 2), [x1, , z1] = P(g.u1, 0, vm + 2);
+      addBox(group, Fm, Math.min(x0, x1), y, Math.min(z0, z1), Math.abs(x1 - x0), 2, Math.abs(z1 - z0));
+    }
+    const [x0, , z0] = P(g.u0, 0, vm - 0.1), [x1, , z1] = P(g.u1, 0, vm + 0.1);
+    addBox(group, M.glass, Math.min(x0, x1), g0 + 2, Math.min(z0, z1), Math.abs(x1 - x0), gl - 4, Math.abs(z1 - z0), { cast: false });
   }
 
   // exposed timbers (R.timbers, a Pacific Northwest look): open eaves with the cedar underside
@@ -105,15 +159,19 @@ export function buildRoof(cfg, M) {
       m.castShadow = m.receiveShadow = true;
       group.add(m);
     };
-    for (const e of eaves) {
+    for (const q of slopes) {
       for (let u = g.u0 + 12; u < g.u1 - 6; u += 24) {
-        const yw = h(e.wall) - 4 - 3.5, ye = h(e.v + -e.out * 3) - 4 - 3.5;
-        beam(P(u, yw, e.wall), P(u, ye, e.v - e.out * 3), 3, 7); // rafter tail
+        const yw = q.h(q.wall) - 4 - 3.5, ye = q.h(q.v - q.out * 3) - 4 - 3.5;
+        beam(P(u, yw, q.wall), P(u, ye, q.v - q.out * 3), 3, 7); // rafter tail
       }
     }
+    // outlookers: halfway up each slope and near its high edge (on a gable, also at the ridge)
+    const spots = g.split
+      ? slopes.flatMap((q) => [q.wall + (vm - q.wall) * 0.45, q.top + q.out * 8].map((v) => [v, q.h]))
+      : [-0.6, 0, 0.6].map((f) => [vm + f * g.half, g.h]);
     for (const [uw, s] of [[g.u0, -1], [g.u1, 1]]) {
-      for (const f of [-0.6, 0, 0.6]) {
-        const v = vm + f * g.half, y = h(v) - 4 - 4;
+      for (const [v, hh] of spots) {
+        const y = hh(v) - 4 - 4;
         const end = uw + s * (K - 3);
         beam(P(uw, y, v), P(end, y, v), 6, 8); // outlooker
         // knee brace at 45°, its top meeting the underside of the timber above it (the ridge
@@ -125,20 +183,21 @@ export function buildRoof(cfg, M) {
   }
 
   // soffits under the eaves, from the fascia back to the wall, and their lights
-  const yS = h(eaves[0].v) - F;
-  const soffit = (uA, uB, vA, vB) => {
-    const [xa, , za] = P(uA, 0, vA), [xb, , zb] = P(uB, 0, vB);
+  const soffit = (q) => {
+    const yS = q.h(q.v) - F;
+    const [xa, , za] = P(ua, 0, Math.min(q.v, q.wall)), [xb, , zb] = P(ub, 0, Math.max(q.v, q.wall));
     addBox(group, M.soffit, Math.min(xa, xb), yS - 0.5, Math.min(za, zb), Math.abs(xb - xa), 0.5, Math.abs(zb - za), { cast: false });
+    return yS;
   };
-  if (!R.timbers) for (const e of eaves) soffit(ua, ub, Math.min(e.v, e.wall), Math.max(e.v, e.wall)); // (open eaves with exposed timbers)
+  if (!R.timbers) for (const q of slopes) soffit(q); // (open eaves with exposed timbers)
   for (const [x, z] of R.lights || []) {
     const l = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 0.3, 20), M.canLens);
-    l.position.set(x, yS - 0.6, z);
+    l.position.set(x, slopes[0].h(slopes[0].v) - F - 0.6, z);
     group.add(l);
   }
 
-  const heightAt = (x, z) => h(g.uv(x, z)[1]);
+  const heightAt = (x, z) => g.h(g.uv(x, z)[1]);
   // under: how far below the surface the underside of the roof is (siding and corner
   // boards stop there, so they don't show through the shingles)
-  return { group, heightAt, under: 4.5, top: ridgeY };
+  return { group, clerestory, heightAt, under: 4.5, top: g.ridgeY };
 }
