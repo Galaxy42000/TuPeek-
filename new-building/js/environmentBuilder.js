@@ -80,6 +80,34 @@ const TEXTURES = {
     strokes(ctx, px, r, 4000, ['#7d7061', '#5c5145', '#8b7f70', '#544a3f'], [1, 3], 2.2);
     strokes(ctx, px, r, 1500, ['#94805f', '#66553f'], [6, 16], 1);
   }),
+  // shredded hardwood mulch in planting beds
+  mulch: () => canvasTexture(512, 30, (ctx, px) => {
+    const r = rng(11);
+    ctx.fillStyle = '#4a3527';
+    ctx.fillRect(0, 0, px, px);
+    strokes(ctx, px, r, 6000, ['#5e4331', '#3a291e', '#6f513b', '#2e2018', '#7a5a40'], [4, 12], 2.2);
+  }),
+  // irregular flagstone (Pennsylvania bluestone) with gravel joints
+  flagstone: () => canvasTexture(256, 72, (ctx, px) => {
+    const r = rng(12);
+    ctx.fillStyle = '#6d6a63';
+    ctx.fillRect(0, 0, px, px);
+    const cells = Array.from({ length: 22 }, () => [r() * px, r() * px]);
+    const tones = ['#7d838a', '#868a8e', '#757d86', '#8a857c', '#80878a', '#7f7b74'];
+    // Voronoi cells, shrunk a little so the joints show
+    const img = ctx.getImageData(0, 0, px, px), d = img.data, col = cells.map(() => new THREE.Color(tones[Math.floor(r() * tones.length)]).offsetHSL(0, 0, (r() - 0.5) * 0.06));
+    for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) {
+      let a = Infinity, b = Infinity, ia = 0;
+      for (let i = 0; i < cells.length; i++) for (const ox of [-px, 0, px]) for (const oy of [-px, 0, px]) {
+        const dd = (x - cells[i][0] - ox) ** 2 + (y - cells[i][1] - oy) ** 2;
+        if (dd < a) { b = a; a = dd; ia = i; } else if (dd < b) b = dd;
+      }
+      if (Math.sqrt(b) - Math.sqrt(a) < 2.5) continue; // the joint
+      const k = (y * px + x) * 4, c = col[ia], n = (r() - 0.5) * 0.05;
+      d[k] = Math.min(255, (c.r + n) * 255); d[k + 1] = Math.min(255, (c.g + n) * 255); d[k + 2] = Math.min(255, (c.b + n) * 255);
+    }
+    ctx.putImageData(img, 0, 0);
+  }),
   gravel: () => canvasTexture(512, 36, (ctx, px) => {
     const r = rng(10);
     ctx.fillStyle = '#8d877c';
@@ -191,6 +219,25 @@ function pine(t, base, leaves, bark, r) {
 }
 
 function shrub(s, base, leaves, r) {
+  if (s.kind === 'fern') {
+    // arching fronds radiating from the crown
+    const w = s.size ?? 30, col = new THREE.Color(s.color || '#6b9a3e');
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2 + r(), c = hsl(col, (r() - 0.5) * 0.03, 0, (r() - 0.5) * 0.08);
+      leaves.add(SMALL[i % SMALL.length], place(s.x + Math.cos(a) * w * 0.32, base + w * 0.32, s.z + Math.sin(a) * w * 0.32, w * 0.42, w * 0.08, w * 0.12, 0, -a, 0.45), c, 0.3);
+    }
+    return;
+  }
+  if (s.kind === 'flowers') {
+    // a low leafy mound with a scatter of blooms on top
+    const w = s.size ?? 24, hgt = s.height ?? 24, col = new THREE.Color(s.color || '#c04f8a');
+    leaves.add(BLOBS[Math.floor(r() * BLOBS.length)], place(s.x, base + hgt * 0.4, s.z, w * 0.45, hgt * 0.45, w * 0.45, 0, r() * 6, 0), hsl('#4d7a34', 0, 0, (r() - 0.5) * 0.06), 0.4);
+    for (let i = 0; i < 9; i++) {
+      const a = r() * Math.PI * 2, d = r() * w * 0.4;
+      leaves.add(SMALL[i % SMALL.length], place(s.x + Math.cos(a) * d, base + hgt * (0.75 + r() * 0.3), s.z + Math.sin(a) * d, 2.2, 1.4, 2.2), hsl(col, (r() - 0.5) * 0.03, 0, (r() - 0.5) * 0.08), 0);
+    }
+    return;
+  }
   const n = s.kind === 'hosta' ? 6 : 4 + Math.floor(r() * 3);
   const w = s.size ?? (s.kind === 'hosta' ? 30 : 60), hgt = s.height ?? (s.kind === 'hosta' ? 18 : w * 0.8);
   const col = new THREE.Color(s.color || (s.kind === 'hosta' ? '#6f9b45' : '#3f6532'));
@@ -218,6 +265,43 @@ function fence(f, base, wood, r) {
       const x2 = a[0] + ((b[0] - a[0]) * (i + 0.5)) / n, z2 = a[1] + ((b[1] - a[1]) * (i + 0.5)) / n;
       wood.add(BOX, place(x2, base + y + (r() - 0.5) * 2, z2, len / n + 8, 4, 3.5, 0, -heading, (r() - 0.5) * 0.03), hsl('#937f69', 0, 0, (r() - 0.5) * 0.08));
     }
+  }
+}
+
+// a simple outbuilding (the garage): walls, a gable roof (ridge along `ridge`), a door
+function building(b, base, out) {
+  const w = b.x1 - b.x0, d = b.z1 - b.z0, H = b.height ?? 96, along = b.ridge ?? 'z';
+  const span = along === 'z' ? w : d, rise = (span / 2) * (b.pitch ?? 8 / 12), O = b.overhang ?? 10;
+  const wall = new THREE.Color(b.color || '#e9e7e1'), roofC = new THREE.Color(b.roof || '#45474b');
+  out.add(BOX, place((b.x0 + b.x1) / 2, base + H / 2, (b.z0 + b.z1) / 2, w, H, d), wall);
+  // the gable ends: triangular prisms filling up to the roof
+  const tri = new THREE.Shape([new THREE.Vector2(-span / 2, 0), new THREE.Vector2(span / 2, 0), new THREE.Vector2(0, rise)]);
+  const len = along === 'z' ? d : w;
+  const prism = new THREE.ExtrudeGeometry(tri, { depth: len, bevelEnabled: false }).translate(0, 0, -len / 2);
+  out.add(prism, place((b.x0 + b.x1) / 2, base + H, (b.z0 + b.z1) / 2, 1, 1, 1, 0, along === 'z' ? 0 : Math.PI / 2, 0), wall);
+  // the roof: two slabs from the eaves to the ridge
+  const slope = Math.atan2(rise, span / 2), sl = Math.hypot(span / 2, rise) + O;
+  for (const s of [-1, 1]) {
+    const cxs = (s * (span / 4)) - s * O / 2 * Math.cos(slope), cy = base + H + rise * (1 - Math.abs(cxs) / (span / 2)) + 2.5 / Math.cos(slope);
+    if (along === 'z') out.add(BOX, place((b.x0 + b.x1) / 2 + cxs, cy, (b.z0 + b.z1) / 2, sl, 3, d + 2 * O, 0, 0, -s * slope), roofC);
+    else out.add(BOX, place((b.x0 + b.x1) / 2, cy, (b.z0 + b.z1) / 2 + cxs, w + 2 * O, 3, sl, s * slope, 0, 0), roofC);
+  }
+  for (const dr of b.doors || []) out.add(BOX, place(dr.x, base + dr.height / 2, dr.z, dr.width ?? 2, dr.height, dr.depth ?? 2), new THREE.Color(dr.color || '#f4f3ef'));
+}
+
+// a stone fire-pit ring with chairs round it
+function firepit(f, base, out, r) {
+  const R = f.radius ?? 22;
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
+    out.add(BOX, place(f.x + Math.cos(a) * R, base + 7, f.z + Math.sin(a) * R, 10, 14, 7, 0, -a, 0), hsl('#7d786f', 0, 0, (r() - 0.5) * 0.1));
+  }
+  out.add(new THREE.CylinderGeometry(R - 4, R - 4, 2, 16), place(f.x, base + 1, f.z, 1, 1, 1), new THREE.Color('#2b2622'));
+  for (let i = 0; i < (f.chairs ?? 4); i++) {
+    const a = (i / (f.chairs ?? 4)) * Math.PI * 2 + 0.4, d = R + 48, x = f.x + Math.cos(a) * d, z = f.z + Math.sin(a) * d;
+    const c = new THREE.Color(f.chairColor || '#2f4a3a');
+    out.add(BOX, place(x, base + 14, z, 26, 3, 28, 0, -a, 0), c); // seat
+    out.add(BOX, place(x + Math.cos(a) * 14, base + 26, z + Math.sin(a) * 14, 26, 26, 3, -0.35, -a + Math.PI / 2, 0), c); // back
   }
 }
 
@@ -338,6 +422,8 @@ export function buildEnvironment(env, grade = 0) {
     } else shrub(s, base, leaves, r);
   }
   for (const f of env.fences || []) fence(f, base, bark, r);
+  for (const b of env.buildings || []) building(b, base, bark);
+  for (const f of env.firepits || []) firepit(f, base, bark, r);
 
   const leafMesh = leaves.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85 }));
   const barkMesh = bark.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 }));

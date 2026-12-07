@@ -140,6 +140,8 @@ async function loadRoom(id) {
   $('#wiring-toggle').hidden = !room.wiring;
   if (room.wiring) room.wiring.visible = opts.wiring;
   $('#env-toggle').hidden = !(cfg.environment && !built.clip);
+  // a site with landscaping drawn (environment.show) opens with Surroundings on, until the box is used
+  if (cfg.environment?.show && !built.clip && !opts.envTouched) { opts.env = true; $('#t-env').checked = true; }
   showEnvironment();
   room.awnings = [];
   built.root.traverse((o) => { if (o.name === 'awning') room.awnings.push(o); });
@@ -767,7 +769,7 @@ $('#t-roof').addEventListener('change', (e) => (opts.roof = e.target.checked));
 $('#t-ceiling').addEventListener('change', (e) => (opts.ceiling = e.target.checked));
 $('#t-plumbing').addEventListener('change', (e) => { opts.plumbing = e.target.checked; if (room?.plumbing) room.plumbing.visible = opts.plumbing; });
 $('#t-wiring').addEventListener('change', (e) => { opts.wiring = e.target.checked; if (room?.wiring) room.wiring.visible = opts.wiring; });
-$('#t-env').addEventListener('change', (e) => { opts.env = e.target.checked; showEnvironment(); });
+$('#t-env').addEventListener('change', (e) => { opts.env = e.target.checked; opts.envTouched = true; showEnvironment(); });
 $('#t-framing').addEventListener('change', (e) => { opts.framing = e.target.checked; showFraming(); });
 controls.minZoom = 0.2; // flat camera: how far the sheets zoom
 controls.maxZoom = 40;

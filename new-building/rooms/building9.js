@@ -61,4 +61,91 @@ v9.stoneSteps = [
   { id: 'Porch slab', material: 'concrete', type: 'Concrete porch slab', box: [12, D, 468, D + 72], top: -0.5, materials: ['porchSlab'], notes: 'Under the front porch, sloped ⅛″ per foot away from the house.' },
 ];
 
+// ---------- landscaping (the Surroundings checkbox; on when version 9 opens) ----------
+// Assumed site layout (⚠ to be fitted to the survey): Delps Road to the south, the existing
+// garage behind the house to the north-east, Blue Mountain beyond to the north. The idea:
+// keep the mature hardwoods but clear them 25′+ from the house (falling limbs, roof leaves,
+// damp), mow a modest lawn clearing, and plant native, deer-resistant, shade-tolerant
+// beds along the foundation, with stone paths and a fire-pit patio facing the mountain.
+const P = (n, x, z, extra = {}) => ({ x, z, ...extra, id: n });
+v9.environment = {
+  show: true,
+  center: [300, 150],
+  radius: 2600,
+  seed: 9,
+  beds: [
+    // leaf litter in patches at the edge of the woods
+    ...[[-900, -300], [-700, 650], [200, -900], [900, -800], [1250, 150], [-1000, 250], [1000, 900]].map(([x, z]) => ({ kind: 'needles', shape: [x, z, 380, 260, 0.1], feather: 200, wobble: 0.25 })),
+    // gravel drive from the road up the east side to the garage, with a parking spur by the walk
+    { kind: 'gravel', shape: [[640, 1500], [770, 1500], [775, 520], [935, 300], [935, -235], [640, -235], [640, 380], [536, 380], [536, 470], [640, 470]], feather: 12 },
+    // bluestone walk from the parking spur to the front porch steps
+    { kind: 'flagstone', shape: [[268, 312], [320, 312], [320, 410], [540, 410], [540, 470], [268, 470]], feather: 4 },
+    // bluestone patio and fire pit behind the house, facing the mountain, and the path to it from the north door
+    { kind: 'flagstone', shape: [130, -230, 150, 110, 0.15], feather: 6, wobble: 0.08 },
+    { kind: 'flagstone', shape: [[312, -48], [352, -48], [352, -150], [270, -190], [262, -160], [312, -130]], feather: 4 },
+    // mulched planting beds round the foundation
+    { kind: 'mulch', shape: [150, -34, 155, 26, 0.85], feather: 8, wobble: 0.08 }, // north, west of the door
+    { kind: 'mulch', shape: [430, -34, 48, 26, 0.85], feather: 8, wobble: 0.08 }, // north, east of the door
+    { kind: 'mulch', shape: [-34, 120, 26, 130, 0.85], feather: 8, wobble: 0.08 }, // west
+    { kind: 'mulch', shape: [140, 338, 122, 22, 0.85], feather: 8, wobble: 0.08 }, // along the porch
+    { kind: 'mulch', shape: [400, 338, 70, 22, 0.85], feather: 8, wobble: 0.08 },
+    { kind: 'mulch', shape: [508, 120, 24, 95, 0.85], feather: 8, wobble: 0.08 }, // east, under the storefront
+    // rain garden where the downspouts empty, south-west
+    { kind: 'mulch', shape: [-170, 380, 90, 60, 0.3], feather: 14, wobble: 0.15 },
+  ],
+  trees: [
+    // existing mature hardwoods, kept, all 25′ or more from the house
+    { kind: 'broadleaf', x: -300, z: 470, height: 900, spread: 620, notes: 'Existing oak, front left (as in the photo).' },
+    { kind: 'broadleaf', x: -420, z: -90, height: 1000, spread: 460, color: '#5a8236', notes: 'Existing tulip poplar.' },
+    { kind: 'broadleaf', x: 120, z: -560, height: 820, spread: 560, color: '#466d2e', notes: 'Existing maple, behind the patio.' },
+    { kind: 'broadleaf', x: 460, z: -640, height: 860, spread: 520 },
+    { kind: 'broadleaf', x: -160, z: 900, height: 780, spread: 520, color: '#61883c' },
+    // white pines east of the drive (as in the photo)
+    { kind: 'pine', x: 1120, z: -80, height: 900 },
+    { kind: 'pine', x: 1180, z: 260, height: 840 },
+    { kind: 'pine', x: 1060, z: 560, height: 780 },
+    // new native understory trees: flowering dogwood by the patio, serviceberry by the walk, redbud by the drive
+    { kind: 'broadleaf', x: -60, z: -300, height: 220, spread: 230, color: '#577f3a', trunk: 4, notes: 'Flowering dogwood (new).' },
+    { kind: 'broadleaf', x: 580, z: 590, height: 260, spread: 210, color: '#5d8a3c', trunk: 4, notes: 'Serviceberry (new).' },
+    { kind: 'broadleaf', x: -120, z: 250, height: 240, spread: 230, color: '#4f7f3a', trunk: 4, notes: 'Eastern redbud (new).' },
+  ],
+  // the woods all round, leaving the drive and road open to the south
+  woods: { count: 70, r0: 1150, r1: 2100, spacing: 200, pines: 0.25, seed: 19, gaps: [[72, 98]] },
+  shrubs: [
+    // north side (shade): rhododendron and mountain laurel, ferns between
+    { kind: 'shrub', row: [[20, -38], [270, -38]], every: 62, size: 64, height: 58, color: '#2f5a33' },
+    { kind: 'shrub', row: [[395, -38], [465, -38]], every: 60, size: 56, height: 50, color: '#3d6a38' },
+    { kind: 'fern', row: [[40, -14], [280, -14]], every: 34, size: 30, skip: 0.2 },
+    // west side: ferns and hostas
+    { kind: 'fern', row: [[-30, 20], [-30, 220]], every: 32, size: 30 },
+    { kind: 'hosta', row: [[-46, 40], [-46, 200]], every: 44, size: 30, skip: 0.2 },
+    // along the porch: native perennials (purple coneflower, black-eyed Susan) and little bluestem
+    { kind: 'flowers', row: [[30, 334], [250, 334]], every: 30, color: '#b0569a', skip: 0.3 },
+    { kind: 'flowers', row: [[45, 350], [245, 350]], every: 34, color: '#e2b42c', skip: 0.3 },
+    { kind: 'shrub', row: [[340, 340], [460, 340]], every: 26, size: 20, height: 26, color: '#8c9a62' },
+    { kind: 'flowers', row: [[350, 330], [450, 330]], every: 32, color: '#b0569a', skip: 0.3 },
+    // east, under the storefront: low junipers, kept below the sill
+    { kind: 'shrub', row: [[505, 40], [505, 200]], every: 40, size: 40, height: 22, color: '#466e50' },
+    // rain garden: ferns, blue flag iris, switchgrass
+    { kind: 'flowers', x: -190, z: 360, color: '#5b6fc4', size: 26 }, { kind: 'flowers', x: -140, z: 400, color: '#5b6fc4', size: 22 },
+    { kind: 'fern', x: -220, z: 410, size: 34 }, { kind: 'fern', x: -110, z: 350, size: 30 },
+    { kind: 'shrub', x: -170, z: 420, size: 34, height: 40, color: '#7f9156' },
+    // the woodland edge: native shrubs (spicebush, witch hazel)
+    { kind: 'shrub', x: -520, z: 260, size: 90, height: 80 }, { kind: 'shrub', x: -460, z: -320, size: 80, height: 70 },
+    { kind: 'shrub', x: 860, z: -420, size: 90, height: 80 }, { kind: 'shrub', x: 300, z: -760, size: 90, height: 80 },
+  ],
+  fences: [
+    // split-rail along the road, either side of the drive
+    { from: [-700, 1320], to: [600, 1320], span: 120 },
+    { from: [810, 1320], to: [1500, 1320], span: 120 },
+  ],
+  firepits: [{ x: 130, z: -230, radius: 24, chairs: 4, chairColor: '#2f4a3a' }],
+  buildings: [
+    // the existing two-car garage behind the house, its door facing the drive (as in the photo)
+    { x0: 650, x1: 926, z0: -520, z1: -244, height: 96, ridge: 'z', pitch: 8 / 12, color: '#ecebe6', roof: '#463e37',
+      doors: [{ x: 788, z: -243, width: 192, height: 84, depth: 2 }] },
+  ],
+  notes: 'Landscape concept for 3088 Delps Road. ⚠ Positions are assumed: fit to the survey (road, garage, well, septic, slopes).',
+};
+
 export default v9;
