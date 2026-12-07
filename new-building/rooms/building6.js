@@ -48,6 +48,13 @@ fx('Bed (BR1)').x = 54;
 fx('Nightstand BR1 72').x = 36;
 fx('Nightstand BR1 152').x = 116;
 Object.assign(fx('Closet (BR1)'), { x: BR_E - 24, z: 24, width: 78 }); // clear of the bedroom door's swing
+// bath 1: the vanity and the toilet swapped (version 3 has the toilet on the west wall and
+// the vanity on the south wall). The vanity sits under window W2, so no mirror over it.
+Object.assign(fx('Vanity (bath 1)'), { x: EXT, z: 150, width: 40, depth: 21, facing: 'east', mirror: false });
+Object.assign(fx('Toilet (bath 1)'), { x: 62.5, z: D - EXT - 28, facing: 'north' });
+const bath1 = v6.rooms.find((r) => r.name === 'Bath 1');
+bath1.views = { eye: { pos: [100, 62, 158], target: [15, 36, 205] } };
+bath1.notes = 'Corner shower, the vanity on the west wall under window W2 and the toilet on the south wall under window S1 (swapped from version 3); pocket doors from the entry and into bedroom 1.';
 
 
 // The patio takes the west 12′-6″; the rooms run east of it, round the stairwell: bath 2
