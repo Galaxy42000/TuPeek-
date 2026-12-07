@@ -205,6 +205,53 @@ export function blockFraming(mat, L, t, H, ops, topAt, grade = 0) {
   return fm.mesh(mat, 'block wall');
 }
 
+// Floor joists for the second floor (spec, plan inches, world heights):
+//  { x0, x1: the inside faces of the end walls (first and last joist go 1½″ in),
+//    z0, z1: the joist ends (the faces of the ledgers they hang from), top: top of the joists,
+//    depth, spacing (on centre), ledger: true for a 2× ledger on each bearing wall }
+// Joists run north–south (z). Where a hole (stairwell) cuts them, the joists either side
+// are trimmers (`plies` thick) and headers (`plies` thick) frame its cut edges; the cut
+// joists become tail joists between a header and the wall.
+export function floorFraming(mat, spec, holes = []) {
+  const fm = new Members();
+  const { x0, x1, z0, z1, top, depth: d, spacing: sp } = spec;
+  const yc = top - d / 2, X = [1, 0, 0], Z = [0, 0, 1];
+  const joist = (x, za, zb) => zb - za > 1 && fm.add([x, yc, za], [x, yc, zb], X, T, d);
+  const near = (a, b) => Math.abs(a - b) < 2;
+  const framed = holes.map((h) => {
+    // headers on a long cut (an east–west stair) carry the tails from the far wall: tripled,
+    // and the trimmers that carry them quadrupled; a short cut: both doubled (STRUCTURE.md)
+    const long = h.x1 - h.x0 > 72;
+    const plies = long ? 3 : 2, tplies = long ? 4 : 2, tw = tplies * T;
+    return { ...h, plies, tplies, tx0: h.x0 - tw, tx1: h.x1 + tw, north: !near(h.z0, z0), south: !near(h.z1, z1) };
+  });
+  // common joists, cut where they cross a hole (tails between its headers and the walls)
+  for (let x = x0 + T / 2; x <= x1 - T / 2 + 0.01; x += sp) {
+    const xx = Math.min(x, x1 - T / 2);
+    const cut = framed.filter((h) => xx > h.tx0 - T / 2 && xx < h.tx1 + T / 2);
+    if (!cut.length) { joist(xx, z0, z1); continue; }
+    for (const h of cut) {
+      if (xx < h.x0 - T / 2 || xx > h.x1 + T / 2) continue; // (where the trimmers go)
+      joist(xx, z0, h.z0 - (h.north ? h.plies * T : 0));
+      joist(xx, h.z1 + (h.south ? h.plies * T : 0), z1);
+    }
+  }
+  if (Math.abs((x1 - x0 - T) % sp) > 0.01) joist(x1 - T / 2, z0, z1); // the last joist
+  for (const h of framed) {
+    for (let k = 0; k < h.tplies; k++) {
+      joist(h.x0 - T * (k + 0.5), z0, z1); // trimmers, full length
+      joist(h.x1 + T * (k + 0.5), z0, z1);
+    }
+    for (let k = 0; k < h.plies; k++) {
+      // headers across the cut ends, between the trimmers
+      if (h.north) fm.add([h.x0, yc, h.z0 - T * (k + 0.5)], [h.x1, yc, h.z0 - T * (k + 0.5)], Z, T, d);
+      if (h.south) fm.add([h.x0, yc, h.z1 + T * (k + 0.5)], [h.x1, yc, h.z1 + T * (k + 0.5)], Z, T, d);
+    }
+  }
+  if (spec.ledger) for (const z of [z0 - T / 2, z1 + T / 2]) fm.add([x0, yc, z], [x1, yc, z], Z, T, d); // ledgers on the block
+  return fm.mesh(mat, 'floor framing');
+}
+
 // A short gable wall standing on a beam or a wall top and closing the end of a vault (as
 // over BEAM-2 in the photo): a plate along x at `base`, studs 16″ on centre up to the
 // raked plate under topAt(x), which is straight between the breakpoints xs. The wall
@@ -240,10 +287,10 @@ export function roofFraming(cfg, mat) {
   const fm = new Members();
   const g = gableGeometry(R);
   const O = R.overhang ?? 12, K = R.rake ?? O;
-  const rd = 5.5, c = 0.75 + rd / 2 + 0.6; // rafter centre below the roof surface
+  const rd = R.rafterDepth ?? 5.5, c = 0.75 + rd / 2 + 0.6; // rafter centre below the roof surface
   const n = [g.along[0], 0, g.along[1]], across = [g.across[0], 0, g.across[1]];
   const us = [];
-  for (let u = g.u0 + T / 2; u < g.u1 - T / 2; u += 24) us.push(u);
+  for (let u = g.u0 + T / 2; u < g.u1 - T / 2; u += R.rafterSpacing ?? 24) us.push(u);
   us.push(g.u1 - T / 2);
   const rafters = (u) => {
     for (const [ve, s] of [[g.v0 - O, -1], [g.v1 + O, 1]]) fm.add(g.P(u, g.h(ve) - c, ve), g.P(u, g.ridgeY - c, g.vm + (s * T) / 2), n, T, rd);
@@ -254,6 +301,9 @@ export function roofFraming(cfg, mat) {
   }
   rafters(g.u0 - K + T / 2); // barge rafters under the rakes
   rafters(g.u1 + K - T / 2);
-  fm.add(g.P(g.u0 - K, g.ridgeY - c, g.vm), g.P(g.u1 + K, g.ridgeY - c, g.vm), across, T, rd + 2); // ridge board
+  // ridge: a board, or with a vaulted ceiling (no ceiling joists to tie the rafters) a
+  // structural ridge beam the rafters hang from
+  if (cfg.ceilingFollowsRoof || R.ridgeBeam) fm.add(g.P(g.u0 - K, g.ridgeY - c - (R.ridgeBeam?.depth ?? 12) / 2 + rd / 2, g.vm), g.P(g.u1 + K, g.ridgeY - c - (R.ridgeBeam?.depth ?? 12) / 2 + rd / 2, g.vm), across, R.ridgeBeam?.width ?? 5.125, R.ridgeBeam?.depth ?? 12);
+  else fm.add(g.P(g.u0 - K, g.ridgeY - c, g.vm), g.P(g.u1 + K, g.ridgeY - c, g.vm), across, T, rd + 2); // ridge board
   return fm.mesh(mat, 'roof framing');
 }

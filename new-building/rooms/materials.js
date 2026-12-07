@@ -45,5 +45,6 @@ export default {
 
   // used by the viewer's Framing layer (js/houseBuilder.js refers to these keys)
   studFraming: { name: 'Wall framing', Material: 'Kiln-dried SPF studs and plates, doubled 2× headers' },
-  roofFraming: { name: 'Roof framing', Material: 'Kiln-dried SPF rafters, ridge board and ceiling joists', Note: '⚠ Not designed yet' },
+  roofFraming: { name: 'Roof framing', Material: '2×10 Douglas fir-larch rafters at 16″ on centre (R-30 high-density batts with a 1″ vent space), structural ridge beam', Note: '⚠ Ridge beam, its posts and the rafter connections to be engineered' },
+  floorJoists: { name: 'Floor joists', Material: '2×12 Douglas fir-larch No. 1 at 12″ on centre, on hangers from 2×12 PT ledgers; ¾″ T&G subfloor', Note: 'Clear span 18′-9¼″; see STRUCTURE.md · ⚠ To be checked by an engineer' },
 };

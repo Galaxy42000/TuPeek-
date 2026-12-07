@@ -10,7 +10,7 @@ import { buildPlumbing } from './plumbingBuilder.js';
 import { buildWiring } from './wiringBuilder.js';
 import { sidingTexture, shingleTexture, stoneTexture, tileTexture, speckleTexture, cmuTexture, brickTexture, riverStoneTexture, woodTexture, standingSeamTexture, grainTexture } from './materials.js';
 import { buildRoof, gableGeometry } from './roofBuilder.js';
-import { framingMaterial, wallFraming, blockFraming, roofFraming, gableFraming } from './framingBuilder.js';
+import { framingMaterial, wallFraming, blockFraming, roofFraming, gableFraming, floorFraming } from './framingBuilder.js';
 import { fmtIn, fmtFt, fmtFtIn } from './units.js';
 import * as IB from './interiorBuilder.js';
 import { trueDir, capDir } from './compass.js';
@@ -431,7 +431,7 @@ export function buildHouse(cfg, focus) {
       // ceiling (inside walls); siding outside, drywall inside (siding both sides on a porch)
       const topAt = spec.exterior ? (lx) => roof.heightAt(...toWorld(lx, -t)) - (roof.under ?? 0) : (lx) => ceilingY(...toWorld(lx, -t / 2)) + 0.5;
       const out = spec.exterior ? M.sidingPlain : M.wall, inn = spec.bothOut ? M.sidingPlain : M.wall;
-      fin.add(masonryWall([out, inn, spec.exterior ? out : inn], L, t, 0, H, ops, topAt));
+      fin.add(masonryWall([out, inn, spec.exterior ? out : inn], L, t, spec.exterior ? -(cfg.wallDrop ?? 0) : 0, H, ops, topAt)); // (outside walls down over the floor framing to the block)
       const studs = wallFraming(FM, L, t, H, ops, topAt, beamCuts);
       studs.visible = false;
       g.add(studs);
@@ -748,6 +748,15 @@ export function buildHouse(cfg, focus) {
       roof: cfg.roof && { ...cfg.roof, plate: cfg.roof.plate - Y }, footprint: U.footprint || cfg.footprint,
     };
     up = buildHouse(ucfg, upperRoom && focus !== 'level:2' ? focus : null);
+    // the second floor's joists (shown with Framing)
+    if (U.floorFraming) {
+      const ff = floorFraming(FM, U.floorFraming, U.floorHoles || []);
+      ff.visible = false;
+      root.add(ff);
+      framingLayers.push(ff);
+      const F = U.floorFraming;
+      tag(ff, { id: 'Second floor joists', type: 'Floor framing', depth: F.depth, materials: ['floorJoists'], notes: F.notes });
+    }
     up.root.position.y = Y;
     root.add(up.root);
     for (const l of up.labels) l.userData.level = 2;

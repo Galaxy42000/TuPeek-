@@ -46,12 +46,17 @@ const HEAD = 11 * C; // ⚠ 7′-4″ to the top of every door and window openin
 // Second floor: wood-framed walls on top of the block, 9′-0″ high, ceilings rising with
 // the roof from there. 400 sq ft enclosed (the west 20′-0″ × 20′-0½″); the east half is a
 // covered, screened patio.
-const UP = H; // second floor level, above the first floor
+// Second floor structure: 2×12 Douglas fir-larch No. 1 joists at 12″ on centre clear-span
+// north–south between the block walls (18′-9¼″), hung on 2×12 ledgers bolted to the inside
+// of the grouted top course, tops level with the top of the block (see STRUCTURE.md). With
+// ¾″ subfloor and ¾″ oak, the second floor sits 1½″ above the block: 10′-1½″ floor to floor.
+const JOIST = 11.25; // 2×12
+const UP = H + 1.5; // second floor level (finished), above the first floor
 const UH = 108; // 9′-0″ walls upstairs: the vaulted ceilings start at 9′
 const EXTU = 6.5; // 2×6 walls with siding and drywall
 const SPLIT = 300; // the enclosed rooms end, and the patio starts, 25′-0″ from the west end
 const PITCH = 5 / 12; // 5-in-12 roof
-const ROOF_DEPTH = 13.5; // roof surface to the vaulted ceiling, measured straight down (2×12 rafters)
+const ROOF_DEPTH = 12; // roof surface to the vaulted ceiling, measured straight down: 2×10 rafters (R-30 insulation), sheathing, metal roofing and ½″ drywall
 // roof surface over the outside face of the eave walls, set so the ceiling meets the
 // inside of those walls at 9′-0″ above the second floor
 const PLATE = UP + UH + ROOF_DEPTH - PITCH * EXTU;
@@ -214,6 +219,8 @@ const building = {
     x0: 0, z0: 0, x1: W, z1: D,
     ridge: 'x',
     plate: PLATE, // roof surface over the outside face of the eave walls
+    rafterDepth: 9.25, rafterSpacing: 16, // 2×10 rafters at 16″ on centre, deep enough for R-30 insulation (with a vent space)
+    ridgeBeam: { width: 5.125, depth: 11.875 }, // structural ridge beam (vaulted ceilings: no ceiling ties) ⚠ to be engineered, with its posts
     pitch: PITCH,
     overhang: 12, rake: 8, fascia: 6, // ⚠ assumed
     notes: `Gable roof, ${PITCH * 12}-in-12 pitch, ridge running east–west down the middle, over both the rooms and the screened patio upstairs. ⚠ Overhangs and roofing assumed.`,
@@ -337,6 +344,9 @@ const building = {
     construction: 'frame', // 2×6 walls on the block, charcoal siding outside
     ceilingFollowsRoof: true, // vaulted: 9′-0″ at the walls, rising with the roof
     roofDepth: ROOF_DEPTH,
+    wallDrop: UP - H, // outside walls start on the block, below the finished floor
+    floorFraming: { x0: EXT, x1: W - EXT, z0: EXT + 1.5, z1: D - EXT - 1.5, top: H, depth: JOIST, spacing: 12, ledger: true,
+      notes: '2×12 Douglas fir-larch No. 1 joists at 12″ on centre, clear span 18′-9¼″ north–south between the block walls, hung in joist hangers from 2×12 pressure-treated ledgers anchored to the grouted top course of the block; ¾″ T&G subfloor glued and screwed. Stairwells framed with tripled (long openings) or doubled trimmers and headers on hangers. Designed for 40 psf live load and 15 psf dead (25 psf at tiled baths and the patio), L/360. See STRUCTURE.md. ⚠ To be checked by an engineer.' },
     ceilingNotes: 'Vaulted: 9′-0″ at the north and south walls, rising with the 5-in-12 roof to about 12′-11″ under the ridge.',
     palette: { floor: '#c9a97c', floorType: 'wood', floorPlankWidth: 7 }, // wide-plank white oak
     surfaces: { floor: ['oakFloor'], walls: ['drywall'], ceiling: ['drywallCeiling'] },

@@ -29,7 +29,7 @@ const SPLIT = 324; // the enclosed rooms upstairs end here, the screened patio s
 // the stair: north–south, 3′-8″ wide between the closet wall and its back wall, bottom
 // riser at z 202 (a landing in front of it by the entry), climbing north to z 52:
 // 16 risers of 7½″, 15 treads of 10″
-const S = { x0: 194.5, x1: 238.8, bottom: 202, top: 52 };
+const S = { x0: 194.5, x1: 238.8, bottom: 196, top: 46 }; // (bottom riser 36″ from the south wall: a full landing)
 const SB = S.x1 + P; // east face of the stair's back wall (the kitchen side)
 const BR_E = 154; // bedroom 1's east wall (west face)
 const BR_S = 145; // bedroom 1's south wall (north face)

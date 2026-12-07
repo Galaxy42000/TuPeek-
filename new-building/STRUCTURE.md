@@ -1,0 +1,84 @@
+# Second floor structure and stairs (all versions)
+
+⚠ Preliminary sizing for design and pricing, worked to the NDS (2018) and IRC (2021). It needs checking and stamping by a licensed engineer before construction: the bearing on the existing block walls, the footings under them, and the ridge beam and its posts all need an engineer.
+
+## Floor joists
+
+**Spec: 2×12 Douglas fir-larch No. 1 at 12″ on centre**, the same in all seven versions.
+
+| Item | Value |
+|---|---|
+| Span | Clear span **18′-9¼″** (225¼″) north–south between the inside faces of the north and south block walls. Every version is 40′-0″ × 20′-0½″ outside with 7⅝″ block. |
+| Support | No first-floor wall bears the floor, so the open plans stay open. |
+| Loads | 40 psf live load (IRC R301.5). Dead load 15 psf for oak on ¾″ subfloor with a drywall ceiling; 25 psf at the tiled baths and the porcelain-paver patio. |
+| Limits | Live-load deflection L/360 and total-load deflection L/240. Floor members use load duration factor C_D 1.0; repetitive-member factor C_r 1.15 applies at 24″ on centre or less. |
+| Design values | DF-L No. 1: F_b 1,000 psi, F_v 180 psi, E 1.7 × 10⁶ psi. No. 2: F_b 900 psi, E 1.6 × 10⁶ psi. Select Structural: F_b 1,500 psi, E 1.9 × 10⁶ psi. Size factor C_F for F_b: 1.1 for 2×10, 1.0 for 2×12. |
+
+Stress ratio f_b / F_b′ for each option: under 1.00 passes, and deflection is shown as L/x.
+
+| Joist | 12″ o.c. | 16″ o.c. | 19.2″ o.c. | 24″ o.c. |
+|---|---|---|---|---|
+| 2×8, any grade | fails | fails | fails | fails |
+| 2×10 Select Structural | 0.72 / L/379, living areas only | 0.95, but deflection L/284 fails | fails | fails |
+| 2×10 No. 1 or No. 2 | fails | fails | fails | fails |
+| **2×12 No. 1** | **0.80 / L/610 living; 0.94 tiled** | 1.07, fails | fails | fails |
+| 2×12 No. 2 | 0.89 living; **1.05 tiled, fails** | fails | fails | fails |
+| 2×12 Select Structural | 0.53 / L/682 | 0.71 living; 0.84 tiled | 0.85 living; 1.01 tiled | fails |
+
+2×12 No. 1 at 12″ is the smallest Douglas fir joist that carries every area of the floor, tiled baths and patio included, with one size and spacing throughout. It also gives a stiff floor (L/610), which suits tile and the long open span. Shear is about 55 psi against 180 psi allowed.
+
+The alternative is **2×12 Select Structural at 16″ on centre**: fewer joists, but a pricier grade.
+
+**Bearing.** Joists hang in joist hangers from 2×12 pressure-treated ledgers. The ledgers are anchored with through-bolts or epoxy anchors into the grouted, reinforced top course (bond beam) of the block. The joist tops are level with the top of the block, at 10′-0″ (15 courses).
+
+**Stair openings.** The joists either side of an opening are trimmers.
+
+| Opening | Trimmers | Headers |
+|---|---|---|
+| North–south stair (versions 1, 2, 5): parallel to the joists | Doubled 2×12 | Doubled 2×12 across each end, about 3′-6″, on hangers |
+| East–west stair (versions 3, 4, 6, 7): cuts across the joists for about 10′-8″ | **Quadrupled** 2×12 No. 1 | **Tripled** 2×12 No. 1 along the cut edge, on hangers |
+
+For the east–west openings:
+- **Header:** 754 psi against 1,000 psi allowed, carrying the tail joists from the far wall.
+- **Trimmers:** each carries the header's end reaction of about 2,240 lb. Quadrupled, that works out to about 835 psi; tripled would be 1,113 psi, over the 1,000 psi allowed.
+
+## Floor height
+
+| Layer | Thickness |
+|---|---|
+| ½″ drywall ceiling under the joists | ceiling at **9′-0″** (9′-0¼″ to the drywall) |
+| 2×12 joists | 11¼″ |
+| ¾″ T&G subfloor, glued and screwed | ¾″ |
+| ¾″ white oak finish floor | ¾″ |
+| **Floor to floor** | **10′-1½″ (121½″)** |
+
+The upstairs walls start on the block. The vaulted ceilings upstairs still start at 9′-0″ above the second floor.
+
+## Roof rafters
+
+**Spec: 2×10 Douglas fir-larch at 16″ on centre**, for R-30 insulation.
+
+- **Insulation:** 2×10s are 9¼″ deep. That takes R-30 high-density batts (8¼″) and leaves a 1″ vent space under the sheathing.
+- **Span:** the horizontal span from the wall plate to the ridge is about 9′-6″, well within a 2×10.
+- **Ridge:** the ceilings are vaulted, so there are no ceiling joists to tie the rafters together. The ridge must therefore be a **structural ridge beam**, modelled as a 5⅛″ × 11⅞″ glulam, carried down to the foundation on posts. ⚠ The ridge beam, its posts and the rafter hangers need an engineer.
+- **Upstairs ceiling:** from the roof surface down to the ceiling is now 12″ instead of 13½″. The ceilings still start at 9′-0″ at the walls.
+
+## Stairs
+
+All seven stairs were checked against IRC R311.7. Each one has **16 risers of 7 19/32″** (7.594″; 7¾″ maximum allowed) and **15 treads of 10″** with a 1″ nosing (10″ minimum). That gives a total run of 12′-6″ for the 10′-1½″ rise.
+
+| Version | Width | Opening above starts | Least headroom (6′-8″ min) | Landings (36″ min) |
+|---|---|---|---|---|
+| 1, 2 | 42″ | over the whole run | n/a | 36⅞″ at the foot, 39½″ at the top |
+| 3 | 42⅞″ | 27″ up the run | 6′-8½″ | open at the foot, 45½″ at the top |
+| 4 | 41¾″ | 24″ up the run | 6′-10¾″ | open, 39½″ |
+| 5 | 44¼″ | 20″ up the run | 7′-1¾″ | 36⅞″, 39½″ |
+| 6, 7 | 42⅞″ | 26″ up the run | 6′-9¼″ | open, 5′-0″ |
+
+These changes were needed to make the stairs pass:
+- **Versions 3, 6 and 7:** the stair openings were too short at their low ends to give 6′-8″ of headroom under the floor framing. Version 3's opening was lengthened 8″ east, which moved its screened patio wall 6″ east. The opening in versions 6 and 7 was lengthened 4″ west.
+- **Version 5:** the stair moved 6″ north to give a full 36″ landing at its foot.
+
+**Open risers:** a steel bar runs across the middle of each open riser. That way no gap passes a 4″ sphere, as R311.7.5.1 requires for a rise over 30″.
+
+**Handrails and guards:** handrails are 34″ above the nosings. Guards at the stair openings are 42″ high (36″ minimum).

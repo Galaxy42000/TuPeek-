@@ -26,6 +26,8 @@ An interactive 3D model of a new building, using the same browser viewer as the 
 
 Versions 2 to 7 are built from version 1, so changes to its shell, finishes and awnings carry over. The side-by-side view is `rooms/both.js` (`twins` in `js/houseBuilder.js`); stairs can also run east–west (`along: 'x'`).
 
+**Structure:** the second floor is 2×12 Douglas fir-larch No. 1 joists at 12″ on centre, clear-spanning 18′-9¼″ between the block walls on ledgers (floor to floor 10′-1½″, first-floor ceilings 9′-0″), and the roof is 2×10 rafters at 16″ for R-30 insulation with a structural ridge beam. Every version's stair is checked for risers, treads, headroom and landings. The calculations are in [STRUCTURE.md](STRUCTURE.md). Framing shows the joists, headers and trimmers.
+
 Everything not on the original plan is a design proposal or an assumption, marked ⚠ in `rooms/building.js` and in the click-to-inspect notes. The room menu has **First floor** and **Second floor** views, and the blueprint has a plan sheet for each floor.
 
 ## Blueprint view

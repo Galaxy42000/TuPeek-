@@ -56,6 +56,9 @@ function stairNS(parent, ctx, I, s) {
     const y = i * r, za = s.bottom + dir * (i - 1) * go, zb = za + dir * go;
     const z0 = Math.min(za, zb) - (dir < 0 ? 1 : 0), d = go + 1; // 1″ nosing over the riser below
     addBox(g, I.tread, s.x0 + 1, y - 1.75, z0, w - 2, 1.75, d);
+    // a steel bar across each open riser, so no gap passes a 4″ sphere (IRC R311.7.5.1)
+    const gapTop = y - 1.75, gapBot = (i - 1) * r;
+    addMesh(g, new THREE.CylinderGeometry(0.3, 0.3, w - 4, 8).rotateZ(Math.PI / 2), I.blackMetal, s.x0 + w / 2, (gapTop + gapBot) / 2, za);
     // LED strip under the nose
     addBox(g, I.led, s.x0 + 3, y - 1.9, dir < 0 ? z0 + 0.6 : z0 + d - 1.1, w - 6, 0.15, 0.5, { cast: false });
   }

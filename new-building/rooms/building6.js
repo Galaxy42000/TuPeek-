@@ -22,7 +22,7 @@ const P = 4.5;
 // the stair, reversed: bottom riser at x 198 by door D3, climbing east to x 348
 const S = { bottom: 186, top: 336 }; // moved 12″ west (left on the plan) from version 3's reversed position
 // upstairs: the opening over the stair, as far as headroom needs
-const WELL = { x0: 216, z0: 190, x1: S.top, z1: D - EXTU };
+const WELL = { x0: 212, z0: 190, x1: S.top, z1: D - EXTU }; // to within 27″ of the bottom riser: 6′-8″ headroom
 
 // ---------- first floor: as version 3, the stair reversed ----------
 v6.stairs = [{

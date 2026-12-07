@@ -21,12 +21,12 @@ v3.name = '3088 Delps · Version 3';
 v3.versionLabel = 'Version 3';
 
 const W = 480, D = 240.5, EXT = 7.625, P = 4.5, EXTU = 6.5, UP = v1.upper.floor, UH = v1.upper.height;
-const SPLIT = 324; // enclosed rooms upstairs end here, the patio starts
+const SPLIT = 330; // enclosed rooms upstairs end here, the patio starts (past the stairwell)
 // the stair: along the south wall, 3′-6″ wide, from its bottom riser at x 348 (by door D4)
 // up westward to x 198: 16 risers of 7½″, 15 treads of 10″
 const S = { z0: 190, z1: D - EXT, bottom: 348, top: 198 };
 // the stairwell upstairs: over the stair as far as headroom needs (6′-8″ under the 9′ ceiling)
-const WELL = { x0: S.top, z0: S.z0, x1: 313, z1: D - EXTU };
+const WELL = { x0: S.top, z0: S.z0, x1: 321, z1: D - EXTU }; // to within 27″ of the bottom riser: 6′-8″ headroom
 const BR_E = 196.5; // bedroom 1's east wall (west face)
 const BR_S = 145.5; // bedroom 1's south wall (north face)
 const BATH_E = 108; // bath 1's east wall (west face)
