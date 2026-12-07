@@ -6,6 +6,7 @@ import v5 from './building5.js';
 import v6 from './building6.js';
 import v7 from './building7.js';
 import v8 from './building8.js';
+import v9 from './building9.js';
 
 // Views in the room menu: all versions side by side, then each version on its own:
 // the whole building, each floor and every room (unless it has menu: false).
@@ -36,4 +37,5 @@ export const ROOMS = [
   ...version(6, v6, () => import('./building6.js')),
   ...version(7, v7, () => import('./building7.js')),
   ...version(8, v8, () => import('./building8.js')),
+  ...version(9, v9, () => import('./building9.js')),
 ];

@@ -279,6 +279,15 @@ export function fixture(g, ctx, I, it) {
         m.position.set(x, b + 0.9, d / 2);
         g.add(m);
       }
+      // a porch roof: timber posts at the front edge down to the porch floor instead of tie rods
+      if (it.posts) {
+        const post = std(it.postColor || '#8a6a4a', 0.75), n = Math.max(2, Math.round(w / (it.postSpacing ?? 108)) + 1), ps = it.postSize ?? 6;
+        for (let i = 0; i < n; i++) {
+          const x = ps / 2 + 1 + ((w - ps - 2) * i) / (n - 1);
+          addBox(g, post, x - ps / 2, it.postBase ?? 0, d - ps - 2, ps, b - (it.postBase ?? 0), ps);
+        }
+        break;
+      }
       const rodTop = it.rodTop ?? b + 34, n = Math.max(2, Math.round(w / 96) + 1);
       for (let i = 0; i < n; i++) {
         const x = 6 + ((w - 12) * i) / (n - 1), a = new THREE.Vector3(x, b + hf - 0.5, d - 3), e = new THREE.Vector3(x, rodTop, 0.5);

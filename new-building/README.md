@@ -14,7 +14,7 @@ An interactive 3D model of a new building, using the same browser viewer as the 
 - **Roof shape:** a 5-in-12 gable, ridge east–west, over the whole second floor.
 - **Finishes:** modern, with natural maple cabinets throughout, with recessed LED lights in every room, LED strips under the kitchen uppers and the stair treads, and pocket doors to the baths, the upstairs bedrooms, the laundry and the closet.
 
-**Eight versions, side by side.** The room menu opens on **All versions**: versions 1 to 8 in a row, 20′ apart, each labelled on the ground in front, with a group in the menu for each one on its own (whole building, each floor, each room).
+**Nine versions, side by side.** The room menu opens on **All versions**: versions 1 to 9 in a row, 20′ apart, each labelled on the ground in front, with a group in the menu for each one on its own (whole building, each floor, each room).
 
 - **Version 1** (`rooms/building.js`): the design above.
 - **Version 2** (`rooms/building2.js`): version 1 with the two upstairs bedrooms made one primary bedroom with an attached bath and a walk-in closet (2 bedrooms, 3 baths).
@@ -24,8 +24,16 @@ An interactive 3D model of a new building, using the same browser viewer as the 
 - **Version 6** (`rooms/building6.js`): version 3 with the stair reversed, starting beside side door D3 (by bath 1) and climbing east, and bedroom 1 narrowed to 12′-0″. Upstairs the screened patio is at the west end (12′-6″ × 20′); east of it are bath 2 (next to the patio) and bedrooms 2 and 3 side by side along the north side, a hall from the patio door along the stairwell to the landing at the top of the stair, and the laundry off the landing.
 - **Version 7** (`rooms/building7.js`): version 6's layout with a **Pacific Northwest** exterior, the first of the exterior-style studies: natural cedar vertical siding upstairs, the block clad in charcoal-stained vertical siding downstairs, a dark standing-seam metal roof with deep overhangs, open eaves with a cedar underside and exposed rafter tails, timber outlookers and knee braces at the gables kept above the windows, a 3′ stacked-stone wainscot with a stone cap round the base, awnings with a level underside and a top sloped 3-in-12 to shed leaves, and a second, larger east window in bedroom 3 (`roof.timbers`, `palette.cmuClad`, `palette.wainscot`, awning `slope`).
 - **Version 8** (`rooms/building8.js`): version 7 with a **split-gable roof**. The north slope (5-in-12) overhangs the north wall by 4′. The south slope (also 5-in-12) is raised 2′-4″ at the ridge line, overhangs the south wall by 4′, and carries on 3′ north past the ridge over the north slope. A continuous 18″ band of clerestory windows fills the step the whole length of the ridge, and the rooms south of the ridge get taller vaulted ceilings (`roof.split`).
+- **Version 9** (`rooms/building9.js`): a design for the site, 3088 Delps Road, Danielsville, PA, in hardwood forest at the foot of Blue Mountain with snow, heavy leaf fall, shade and insects. It uses version 6's plans under a mountain-modern exterior:
+  - a steeper 8-in-12 dark bronze standing-seam roof that sheds snow and leaves, with no valleys, echoing the garage;
+  - one forest green-black board-and-batten skin over the whole house;
+  - a 2′ fieldstone wainscot;
+  - 2′ overhangs with cedar soffits;
+  - a 6′-deep covered front porch the length of the south side on cedar posts over a concrete slab;
+  - a sloped canopy over the north door;
+  - the screened patio upstairs.
 
-Versions 2 to 8 are built from version 1, so changes to its shell, finishes and awnings carry over. The side-by-side view is `rooms/both.js` (`twins` in `js/houseBuilder.js`); stairs can also run east–west (`along: 'x'`).
+Versions 2 to 9 are built from version 1, so changes to its shell, finishes and awnings carry over. The side-by-side view is `rooms/both.js` (`twins` in `js/houseBuilder.js`); stairs can also run east–west (`along: 'x'`).
 
 **Structure:** the second floor is 2×12 Douglas fir-larch No. 1 joists at 12″ on centre, clear-spanning 18′-9¼″ between the block walls on ledgers (floor to floor 10′-1½″, first-floor ceilings 9′-0″), and the roof is 2×10 rafters at 16″ for R-30 insulation with a structural ridge beam. Every version's stair is checked for risers, treads, headroom and landings. The calculations are in [STRUCTURE.md](STRUCTURE.md). Framing shows the joists, headers and trimmers.
 
