@@ -116,9 +116,10 @@ export function buildRoof(cfg, M) {
         const v = vm + f * g.half, y = h(v) - 4 - 4;
         const end = uw + s * (K - 3);
         beam(P(uw, y, v), P(end, y, v), 6, 8); // outlooker
-        // knee brace at 45°, its foot no lower than R.braceFrom (kept above the windows)
-        const yLow = Math.max(y - 40, R.braceFrom ?? -Infinity), run = Math.min(K - 8, y - 4 - yLow);
-        if (run > 6) beam(P(uw, yLow, v), P(uw + s * run, yLow + run, v), 5.5, 5.5); // knee brace
+        // knee brace at 45°, its top meeting the underside of the timber above it (the ridge
+        // beam at the peak), its foot no lower than R.braceFrom (kept above the windows)
+        const run = Math.min(K - 8, 36, y - 4 - (R.braceFrom ?? -Infinity)), yLow = y - 4 - run;
+        if (run > 6) beam(P(uw, yLow, v), P(uw + s * run, y - 4, v), 5.5, 5.5); // knee brace
       }
     }
   }
