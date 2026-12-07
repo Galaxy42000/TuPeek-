@@ -39,6 +39,7 @@ export default {
   skylight: { name: 'Skylight', Material: 'Fixed low-E glass skylight, about 2′ × 4′, black frame, drywall light well', Note: '⚠ Maker not chosen yet' },
   cedarSiding: { name: 'Siding', Material: 'Natural western red cedar, vertical, clear penetrating stain', Note: 'Version 7 (Pacific Northwest)' },
   cmuClad: { name: 'Concrete block wall, clad', Material: 'Concrete block (8 × 8 × 16) with furring and charcoal-stained vertical wood siding outside', Note: 'Version 7 (Pacific Northwest)' },
+  stoneWainscot: { name: 'Stone wainscot', Material: 'Stacked natural stone veneer on the block, with a sawn stone cap (ledge)', Note: 'Version 7 (Pacific Northwest) · ⚠ Stone not chosen yet' },
   roofMetal: { name: 'Roof', Material: 'White standing-seam metal roof, 16″ panels, 5-in-12 pitch', Note: '⚠ Maker and gauge not chosen yet' },
   ledLights: { name: 'Lighting', Material: '4″ recessed LED wafer lights, 2700–3000 K, dimmable; LED tape under the kitchen uppers and the stair treads', Note: '⚠ Fixtures not chosen yet' },
 

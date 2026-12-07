@@ -29,16 +29,32 @@ Object.assign(v7.palette, {
 Object.assign(v7.roof, {
   overhang: 30, rake: 24, fascia: 8,
   timbers: true,
+  braceFrom: v6.upper.height + 2, // knee braces start above the second floor's windows and screens (just over the wall top)
   notes: 'Pacific Northwest style: dark standing-seam metal, 5-in-12, deep overhangs (2′-6″ eaves, 2′ rakes), open eaves with cedar boards and exposed rafter tails, timber outlookers and knee braces at the gables. ⚠ Timber sizes to be engineered.',
 });
 v7.surfaces = { ...v7.surfaces, siding: ['cedarSiding'], masonry: ['cmuClad'] };
 for (const w of v7.walls) if (w.exterior) w.notes = `${w.notes ? w.notes + ' ' : ''}Clad in charcoal-stained vertical wood siding (version 7).`;
 
-// awnings sloped 3-in-12 down away from the wall so leaves and twigs slide off: raised so
-// the front edge still clears 7′-9″, tie rods up to the second floor wall
+// awnings with a top sloped 3-in-12 down away from the wall so leaves and twigs slide off,
+// and a level underside at 8′-0″ (a wedge, about 18½″ deep at the wall and 8″ at the front);
+// tie rods up to the second floor wall
 for (const f of v7.fixtures) if (f.kind === 'awning') {
-  Object.assign(f, { slope: 3 / 12, bottom: 104, rodTop: 134 });
-  f.notes = 'Sloped 3-in-12 down away from the wall so leaves and twigs slide off (version 7): 8′-8″ above the floor at the wall, about 7′-9″ at the front edge, 3′-6″ deep. Black steel, cedar slat soffit with LED downlights, tie rods to the wall. ⚠ Fixing to be engineered.';
+  Object.assign(f, { slope: 3 / 12, bottom: 96, rodTop: 134 });
+  f.notes = 'Top sloped 3-in-12 down away from the wall so leaves and twigs slide off, underside level at 8′-0″ above the floor (version 7): a wedge about 18½″ deep at the wall and 8″ at the front edge, 3′-6″ out. Black steel, cedar slat soffit with LED downlights, tie rods to the wall. ⚠ Fixing to be engineered.';
 }
+
+// a 3′ stone wainscot round the base of the first floor (from the ground, 4″ below the floor,
+// to 2′-9″ above it) under a 3″ stone cap, so the cap's top is level with the storefront sill
+v7.palette.wainscot = { height: 33, cap: 3, depth: 2.5, color: '#7d7b76', capColor: '#9b9893' };
+
+// bedroom 3 (second floor, east end): a second, larger window in the east wall, 5′-0″ ×
+// 6′-0″, south of the existing one (which moves a little north to make room)
+const east = v7.upper.walls.find((w) => w.id === 'East wall (2nd floor)');
+east.openings = [
+  { id: 'U6', type: 'window', at: 16, width: 48, bottom: 24, height: 72, notes: 'Bedroom 3.' },
+  { id: 'U11', type: 'window', at: 76, width: 60, bottom: 24, height: 72, notes: 'Bedroom 3: the larger east window, 5′-0″ × 6′-0″ (version 7).' },
+];
+const br3 = v7.upper.rooms.find((r) => r.name === 'Bedroom 3');
+br3.notes = br3.notes.replace('U6 to the east', 'U6 and the larger U11 to the east');
 
 export default v7;

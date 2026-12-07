@@ -401,6 +401,25 @@ export function buildHouse(cfg, focus) {
       const gb = Math.min(0, grade - 0.6);
       const topAt = roof && spec.exterior ? (lx) => roof.heightAt(...toWorld(lx, -t)) - (roof.under ?? 0) : null;
       fin.add(masonryWall(spec.exterior ? [M.cmuOut, M.cmuIn, M.cmuOut] : [M.cmuIn, M.cmuIn, M.cmuIn], L, t, gb, H, ops, topAt)); // (outside walls' ends and top match their outside face)
+      // stone wainscot on an outside wall (palette.wainscot: { height, cap, depth, color }):
+      // stacked stone veneer from the ground up to `height` above the floor, broken at doors,
+      // under a projecting stone cap; the wall's own finish carries on above
+      const ws = cfg.palette.wainscot;
+      if (ws && spec.exterior) {
+        const sd = ws.depth ?? 2, top = ws.height ?? 33, capH = ws.cap ?? 3;
+        // run past the corners so the veneer wraps round them (walls along z start inside the others)
+        const e = (fr.along === 'z' ? t : 0) + sd;
+        M.wainscot ??= new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.92, map: stoneTexture(ws.color || '#8c8f93') });
+        M.wainscotCap ??= std(ws.capColor || '#9a9a96', 0.85);
+        const sw = new THREE.Group();
+        fin.add(sw);
+        const sops = ops.map((o) => ({ ...o, start: o.start + e, bottom: o.bottom - gb }));
+        for (const r of panelRects(L + 2 * e, top - gb, sops)) wallBox(sw, M.wainscot, r.x - e, r.y + gb, -t - sd, r.w, r.h, sd);
+        const doors = ops.filter((o) => o.bottom < top).map((o) => [o.start + e, o.start + o.width + e]);
+        for (const [a0, a1] of freeIntervals(L + 2 * e, doors)) addBox(sw, M.wainscotCap, a0 - e - (a0 < 0.01 ? 1 : 0), top, -t - sd - 1.5, a1 - a0 + (a0 < 0.01 ? 1 : 0) + (a1 > L + 2 * e - 0.01 ? 1 : 0), capH, sd + 1.5);
+        tag(sw, { id: `${spec.id} (stone wainscot)`, type: 'Stone wainscot', height: top - grade, materials: ['stoneWainscot'],
+          notes: `Stacked stone veneer from the ground to ${fmtIn(top)} above the floor, under a ${fmtIn(capH)} stone cap; the siding starts above it.` });
+      }
       const blocks = blockFraming(M.cmuBlock, L, t, H, ops, topAt, grade);
       blocks.visible = false;
       g.add(blocks);

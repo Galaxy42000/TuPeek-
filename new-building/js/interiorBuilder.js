@@ -245,31 +245,40 @@ export function fixture(g, ctx, I, it) {
     case 'awning': {
       // modern canopy cantilevered off the wall (back at z = 0, projecting `depth`):
       // a black steel frame and deck, cedar slats underneath with LED downlights, and
-      // slim tie rods from the front edge up to the wall every 8′ or so. `slope` (rise per
-      // inch of run, 0 = flat) tips it down away from the wall so leaves and twigs slide off;
-      // `bottom` is the underside at the wall.
-      const b = it.bottom ?? 96, h = it.thickness ?? 8, cedar = std(it.slats || '#b88d5e', 0.7);
-      const ang = Math.atan(it.slope ?? 0);
-      const c = new THREE.Group(); // the canopy, pivoting on the top of its back edge
-      c.position.set(0, b + h, 0);
-      c.rotation.x = ang;
-      g.add(c);
-      addBox(c, I.blackMetal, 0, -h, 0, w, h, 2); // ledger on the wall
-      addBox(c, I.blackMetal, 0, -h, d - 2, w, h, 2); // front fascia
-      addBox(c, I.blackMetal, 0, -h, 2, 2, h, d - 4); // ends
-      addBox(c, I.blackMetal, w - 2, -h, 2, 2, h, d - 4);
-      addBox(c, I.blackMetal, 2, -1.25, 2, w - 4, 1.25, d - 4); // deck
-      for (let z = 3; z + 3 <= d - 3; z += 4) addBox(c, cedar, 2.5, -h + 1, z, w - 5, 0.75, 3, { cast: false });
+      // slim tie rods from the front edge up to the wall every 8′ or so. The underside is
+      // level at `bottom`; with `slope` (rise per inch of run) the top falls from the wall to
+      // the front, so the canopy is a wedge, deepest at the wall and `thickness` at the front,
+      // and leaves and twigs slide off.
+      const b = it.bottom ?? 96, hf = it.thickness ?? 8, sl = it.slope ?? 0, hb = hf + sl * d;
+      const cedar = std(it.slats || '#b88d5e', 0.7);
+      addBox(g, I.blackMetal, 0, b, 0, w, hb, 2); // ledger on the wall
+      addBox(g, I.blackMetal, 0, b, d - 2, w, hf, 2); // front fascia
+      // the ends: wedge-shaped plates
+      const end = new THREE.Shape([new THREE.Vector2(0, b), new THREE.Vector2(-d, b), new THREE.Vector2(-d, b + hf), new THREE.Vector2(0, b + hb)]);
+      const endGeo = new THREE.ExtrudeGeometry(end, { depth: 2, bevelEnabled: false }).rotateY(Math.PI / 2);
+      for (const x of [0, w - 2]) {
+        const m = new THREE.Mesh(endGeo, I.blackMetal);
+        m.position.x = x;
+        m.castShadow = m.receiveShadow = true;
+        g.add(m);
+      }
+      // the deck on top, following the slope
+      const ang = Math.atan2(hb - hf, d), len = Math.hypot(d, hb - hf);
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(w, 1.25, len), I.blackMetal);
+      deck.position.set(w / 2, b + (hb + hf) / 2 - 0.62, d / 2);
+      deck.rotation.x = ang;
+      deck.castShadow = deck.receiveShadow = true;
+      g.add(deck);
+      // level underside: cedar slats and LED downlights
+      for (let z = 3; z + 3 <= d - 3; z += 4) addBox(g, cedar, 2.5, b + 1, z, w - 5, 0.75, 3, { cast: false });
       for (let x = 24; x < w - 12; x += 48) {
         const m = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.2, 20), I.led);
-        m.position.set(x, -h + 0.9, d / 2);
-        c.add(m);
+        m.position.set(x, b + 0.9, d / 2);
+        g.add(m);
       }
-      // the front top corner, where the tie rods meet the canopy (in g's frame)
-      const fy = b + h - 0.5 - Math.sin(ang) * (d - 3), fz = Math.cos(ang) * (d - 3);
       const rodTop = it.rodTop ?? b + 34, n = Math.max(2, Math.round(w / 96) + 1);
       for (let i = 0; i < n; i++) {
-        const x = 6 + ((w - 12) * i) / (n - 1), a = new THREE.Vector3(x, fy, fz), e = new THREE.Vector3(x, rodTop, 0.5);
+        const x = 6 + ((w - 12) * i) / (n - 1), a = new THREE.Vector3(x, b + hf - 0.5, d - 3), e = new THREE.Vector3(x, rodTop, 0.5);
         const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, a.distanceTo(e), 10), I.blackMetal);
         rod.position.copy(a).lerp(e, 0.5);
         rod.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), e.clone().sub(a).normalize());
