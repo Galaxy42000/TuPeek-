@@ -32,6 +32,14 @@ An interactive 3D model of a new building, using the same browser viewer as the 
   - a 6′-deep covered front porch the length of the south side on cedar posts over a concrete slab;
   - a sloped canopy over the north door;
   - the screened patio upstairs.
+  - **Landscaping** (Surroundings, on when it opens):
+    - the mature hardwoods kept 25′+ from the house, with the woods beyond;
+    - a lawn clearing, and the gravel drive up the east side to the existing garage;
+    - a bluestone walk to the porch;
+    - native shade beds round the foundation (rhododendron, mountain laurel, ferns, hostas, coneflower, black-eyed Susan, little bluestem, low junipers under the storefront);
+    - a rain garden for the downspouts and new understory trees (dogwood, serviceberry, redbud);
+    - a bluestone fire-pit patio facing the mountain;
+    - split rail along the road.
 
 Versions 2 to 9 are built from version 1, so changes to its shell, finishes and awnings carry over. The side-by-side view is `rooms/both.js` (`twins` in `js/houseBuilder.js`); stairs can also run east–west (`along: 'x'`).
 
