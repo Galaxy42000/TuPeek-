@@ -15,7 +15,7 @@ import { siteLandscape } from './landscape.js';
 //  • a grey brick wainscot about 2′-7″ high round the base, under a cast stone cap, to take splash and
 //    wet leaves at grade;
 //  • 2′ overhangs with warm cedar soffits;
-//  • a covered front porch the full length of the south side, 4′ deep on cedar posts set on
+//  • a covered front porch the full length of the south side, 6′ deep on cedar posts set on
 //    grey brick piers, over a concrete slab, keeping snow off both entry doors; a sloped canopy over the north door;
 //  • the screened patio upstairs (worth having in the woods) kept from version 6.
 //  Inches, plan directions, as in building.js.
@@ -28,7 +28,7 @@ v9.versionLabel = 'Version 9<br><small>Mountain modern · site design</small>';
 v9.style = { ...v9.style, exterior: 'Mountain modern' };
 
 const D = 240.5, EXTU = 6.5, PITCH = 8 / 12, ROOF_DEPTH = 13.5;
-const PORCH = 48; // front porch (roof and slab) depth, 4′-0″
+const PORCH = 72; // front porch (roof and slab) depth, 6′-0″
 Object.assign(v9.palette, {
   siding: '#c4b79c', // upper floor and gables: warm oat board-and-batten
   cmuClad: '#3b3e41', // first floor: dark grey board-and-batten over the block (and up to the porch roof)
@@ -58,13 +58,27 @@ Object.assign(south, {
   id: 'Front porch', type: 'Covered front porch', x: 12, width: 456, depth: PORCH, bottom: 100, thickness: 8, slope: 3 / 12,
   posts: true, postBase: -0.5, postSpacing: 108, postSize: 7.5, postColor: '#9a6f45', slats: '#b98654', materials: ['porchRoof'],
   piers: { size: 16, height: 30, cap: 2, color: '#7b7e82', mortar: '#b3b2ad', capColor: '#a7a7a2' },
-  notes: 'Covered porch the length of the south side, 4′-0″ deep, its roof sloped 3-in-12 to shed snow and leaves, on 8×8 cedar posts standing on 16″ square grey brick piers 2′-6″ high (cast stone caps, matching the brick wainscot); cedar ceiling with LED downlights; concrete slab floor. Keeps both entry doors (D3 and D4) out of the weather. ⚠ Footings for the piers and the ledger on the block to be engineered.',
+  notes: 'Covered porch the length of the south side, 6′-0″ deep, its roof sloped 3-in-12 to shed snow and leaves, on 8×8 cedar posts standing on 16″ square grey brick piers 2′-6″ high (cast stone caps, matching the brick wainscot); cedar ceiling with LED downlights; concrete slab floor. Keeps both entry doors (D3 and D4) out of the weather. ⚠ Footings for the piers and the ledger on the block to be engineered.',
 });
 Object.assign(north, { slope: 3 / 12, bottom: 96, rodTop: 134, slats: '#b98654' });
 // the first floor's dark grey siding carries up the second-floor walls to the top of the
-// porch roof where it meets the south wall, all the way round (with the 4′ porch that is
-// 10′-0″, the top of the block, so the band adds nothing; deepen the porch and it rises)
+// porch roof where it meets the south wall (10′-6″ above the floor), all the way round
 U.palette = { ...(U.palette || {}), upperBand: { height: south.bottom + south.thickness + south.slope * south.depth - U.floor } };
+// two triangular screened windows in the west gable, over the patio's screens: one under
+// each slope of the roof, either side of a post under the ridge, from 4″ over the top of the
+// wall (9′-0″) to 6″ under the roof
+{
+  const west = U.walls.find((w) => w.id === 'Patio west side');
+  const L = west.z1 - west.z0, c = L / 2, post = 5.5, y0 = U.height + 4, inset = 6;
+  const top = (u) => U.height + PITCH * Math.min(u, L - u); // the wall's top under the roof
+  const u0 = (y0 + inset - U.height) / PITCH, u1 = c - post / 2, h = top(u1) - inset - y0;
+  const notes = 'Triangular screened window in the gable over the screened patio, under the roof slope; insect screen in a black aluminium frame.';
+  west.openings.push(
+    { id: 'Patio west gable screen 1', type: 'screen', at: u0, width: u1 - u0, bottom: y0, height: h, shape: [[0, 0], [u1 - u0, 0], [u1 - u0, h]], materials: ['screen'], notes },
+    { id: 'Patio west gable screen 2', type: 'screen', at: c + post / 2, width: u1 - u0, bottom: y0, height: h, shape: [[0, 0], [u1 - u0, 0], [0, h]], materials: ['screen'], notes },
+  );
+}
+
 v9.stoneSteps = [
   ...(v9.stoneSteps || []),
   { id: 'Porch slab', material: 'concrete', type: 'Concrete porch slab', box: [12, D, 468, D + PORCH], top: -0.5, materials: ['porchSlab'], notes: 'Under the front porch, sloped ⅛″ per foot away from the house.' },

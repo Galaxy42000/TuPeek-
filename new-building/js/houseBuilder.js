@@ -385,6 +385,9 @@ export function buildHouse(cfg, focus) {
       ...o,
       start: fr.flip ? L - o.at - o.width : o.at,
       hingeSide: o.hinge === fr.leftEnd ? 'left' : 'right',
+      // a shaped opening (o.shape: [[u, v], …] from its `at` corner and bottom, u the same
+      // way as `at`, e.g. a triangle under a gable): its outline in the wall's own frame
+      points: o.shape ? o.shape.map(([u, v]) => [fr.flip ? L - o.at - u : o.at + u, (o.bottom ?? 0) + v]) : undefined,
     }));
 
     // steel beams running inside this wall are left exposed: cut the wall away around them
@@ -1052,7 +1055,8 @@ function masonryWall(mats, L, t, y0, H, ops, topAt) {
   const shape = new THREE.Shape(pts);
   for (const o of ops) {
     const x0 = o.start, x1 = o.start + o.width, b = o.bottom, h = o.bottom + o.height;
-    shape.holes.push(new THREE.Path([new THREE.Vector2(x0, b), new THREE.Vector2(x0, h), new THREE.Vector2(x1, h), new THREE.Vector2(x1, b)]));
+    if (o.points) shape.holes.push(new THREE.Path(o.points.map(([x, y]) => new THREE.Vector2(x, y))));
+    else shape.holes.push(new THREE.Path([new THREE.Vector2(x0, b), new THREE.Vector2(x0, h), new THREE.Vector2(x1, h), new THREE.Vector2(x1, b)]));
   }
   const geo = new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false });
   // the lids are one group, the face at z = 0 (outside, here) first: split them

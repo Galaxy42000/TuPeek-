@@ -410,6 +410,24 @@ export function fixture(g, ctx, I, it) {
 // a dark frame round the opening and insect screen across the middle of the wall.
 export function screenOpening(parent, ctx, I, o, t) {
   const { start: x, width: w, bottom: y, height: h } = o, Fm = ctx.M.frame;
+  if (o.points) {
+    // a shaped screen (a triangle in a gable): a 1½″ frame along each edge, the screen
+    // inside it
+    const P = o.points, n = P.length;
+    for (let i = 0; i < n; i++) {
+      const [ax, ay] = P[i], [bx, by] = P[(i + 1) % n];
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(bx - ax, by - ay) + 1.5, 1.5, 1.5), Fm);
+      bar.position.set((ax + bx) / 2, (ay + by) / 2, -t / 2);
+      bar.rotation.z = Math.atan2(by - ay, bx - ax);
+      bar.castShadow = true;
+      parent.add(bar);
+    }
+    const cx = P.reduce((a, p) => a + p[0], 0) / n, cy = P.reduce((a, p) => a + p[1], 0) / n;
+    const screen = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(P.map(([px, py]) => new THREE.Vector2(px + (cx - px) * 0.03, py + (cy - py) * 0.03)))), I.screen);
+    screen.position.z = -t / 2;
+    parent.add(screen);
+    return;
+  }
   addBox(parent, Fm, x, y, -t / 2 - 0.75, w, 1.5, 1.5);
   addBox(parent, Fm, x, y + h - 1.5, -t / 2 - 0.75, w, 1.5, 1.5);
   addBox(parent, Fm, x, y + 1.5, -t / 2 - 0.75, 1.5, h - 3, 1.5);
