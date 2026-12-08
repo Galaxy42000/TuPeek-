@@ -25,4 +25,13 @@ Object.assign(v8.roof, {
 });
 // the south slope's 4′ lap over the ridge and its raised eave make the roof taller: the
 // knee braces still start above the second floor walls
+
+// the first-floor awnings reach 6″ past the 4′ roof overhang above them: 4′-6″ deep
+// (the north one hangs off the north wall, so its plan position moves out with it)
+for (const f of v8.fixtures) if (f.kind === 'awning' && !f.posts) {
+  const depth = (f.facing === 'north' ? v8.roof.overhangNorth : v8.roof.overhangSouth) ?? v8.roof.overhang;
+  f.depth = depth + 6;
+  if (f.facing === 'north') f.z = -f.depth;
+  f.notes = f.notes.replace(/3′-6″ out|3′-6″ deep/, '4′-6″ deep') + ' Version 8: 4′-6″ deep, 6″ past the roof overhang above.';
+}
 export default v8;
