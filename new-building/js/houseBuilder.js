@@ -674,7 +674,7 @@ export function buildHouse(cfg, focus) {
   // timber rafters across the ridge (along z), just under the roof sheathing, with beams under
   // their ends and posts down to the floor where there is no wall
   if (roof) for (const er of cfg.exposedRafters || []) {
-    const eg = new THREE.Group(), T = M.timber, under = (x, z) => roof.heightAt(x, z) - 4.5; // underside of the sheathing
+    const eg = new THREE.Group(), T = er.material === 'aluminium' ? I.blackMetal : M.timber, under = (x, z) => roof.heightAt(x, z) - (er.top ?? 4.5); // underside of the sheathing
     root.add(eg);
     const beam = (a, b, w, d) => {
       const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), len = A.distanceTo(B);
@@ -685,15 +685,8 @@ export function buildHouse(cfg, focus) {
       eg.add(m);
     };
     const d = er.depth ?? 9.25, w = er.width ?? 3.5, sp = er.spacing ?? 24;
-    // the cedar roof decking they carry, seen from below (shown even where the viewer hides the roof)
-    {
-      const c = [[er.x0, er.z0], [er.x1, er.z0], [er.x1, er.z1], [er.x0, er.z1]].map(([x, z]) => [x, roof.heightAt(x, z) - 4.3, z]);
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute([...c[0], ...c[1], ...c[2], ...c[0], ...c[2], ...c[3]], 3));
-      geo.setAttribute('uv', new THREE.Float32BufferAttribute([er.x0, er.z0, er.x1, er.z0, er.x1, er.z1, er.x0, er.z0, er.x1, er.z1, er.x0, er.z1], 2));
-      geo.computeVertexNormals();
-      eg.add(new THREE.Mesh(geo, M.ceilingWood));
-    }
+    // (er.material 'aluminium': black aluminium, as a pergola; else timber; er.top: inches
+    // from the roof surface down to the rafters' tops)
     for (let x = er.x0 + w / 2 + 2; x <= er.x1 - w / 2; x += sp) beam([x, under(x, er.z0) - d / 2, er.z0], [x, under(x, er.z1) - d / 2, er.z1], w, d);
     for (const bm of er.beams || []) {
       const bd = bm.depth ?? 9.25, y = (x, z) => under(x, z) - d - bd / 2;

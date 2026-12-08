@@ -90,12 +90,19 @@ export function buildRoof(cfg, M) {
   const { P, vm, along, across } = g;
   const ua = g.u0 - K, ub = g.u1 + K; // ends of the roof, past the gables
   const outVec = (s, vec) => [vec[0] * s, vec[1] * s];
-  // each slope: its eave (v of the roof edge past the wall), its high edge and its height
-  const slopes = g.slopes.map((q) => ({ ...q, v: q.wall + q.out * (q.out < 0 ? R.overhangNorth ?? O : R.overhangSouth ?? O) }));
+  // each slope: its eave (v of the roof edge past the wall), its high edge and its height;
+  // R.open: [{ side, to }] leaves a slope off from the u0 end (west, or north with the ridge
+  // along z) to u = to, open to the sky (a pergola over a porch); a = where the slope starts
+  const alongZ = R.ridge === 'z';
+  const sideOf = (q) => (q.out < 0 ? (alongZ ? 'west' : 'north') : alongZ ? 'east' : 'south');
+  const slopes = g.slopes.map((q) => {
+    const cut = (R.open || []).find((o) => o.side === sideOf(q));
+    return { ...q, v: q.wall + q.out * (q.out < 0 ? R.overhangNorth ?? O : R.overhangSouth ?? O), a: cut ? cut.to : ua, cut: !!cut };
+  });
 
   // the slopes: roofing on top, the underside of the sheathing 4″ below
   for (const q of slopes) {
-    const pts = [P(ua, q.h(q.v), q.v), P(ub, q.h(q.v), q.v), P(ub, q.h(q.top), q.top), P(ua, q.h(q.top), q.top)];
+    const pts = [P(q.a, q.h(q.v), q.v), P(ub, q.h(q.v), q.v), P(ub, q.h(q.top), q.top), P(q.a, q.h(q.top), q.top)];
     group.add(face(pts, M.shingles, along));
     group.add(face(pts.map(([x, y, z]) => [x, y - 4, z]), M.roofUnder, along));
   }
@@ -103,9 +110,9 @@ export function buildRoof(cfg, M) {
   // fascia: level along the eaves, sloped up the rakes at both gable ends, and along the
   // free high edge of a split gable's upper slope
   for (const q of slopes) {
-    board(group, M.fascia, P(ua, q.h(q.v), q.v), P(ub, q.h(q.v), q.v), F, outVec(q.out, across));
-    for (const [u, s] of [[ua, -1], [ub, 1]]) board(group, M.fascia, P(u, q.h(q.v), q.v), P(u, q.h(q.top), q.top), F, outVec(s, along));
-    if (q.high && g.split) board(group, M.fascia, P(ua, q.h(q.top), q.top), P(ub, q.h(q.top), q.top), F, outVec(-q.out, across));
+    board(group, M.fascia, P(q.a, q.h(q.v), q.v), P(ub, q.h(q.v), q.v), F, outVec(q.out, across));
+    for (const [u, s] of [[q.a, -1], [ub, 1]]) board(group, M.fascia, P(u, q.h(q.v), q.v), P(u, q.h(q.top), q.top), F, outVec(s, along));
+    if (q.high && g.split) board(group, M.fascia, P(q.a, q.h(q.top), q.top), P(ub, q.h(q.top), q.top), F, outVec(-q.out, across));
   }
 
   // split gable: the clerestory wall along the ridge line, from the lower slope's ceiling up
@@ -160,7 +167,7 @@ export function buildRoof(cfg, M) {
       group.add(m);
     };
     for (const q of slopes) {
-      for (let u = g.u0 + 12; u < g.u1 - 6; u += 24) {
+      for (let u = Math.max(g.u0, q.a) + 12; u < g.u1 - 6; u += 24) {
         const yw = q.h(q.wall) - 4 - 3.5, ye = q.h(q.v - q.out * 3) - 4 - 3.5;
         beam(P(u, yw, q.wall), P(u, ye, q.v - q.out * 3), 3, 7); // rafter tail
       }

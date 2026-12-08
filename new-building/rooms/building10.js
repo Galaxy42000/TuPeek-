@@ -43,16 +43,19 @@ U.guards = [
 // no timber brackets over the open porch at the west gable: there is no wall under them
 v10.roof.noBrackets = [{ end: 'west', from: 0, to: ZD + EXTU }];
 
-// the open porch: an open-rafter ceiling, no boards. The cedar underside of the roof shows
-// between exposed timber rafters (4×10 at 24″), carried along the open north and west
-// edges on 6×10 beams and an 8×8 corner post; the screened half keeps its cedar ceiling.
+// the open porch: a pergola. The north slope of the roof stops at the porch's east edge, so
+// the porch is open to the sky between black aluminium rafters (2×8 profiles at 16″), which
+// carry on the roof's slope from the clerestory wall out to the eave line, on black aluminium
+// beams along the open north and west edges and a corner post. The screened half keeps its
+// roof and cedar ceiling.
+v10.roof.open = [{ side: 'north', to: PX }];
 U.roofCeilings = U.roofCeilings.map((c) => (c.id === 'Patio ceiling' ? { ...c, z0: ZD + EXTU, notes: 'Over the screened porch: tongue-and-groove cedar boards following the roof.' } : c));
 U.exposedRafters = [{
-  id: 'Open-rafter ceiling', x0: 0, x1: PX, z0: -18, z1: ZD, spacing: 24, width: 3.5, depth: 9.25,
-  beams: [{ from: [4, 4], to: [PX, 4], width: 5.5, depth: 9.25 }, { from: [4, 4], to: [4, ZD], width: 5.5, depth: 9.25 }],
-  posts: [{ x: 4.5, z: 4.5, size: 7.5 }],
-  materials: ['openRafters'],
-  notes: 'Open-rafter ceiling over the open porch: 4×10 Douglas fir rafters at 24″ under the cedar roof decking, on 6×10 beams along the open north and west edges and an 8×8 corner post. ⚠ To be engineered.',
+  id: 'Pergola', material: 'aluminium', x0: 0, x1: PX - 2, z0: -18, z1: ZD, spacing: 16, width: 2, depth: 7.25, top: 1,
+  beams: [{ from: [4, 4], to: [PX, 4], width: 4, depth: 9 }, { from: [4, 4], to: [4, ZD], width: 4, depth: 9 }],
+  posts: [{ x: 4, z: 4, size: 6 }],
+  materials: ['pergola'],
+  notes: 'Pergola over the open porch, open to the sky: black powder-coated aluminium rafters (2×8 profiles, 16″ on centre) on aluminium beams along the open north and west edges and a 6×6 corner post. ⚠ Footing for the post through the deck, and the connections, to be engineered.',
 }];
 
 // the two halves as rooms
@@ -62,7 +65,7 @@ U.rooms = [
   { ...patio, name: 'Screened porch', z0: ZD + EXTU, labelAt: undefined, views: { eye: { pos: [140, 62, 225], target: [10, 40, 140] } },
     notes: 'The south half of the porch: covered by the roof and enclosed with insect screens above 36″ walls; the glass door from the hall, and a screen door out to the open porch.' },
   { ...patio, name: 'Open porch', x0: 3, z0: 3, z1: ZD, labelAt: undefined, lights: [], views: { eye: { pos: [140, 62, 110], target: [10, 40, 10] } },
-    notes: 'The north half of the porch: open to the air under the roof, with modern black steel railings on the north and west sides. ⚠ Porcelain pavers on a waterproof deck, sloped to drain.' },
+    notes: 'The north half of the porch: open to the sky under a black aluminium pergola, with modern black steel railings on the north and west sides. ⚠ Exposed to rain and snow: porcelain pavers on pedestals over a waterproof deck that drains, rated for freeze-thaw.' },
 ];
 U.fixtures = U.fixtures.map((f) => (f.id === 'Lounge chair' ? { ...f, z: 140 } : f));
 

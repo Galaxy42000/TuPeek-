@@ -297,6 +297,8 @@ export function roofFraming(cfg, mat) {
       // split gable: each slope's rafters run from its eave to its own high edge (the lower
       // slope to the clerestory wall, the upper one on past it, over the lower roof)
       for (const q of g.slopes) {
+        const open = (R.open || []).find((o) => o.side === (q.out < 0 ? (R.ridge === 'z' ? 'west' : 'north') : R.ridge === 'z' ? 'east' : 'south'));
+        if (open && u < open.to) continue; // (no roof there: a pergola)
         const ve = q.wall + q.out * (q.out < 0 ? R.overhangNorth ?? O : R.overhangSouth ?? O), vt = q.high ? q.top : g.vm + q.out * 2.75;
         fm.add(g.P(u, q.h(ve) - c, ve), g.P(u, q.h(vt) - c, vt), n, T, rd);
       }
