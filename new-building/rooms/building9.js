@@ -108,13 +108,11 @@ v9.environment = {
     // bluestone: a step from the parking spur onto the west end of the porch, and from the
     // north door across the planting to the drive
     { kind: 'flagstone', shape: [[-30, 262], [14, 262], [14, 306], [-30, 306]], feather: 3 },
-    { kind: 'flagstone', shape: [[312, -40], [352, -40], [352, -182], [312, -182]], feather: 3 },
+    { kind: 'flagstone', shape: [[312, -8], [352, -8], [352, -182], [312, -182]], feather: 3 },
     // bluestone patio and fire pit on the east side (the old drive), and the path to it from the north door
     { kind: 'flagstone', shape: [790, 30, 140, 100, 0.15], feather: 6, wobble: 0.08 },
     { kind: 'flagstone', shape: [[352, -112], [730, -112], [730, -40], [700, -40], [700, -82], [352, -82]], feather: 3 },
-    // mulched planting beds round the foundation
-    { kind: 'mulch', shape: [150, -34, 155, 26, 0.85], feather: 8, wobble: 0.08 }, // north, west of the door
-    { kind: 'mulch', shape: [430, -34, 48, 26, 0.85], feather: 8, wobble: 0.08 }, // north, east of the door
+    // mulched planting beds round the foundation (none on the north side: lawn up to the wall)
     { kind: 'mulch', shape: [-34, 115, 26, 115, 0.85], feather: 8, wobble: 0.08 }, // west
     { kind: 'mulch', shape: [140, 338, 122, 22, 0.85], feather: 8, wobble: 0.08 }, // along the porch
     { kind: 'mulch', shape: [400, 338, 70, 22, 0.85], feather: 8, wobble: 0.08 },
@@ -133,10 +131,6 @@ v9.environment = {
   // (gaps: the drive to the road, and the drive and clearing to the garage)
   woods: { count: 57, r0: 1150, r1: 3000, spacing: 260, pines: 0.25, seed: 19, gaps: [[100, 125], [280, 330]] },
   shrubs: [
-    // north side (shade): rhododendron and mountain laurel, ferns between
-    { kind: 'shrub', row: [[20, -38], [270, -38]], every: 62, size: 64, height: 58, color: '#2f5a33' },
-    { kind: 'shrub', row: [[395, -38], [465, -38]], every: 60, size: 56, height: 50, color: '#3d6a38' },
-    { kind: 'fern', row: [[40, -14], [280, -14]], every: 34, size: 30, skip: 0.2 },
     // west side: ferns and hostas
     { kind: 'fern', row: [[-30, 20], [-30, 220]], every: 32, size: 30 },
     { kind: 'hosta', row: [[-46, 40], [-46, 200]], every: 44, size: 30, skip: 0.2 },
