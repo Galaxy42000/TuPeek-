@@ -25,7 +25,7 @@ export default {
   outlet: { name: 'Outlet', Note: '⚠ Assumed from the ⌽ symbol on the plan' },
 
   // the new interior and second floor
-  awning: { name: 'Awning', Material: 'Black powder-coated steel frame, deck and tie rods; cedar slat soffit; LED downlights', Note: '⚠ To be engineered' },
+  awning: { name: 'Awning', Material: 'Black powder-coated steel frame and tie rods; standing-seam metal top (raised seams every 16″) to match the roof; cedar slat soffit; LED downlights', Note: '⚠ To be engineered' },
   maple: { name: 'Cabinets', Material: 'Natural maple, flat-panel (slab) doors, clear matte finish', Note: '⚠ Maker not chosen yet' },
   drywall: { name: 'Walls', Material: 'Gypsum board (drywall) on 2×4 studs, painted white, flush (no baseboard)' },
   drywallCeiling: { name: 'Ceiling', Material: 'Gypsum board, painted flat white' },
@@ -45,7 +45,9 @@ export default {
   porchRoof: { name: 'Front porch', Material: 'Standing-seam metal roof sloped 3-in-12 on a timber frame, 8×8 cedar posts, cedar ceiling, LED downlights', Note: 'Version 9 · ⚠ To be engineered' },
   porchSlab: { name: 'Porch slab', Material: 'Broom-finished concrete on gravel, sloped to drain', Note: 'Version 9' },
   pergola: { name: 'Pergola', Material: 'Black powder-coated aluminium rafters, beams and post', Note: 'Version 10 · ⚠ To be engineered' },
-  roofMetal: { name: 'Roof', Material: 'White standing-seam metal roof, 16″ panels, 5-in-12 pitch', Note: '⚠ Maker and gauge not chosen yet' },
+  glassEntryDoor: { name: 'Entry door', Material: 'Full-lite fiberglass entry door: insulated low-E tempered glass in a fiberglass border (5″ stiles and top rail, 10″ bottom rail), painted to match the trim', Size: '3′-0″ × 7′-0″', Note: '⚠ Maker not chosen yet' },
+  cornerFlashing: { name: 'Corner flashing', Material: 'Formed metal outside corner trim, 4″ × 4″, painted to match the dark siding; the siding panels tuck into it', Note: '⚠ Gauge and maker not chosen yet' },
+  roofMetal: { name: 'Roof', Material: 'White standing-seam metal roof, 16″ panels with raised 1½″ seams, 5-in-12 pitch', Note: '⚠ Maker and gauge not chosen yet' },
   ledLights: { name: 'Lighting', Material: '4″ recessed LED wafer lights, 2700–3000 K, dimmable; LED tape under the kitchen uppers and the stair treads', Note: '⚠ Fixtures not chosen yet' },
 
   // used by the viewer's Framing layer (js/houseBuilder.js refers to these keys)

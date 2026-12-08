@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { seamRibs } from './roofBuilder.js';
 import { addBox, addMesh } from './geometry.js';
 import * as F from './fixtures.js';
 
@@ -282,6 +283,20 @@ export function fixture(g, ctx, I, it) {
       deck.rotation.x = ang;
       deck.castShadow = deck.receiveShadow = true;
       g.add(deck);
+      // roofed with the house's standing-seam metal: panels with a raised seam every 16″
+      // running down the slope from the wall to the front edge
+      if (ctx.M.roofSeam) {
+        const top = new THREE.PlaneGeometry(w - 0.5, len - 0.25).rotateX(-Math.PI / 2);
+        const tp = top.attributes.position, tu = top.attributes.uv;
+        for (let i = 0; i < tp.count; i++) tu.setXY(i, tp.getX(i) + w / 2, tp.getZ(i));
+        const sheet = new THREE.Mesh(top, ctx.M.shingles);
+        sheet.position.y = 0.64;
+        sheet.receiveShadow = true;
+        deck.add(sheet);
+        const us = [];
+        for (let u = -w / 2 + 0.55 ; u < w / 2 - 1; u += 16) us.push(u);
+        deck.add(seamRibs(us.filter((u) => u > -w / 2 + 1), (u, v) => [u, 0.64, v], -len / 2 + 0.125, len / 2 - 0.125, ctx.M.roofSeam, { h: 1.25 }));
+      }
       // level underside: cedar slats and LED downlights
       for (let z = 3; z + 3 <= d - 3; z += 4) addBox(g, cedar, 2.5, b + 1, z, w - 5, 0.75, 3, { cast: false });
       for (let x = 24; x < w - 12; x += 48) {

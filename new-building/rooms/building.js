@@ -71,7 +71,8 @@ const GREAT_ROOM = { eye: { pos: [212, 62, 222], target: [455, 42, 70] } };
 // windows: ⚠ 4′-0″ tall on a 3′-4″ sill (5 courses up), heads at HEAD
 const win = (id, at, width, notes) => ({ id, type: 'window', at, width, bottom: HEAD - 48, height: 48, materials: ['windowTbd'], notes });
 // doors: 3′-0″ × 7′-0″ hollow metal, ⚠ height assumed
-const door = (id, at, hinge, notes) => ({ id, type: 'door', door: 'swing', hinge, at, width: 36, height: 84, notes });
+// entry doors: full-lite glass in a fiberglass border (stiles and rails), 3′-0″ × 7′-0″
+const door = (id, at, hinge, notes) => ({ id, type: 'door', door: 'swing', hinge, at, width: 36, height: 84, lites: 1, glass: 'clear', frame: 'fiberglass', materials: ['glassEntryDoor'], notes });
 
 const building = {
   id: 'building',

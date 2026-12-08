@@ -67,6 +67,27 @@ function face(pts, mat, along) {
   return m;
 }
 
+// The roofing's raised seams as one mesh: at each u in `us`, a rib 1″ wide and 1½″ tall
+// standing on the surface (pos(u, v) → [x, y, z] on it) from v = va to v = vb.
+export function seamRibs(us, pos, va, vb, mat, { w = 1, h = 1.5 } = {}) {
+  const P = [], idx = [];
+  for (const u of us) {
+    const c = [[u - w / 2, 0], [u - w / 2, h], [u + w / 2, h], [u + w / 2, 0]].map(([uu, dy]) => [va, vb].map((v) => { const p = pos(uu, v); return [p[0], p[1] + dy, p[2]]; }));
+    // three long faces (two sides and the top) and the two ends (the material is two-sided)
+    for (const [i, j] of [[0, 1], [1, 2], [2, 3]]) { const n = P.length / 3; P.push(...c[i][0], ...c[i][1], ...c[j][1], ...c[j][0]); idx.push(n, n + 1, n + 2, n, n + 2, n + 3); }
+    for (const e of [0, 1]) { const n = P.length / 3; P.push(...c[0][e], ...c[1][e], ...c[2][e], ...c[3][e]); idx.push(n, n + 1, n + 2, n, n + 2, n + 3); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  m.name = 'roof seams';
+  return m;
+}
+
 // A board hanging below the line a → b (plan points with heights), `drop` deep, 1″ thick,
 // on the side given by out = outward plan unit vector.
 function board(parent, mat, a, b, drop, out) {
@@ -105,6 +126,13 @@ export function buildRoof(cfg, M) {
     const pts = [P(q.a, q.h(q.v), q.v), P(ub, q.h(q.v), q.v), P(ub, q.h(q.top), q.top), P(q.a, q.h(q.top), q.top)];
     group.add(face(pts, M.shingles, along));
     group.add(face(pts.map(([x, y, z]) => [x, y - 4, z]), M.roofUnder, along));
+    // standing-seam metal: a raised seam every 16″ running up the slope, on the seam lines
+    // the panel texture draws
+    if (cfg.palette.roofType === 'metal') {
+      const us = [];
+      for (let u = q.a + 0.55; u < ub - 0.3; u += 16) us.push(u);
+      group.add(seamRibs(us, (u, v) => P(u, q.h(v), v), q.v, q.top, M.roofSeam));
+    }
   }
 
   // fascia: level along the eaves, sloped up the rakes at both gable ends, and along the

@@ -72,6 +72,8 @@ export function buildHouse(cfg, focus) {
     shingles: cfg.palette.roofType === 'metal'
       ? new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.38, metalness: 0.25, side: THREE.DoubleSide, map: standingSeamTexture(cfg.palette.roofMetal || '#f3f3f1') })
       : new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, side: THREE.DoubleSide, map: shingleTexture(cfg.palette.shingles || '#45474b') }),
+    // the raised seams of a metal roof (and the awnings' tops), a touch lighter than the panels
+    roofSeam: new THREE.MeshStandardMaterial({ color: shade(cfg.palette.roofMetal || '#f3f3f1', 0.03), roughness: 0.32, metalness: 0.3, side: THREE.DoubleSide }),
     roofUnder: new THREE.MeshStandardMaterial({ color: cfg.palette.roofUnder || '#d9d6cf', roughness: 0.9, side: THREE.DoubleSide }),
     soffit: std(cfg.palette.soffit || '#f2f0e8', 0.6),
     fascia: new THREE.MeshStandardMaterial({ color: cfg.palette.fascia || '#f4f2ea', roughness: 0.5, side: THREE.DoubleSide }),
@@ -347,6 +349,7 @@ export function buildHouse(cfg, focus) {
   // each wall's drywall/siding goes in its own `finish` group and its studs in a hidden
   // framing mesh, so the Framing checkbox can swap one for the other
   const FM = framingMaterial(), finish = [], framingLayers = [];
+  const cladRuns = []; // outside faces of clad walls, for the corner flashing
   for (const spec of cfg.walls) {
     const fr = SIDES[spec.inside];
     const L = fr.along === 'x' ? spec.x1 - spec.x0 : spec.z1 - spec.z0;
@@ -402,6 +405,7 @@ export function buildHouse(cfg, focus) {
     g.add(fin);
     finish.push(fin);
     const toWorld = (lx, lz) => [ox + lx * Math.cos(fr.rot) + lz * Math.sin(fr.rot), oz - lx * Math.sin(fr.rot) + lz * Math.cos(fr.rot)];
+    const outward = () => { const [p, q] = [toWorld(0, -t), toWorld(0, 0)]; return [Math.sign(Math.round(p[0] - q[0])), Math.sign(Math.round(p[1] - q[1]))]; };
     const cmu = (spec.construction ?? (spec.exterior ? cfg.construction : undefined)) === 'cmu';
     if (cmu) {
       // block faces (painted inside, bare outside), from the footing below grade up to H,
@@ -428,6 +432,7 @@ export function buildHouse(cfg, focus) {
         tag(sw, { id: `${spec.id} (stone wainscot)`, type: 'Stone wainscot', height: top - grade, materials: ['stoneWainscot'],
           notes: `Stacked stone veneer from the ground to ${fmtIn(top)} above the floor, under a ${fmtIn(capH)} stone cap; the siding starts above it.` });
       }
+      if (spec.exterior && cfg.palette.cmuClad) cladRuns.push({ along: fr.along, t, a: toWorld(0, -t), b: toWorld(L, -t), out: outward(), y0: ws ? (ws.height ?? 33) + (ws.cap ?? 3) : gb, y1: H, s: 0 });
       const blocks = blockFraming(M.cmuBlock, L, t, H, ops, topAt, grade);
       blocks.visible = false;
       g.add(blocks);
@@ -447,6 +452,14 @@ export function buildHouse(cfg, focus) {
         M.bandSiding ??= new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.8, map: sidingTexture(cfg.palette.cmuClad || '#34383c') });
         const y0 = -(cfg.wallDrop ?? 0), e = 0.5, bops = ops.map((o) => ({ ...o, start: o.start + e, bottom: o.bottom - y0 }));
         for (const r of panelRects(L + 2 * e, band.height - y0, bops)) sidingBox(fin, M.bandSiding, r.x - e, r.y + y0, -t - 0.5, r.w, r.h, 0.5);
+        // and round the wall's ends (walls along x run past the corners), so the upper siding
+        // on the end grain stops at the band too
+        if (fr.along === 'x') for (const lx of [-0.5, L]) {
+          const m = addBox(fin, M.bandSiding, lx, y0, -t - 0.5, 0.5, band.height - y0, t + 0.5, { cast: false });
+          const pp = m.geometry.attributes.position, uu = m.geometry.attributes.uv;
+          for (let i = 0; i < pp.count; i++) uu.setXY(i, pp.getZ(i) + t / 2, pp.getY(i) + y0 + (band.height - y0) / 2);
+        }
+        cladRuns.push({ along: fr.along, t, a: toWorld(0, -t), b: toWorld(L, -t), out: outward(), y0, y1: band.height, s: 0.5 });
       }
       const studs = wallFraming(FM, L, t, H, ops, topAt, beamCuts);
       studs.visible = false;
@@ -521,6 +534,38 @@ export function buildHouse(cfg, focus) {
     }
   }
   for (const o of imported) if (!o.used) console.warn(`No house wall found for ${o.from} opening ${o.id}`);
+
+  // metal corner flashing on the outside corners of the dark siding (a clad block wall, or
+  // the band of it carried up the second floor): an L of formed metal, 4″ each way, in the
+  // siding's colour, from the stone cap (or the ground) up to the top of the siding. A corner
+  // is where the outside face of a wall along z lines up with the end of one along x.
+  if (cladRuns.length) {
+    M.cornerFlash ??= std(shade(cfg.palette.cmuClad || '#34383c', -0.02), 0.45, 0.35);
+    const W = 4, d = 0.375;
+    for (const A of cladRuns.filter((r) => r.along === 'x')) for (const B of cladRuns.filter((r) => r.along === 'z')) {
+      const oz = A.out[1], ox = B.out[0];
+      for (const p of [A.a, A.b]) {
+        if (Math.abs(B.a[0] - p[0]) > 1) continue;
+        const near = Math.abs(B.a[1] - p[1]) < Math.abs(B.b[1] - p[1]) ? B.a : B.b, far = near === B.a ? B.b : B.a;
+        if (Math.abs(near[1] - p[1]) > A.t + 1.5 || Math.sign(far[1] - p[1]) !== -oz) continue;
+        const other = p === A.a ? A.b : A.a;
+        if (Math.sign(other[0] - p[0]) !== -ox) continue;
+        const y0 = Math.max(A.y0, B.y0), y1 = Math.min(A.y1, B.y1), s = Math.max(A.s, B.s);
+        if (y1 <= y0) continue;
+        const cx = p[0] + ox * s, cz = p[1] + oz * s;
+        const cg = new THREE.Group(), fl = new THREE.Group();
+        cg.add(fl);
+        finish.push(fl);
+        const lo = (c, o, a, b) => Math.min(c + o * a, c + o * b);
+        addBox(fl, M.cornerFlash, lo(cx, ox, -W, d), y0, lo(cz, oz, 0, d), W + d, y1 - y0, d); // on the wall along x
+        addBox(fl, M.cornerFlash, lo(cx, ox, 0, d), y0, lo(cz, oz, -W, d), d, y1 - y0, W + d); // on the wall along z
+        tag(fl, { id: 'Corner flashing', type: 'Outside corner trim', height: y1 - y0, materials: ['cornerFlashing'],
+          notes: `Formed metal outside corner, ${fmtIn(W)} each way, in the siding's colour, ${fmtIn(y1 - y0)} tall; the siding runs into it.` });
+        root.add(cg);
+        walls.push({ name: 'corner', group: cg, center: new THREE.Vector3(cx, (y0 + y1) / 2, cz), normal: new THREE.Vector3(-ox, 0, -oz).normalize() }); // (inward, like the walls)
+      }
+    }
+  }
 
   // white corner boards on the outside corners; each is cut away like a wall
   if (roof) {
@@ -995,6 +1040,15 @@ function masonryWall(mats, L, t, y0, H, ops, topAt) {
   geo.addGroup(lids.start, lids.count / 2, 0);
   geo.addGroup(lids.start + lids.count / 2, lids.count / 2, 1);
   geo.addGroup(sides.start, sides.count, 2);
+  // the extrusion's own UVs turn the texture on its side on the wall's ends and jambs
+  // (vertical siding showed as horizontal lines at the corners): give the sides UVs that
+  // follow the wall instead, u across the face and v up it
+  const pos = geo.attributes.position, nrm = geo.attributes.normal, uvs = geo.attributes.uv;
+  for (let i = sides.start; i < sides.start + sides.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    if (Math.abs(nrm.getX(i)) > 0.5) uvs.setXY(i, z, y);
+    else if (Math.abs(nrm.getY(i)) > 0.5) uvs.setXY(i, x, z);
+  }
   const m = new THREE.Mesh(geo, mats);
   // its true edges for the blueprint (the triangulation would add lines between openings):
   // each outline on both faces, and the corners through the wall
@@ -1109,16 +1163,30 @@ function doorLeaf(parent, ctx, o, t) {
     const zf = out ? 0 : -th;
     const x0 = right ? -lw : 0;
     if (o.lites) {
-      // glass door: a frame in the door's color around `lites` stacked panes of obscure glass
+      // glass door: a frame in the door's color around `lites` stacked panes of obscure glass,
+      // or clear glass (glass: 'clear', a full-lite entry door; frame: 'fiberglass', a fiberglass
+      // border: 5″ stiles and top rail, a 10″ bottom rail, with a raised edge round the glass)
       const mat = o.color ? ctx.color(o.color) : M.door;
-      const stile = 4.75, top = 4.75, bottom = 9, rail = 2.75;
+      const fg = o.frame === 'fiberglass';
+      const stile = fg ? 5 : 4.75, top = fg ? 5 : 4.75, bottom = fg ? 10 : 9, rail = 2.75;
+      const pane = o.glass === 'clear' ? (M.doorGlass ??= new THREE.MeshStandardMaterial({ color: '#c9dde4', roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.28, depthWrite: false })) : M.obscureGlass;
       const lite = (lh - top - bottom - rail * (o.lites - 1)) / o.lites;
       addBox(pivot, mat, x0, 0, zf, stile, lh, th);
       addBox(pivot, mat, x0 + lw - stile, 0, zf, stile, lh, th);
       for (let i = 0; i <= o.lites; i++) {
         const y = i === 0 ? 0 : bottom + i * lite + (i - 1) * rail;
         addBox(pivot, mat, x0 + stile, y, zf, lw - 2 * stile, i === 0 ? bottom : i === o.lites ? top : rail, th);
-        if (i < o.lites) addBox(pivot, M.obscureGlass, x0 + stile, bottom + i * (lite + rail), zf + th / 2 - 0.1, lw - 2 * stile, lite, 0.2, { cast: false });
+        if (i < o.lites) addBox(pivot, pane, x0 + stile, bottom + i * (lite + rail), zf + th / 2 - 0.1, lw - 2 * stile, lite, 0.2, { cast: false });
+      }
+      if (fg) {
+        // the moulded edge round the glass, both faces
+        const gw = lw - 2 * stile, gh = lh - top - bottom, b = 0.75;
+        for (const z of [zf - 0.25, zf + th]) {
+          addBox(pivot, mat, x0 + stile - b, bottom - b, z, gw + 2 * b, b, 0.25, { cast: false });
+          addBox(pivot, mat, x0 + stile - b, bottom + gh, z, gw + 2 * b, b, 0.25, { cast: false });
+          addBox(pivot, mat, x0 + stile - b, bottom, z, b, gh, 0.25, { cast: false });
+          addBox(pivot, mat, x0 + stile + gw, bottom, z, b, gh, 0.25, { cast: false });
+        }
       }
     } else addBox(pivot, M.door, x0, 0, zf, lw, lh, th);
     const kx = right ? -lw + 2.75 : lw - 2.75;
