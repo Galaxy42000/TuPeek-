@@ -169,8 +169,13 @@ export function buildRoof(cfg, M) {
     const spots = g.split
       ? slopes.flatMap((q) => (q.high ? [q.wall + (vm - q.wall) * 0.45] : [q.wall + (vm - q.wall) * 0.45, q.top + q.out * 8]).map((v) => [v, q.h])) // (none under the upper slope's lap: no wall below it)
       : [-0.6, 0, 0.6].map((f) => [vm + f * g.half, g.h]);
+    const alongZ = R.ridge === 'z';
     for (const [uw, s] of [[g.u0, -1], [g.u1, 1]]) {
+      // R.noBrackets: [{ end: 'west' | 'east' | 'north' | 'south', from, to }]: none over that
+      // stretch of a gable end (where there is no wall under them, as over an open porch)
+      const gable = uw === g.u0 ? (alongZ ? 'north' : 'west') : alongZ ? 'south' : 'east';
       for (const [v, hh] of spots) {
+        if ((R.noBrackets || []).some((b) => b.end === gable && v >= b.from && v <= b.to)) continue;
         const y = hh(v) - 4 - 4;
         const end = uw + s * (K - 3);
         beam(P(uw, y, v), P(end, y, v), 6, 8); // outlooker

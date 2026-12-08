@@ -40,6 +40,9 @@ U.guards = [
   { id: 'Porch railing (north)', style: 'rail', from: [2, 2.5], to: [PX, 2.5], height: 42, notes: 'Modern railing: black steel posts, flat top rail and horizontal bars 3½″ apart, 42″ high.' },
   { id: 'Porch railing (west)', style: 'rail', from: [2.5, 2], to: [2.5, ZD], height: 42, notes: 'Modern railing: black steel posts, flat top rail and horizontal bars 3½″ apart, 42″ high.' },
 ];
+// no timber brackets over the open porch at the west gable: there is no wall under them
+v10.roof.noBrackets = [{ end: 'west', from: 0, to: ZD + EXTU }];
+
 // the two halves as rooms
 const patio = U.rooms.find((r) => r.name === 'Screened patio');
 U.rooms = [
