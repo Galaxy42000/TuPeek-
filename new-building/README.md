@@ -41,7 +41,7 @@ An interactive 3D model of a new building, using the same browser viewer as the 
     - a bluestone fire-pit patio on the east side, off the north door by a stone path;
     - split rail along the road.
   - The same landscaping is on versions 7 and 8 (`rooms/landscape.js`, shared). They have no front porch, so their front beds sit against the south wall between the doors, with a bluestone walk from the parking spur to both doors. The drive arcs wide round the north-west corner, about 30′ off the north wall.
-- **Version 10** (`rooms/building10.js`): version 8 with the upstairs porch split in two. The south half stays screened, closed off by a screened wall with a screen door. The north half is an open porch under the roof, with modern black steel railings (posts, flat top rail, horizontal bars 3½″ apart, 42″ high); guards take `style: 'rail'`.
+- **Version 10** (`rooms/building10.js`): version 8 with the upstairs porch split in two. The south half stays screened, closed off by a screened wall with a screen door. The north half is an open porch under the roof, with modern black steel railings (posts, flat top rail, horizontal bars 3½″ apart, 42″ high); guards take `style: 'rail'`. Over the open porch the ceiling is an open-rafter one: exposed 4×10 rafters under cedar roof decking, on timber beams along the open edges and a corner post (`exposedRafters`).
 
 Versions 2 to 10 are built from version 1, so changes to its shell, finishes and awnings carry over. The side-by-side view is `rooms/both.js` (`twins` in `js/houseBuilder.js`); stairs can also run east–west (`along: 'x'`).
 

@@ -44,6 +44,7 @@ export default {
   boardBatten: { name: 'Siding', Material: 'Board-and-batten (fibre cement or engineered wood), forest green-black', Note: 'Version 9 · ⚠ Colour to be chosen' },
   porchRoof: { name: 'Front porch', Material: 'Standing-seam metal roof sloped 3-in-12 on a timber frame, 8×8 cedar posts, cedar ceiling, LED downlights', Note: 'Version 9 · ⚠ To be engineered' },
   porchSlab: { name: 'Porch slab', Material: 'Broom-finished concrete on gravel, sloped to drain', Note: 'Version 9' },
+  openRafters: { name: 'Open-rafter ceiling', Material: 'Exposed 4×10 Douglas fir rafters under cedar roof decking, 6×10 beams, 8×8 cedar post', Note: 'Version 10 · ⚠ To be engineered' },
   roofMetal: { name: 'Roof', Material: 'White standing-seam metal roof, 16″ panels, 5-in-12 pitch', Note: '⚠ Maker and gauge not chosen yet' },
   ledLights: { name: 'Lighting', Material: '4″ recessed LED wafer lights, 2700–3000 K, dimmable; LED tape under the kitchen uppers and the stair treads', Note: '⚠ Fixtures not chosen yet' },
 

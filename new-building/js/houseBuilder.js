@@ -669,6 +669,43 @@ export function buildHouse(cfg, focus) {
     }
   }
 
+  // ---------- exposed rafters (cfg.exposedRafters: an open-rafter ceiling under the roof) ----------
+  // { x0, x1, z0, z1, spacing, width, depth, beams: [{ from, to, width, depth }], posts: [{ x, z, size }] }:
+  // timber rafters across the ridge (along z), just under the roof sheathing, with beams under
+  // their ends and posts down to the floor where there is no wall
+  if (roof) for (const er of cfg.exposedRafters || []) {
+    const eg = new THREE.Group(), T = M.timber, under = (x, z) => roof.heightAt(x, z) - 4.5; // underside of the sheathing
+    root.add(eg);
+    const beam = (a, b, w, d) => {
+      const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), len = A.distanceTo(B);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(len, d, w), T);
+      m.position.copy(A).lerp(B, 0.5);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), B.clone().sub(A).normalize());
+      m.castShadow = m.receiveShadow = true;
+      eg.add(m);
+    };
+    const d = er.depth ?? 9.25, w = er.width ?? 3.5, sp = er.spacing ?? 24;
+    // the cedar roof decking they carry, seen from below (shown even where the viewer hides the roof)
+    {
+      const c = [[er.x0, er.z0], [er.x1, er.z0], [er.x1, er.z1], [er.x0, er.z1]].map(([x, z]) => [x, roof.heightAt(x, z) - 4.3, z]);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute([...c[0], ...c[1], ...c[2], ...c[0], ...c[2], ...c[3]], 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute([er.x0, er.z0, er.x1, er.z0, er.x1, er.z1, er.x0, er.z0, er.x1, er.z1, er.x0, er.z1], 2));
+      geo.computeVertexNormals();
+      eg.add(new THREE.Mesh(geo, M.ceilingWood));
+    }
+    for (let x = er.x0 + w / 2 + 2; x <= er.x1 - w / 2; x += sp) beam([x, under(x, er.z0) - d / 2, er.z0], [x, under(x, er.z1) - d / 2, er.z1], w, d);
+    for (const bm of er.beams || []) {
+      const bd = bm.depth ?? 9.25, y = (x, z) => under(x, z) - d - bd / 2;
+      beam([bm.from[0], y(...bm.from), bm.from[1]], [bm.to[0], y(...bm.to), bm.to[1]], bm.width ?? 5.5, bd);
+    }
+    for (const p of er.posts || []) {
+      const top = under(p.x, p.z) - d - (er.beams?.[0]?.depth ?? 9.25), sz = p.size ?? 7.5;
+      addBox(eg, T, p.x - sz / 2, 0, p.z - sz / 2, sz, top, sz);
+    }
+    tag(eg, { id: er.id || 'Exposed rafters', type: 'Open-rafter ceiling', materials: er.materials, notes: er.notes });
+  }
+
   // ---------- stairs, guards, LED lighting ----------
   for (const st of cfg.stairs || []) {
     const sg = IB.stair(root, ctx, I, st);
