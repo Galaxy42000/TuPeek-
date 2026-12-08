@@ -139,13 +139,16 @@ U.fixtures = [
   { id: 'Vanity (bath 2)', type: 'Vanity', kind: 'vanity', x: BA - 22, z: 58, width: 36, depth: 22, facing: 'west', mirror: 'led', label: false },
   { id: 'Toilet (bath 2)', type: 'Toilet', kind: 'toilet', x: PX + EXTU, z: 104, width: 19, depth: 28, facing: 'east', label: false },
   // bedroom 2
-  { id: 'Bed (BR2)', type: 'Queen bed', kind: 'bed', x: 252, z: 60, width: 60, depth: 80, facing: 'north', label: false },
-  ...[234, 314].map((x) => ({ id: `Nightstand BR2 ${x}`, type: 'Nightstand', kind: 'nightstand', x, z: 122, width: 16, depth: 18, facing: 'north', label: false })),
-  { id: 'Wardrobe (BR2)', type: 'Built-in wardrobe', kind: 'wardrobe', x: BA + P, z: 12, width: 44, depth: 24, facing: 'east', label: false },
-  // bedroom 3
-  { id: 'Bed (BR3)', type: 'Queen bed', kind: 'bed', x: 382, z: 60, width: 60, depth: 80, facing: 'north', label: false },
-  ...[364, 444].map((x) => ({ id: `Nightstand BR3 ${x}`, type: 'Nightstand', kind: 'nightstand', x, z: 122, width: 16, depth: 18, facing: 'north', label: false })),
-  { id: 'Wardrobe (BR3)', type: 'Built-in wardrobe', kind: 'wardrobe', x: B2 + P, z: 12, width: 44, depth: 24, facing: 'east', label: false },
+  // bedroom 2: the bed's head on the west wall, clear of the door (south wall, east end) and
+  // the north window, a 3′-8″ walk along its foot; the wardrobe on the south wall, west of the door
+  { id: 'Bed (BR2)', type: 'Queen bed', kind: 'bed', x: BA + P, z: 40, width: 60, depth: 80, facing: 'east', label: false },
+  ...[22, 100].map((z) => ({ id: `Nightstand BR2 ${z}`, type: 'Nightstand', kind: 'nightstand', x: BA + P, z, width: 16, depth: 18, facing: 'east', label: false })),
+  { id: 'Wardrobe (BR2)', type: 'Built-in wardrobe', kind: 'wardrobe', x: 238, z: RS - 24, width: 50, depth: 24, facing: 'north', label: false },
+  // bedroom 3: the same, the bed's head on its west wall, leaving the east windows and the door
+  // (south wall, west end) clear; the wardrobe on the south wall, east of the door
+  { id: 'Bed (BR3)', type: 'Queen bed', kind: 'bed', x: B2 + P, z: 40, width: 60, depth: 80, facing: 'east', label: false },
+  ...[22, 100].map((z) => ({ id: `Nightstand BR3 ${z}`, type: 'Nightstand', kind: 'nightstand', x: B2 + P, z, width: 16, depth: 18, facing: 'east', label: false })),
+  { id: 'Wardrobe (BR3)', type: 'Built-in wardrobe', kind: 'wardrobe', x: 396, z: RS - 24, width: 60, depth: 24, facing: 'north', label: false },
   // laundry
   { id: 'Washer & dryer', type: 'Washer and dryer, folding counter over', kind: 'washerDryer', x: LX + P + 6, z: D - EXTU - 30, width: 56, depth: 30, facing: 'north', label: 'W/D' },
   // patio
