@@ -63,27 +63,48 @@ v9.stoneSteps = [
 
 // ---------- landscaping (the Surroundings checkbox; on when version 9 opens) ----------
 // Site layout (⚠ to be fitted to the survey): Delps Road to the south; the gravel drive
-// up the west side of the house, round the north side past the north door, and on to the
-// existing garage about 200′ north and 100′ east of the house's north-east corner; Blue
+// up the west side of the house, round the north side past the north door, and curving
+// round behind the house to the existing garage about 100′ north and 100′ east of the
+// house's north-east corner; Blue
 // Mountain beyond to the north. The idea:
 // keep the mature hardwoods but clear them 25′+ from the house (falling limbs, roof leaves,
 // damp), mow a modest lawn clearing, and plant native, deer-resistant, shade-tolerant
 // beds along the foundation, with stone paths and a fire-pit patio on the east side.
-const P = (n, x, z, extra = {}) => ({ x, z, ...extra, id: n });
+// the garage: its south (door) face at GZ1, west side at GX0
+const GX0 = 1850, GZ1 = -1444;
+// the drive, 10′ wide, as a curve: from the road straight up the west side of the house,
+// round the north-west corner, along the north side past the north door, then sweeping
+// round behind the house to the garage doors
+const DRIVE = (() => {
+  const pts = [[-200, 1500], [-200, -40]];
+  for (let i = 1; i <= 8; i++) { const a = Math.PI + (i / 8) * (Math.PI / 2); pts.push([200 * Math.cos(a), -40 + 200 * Math.sin(a)]); }
+  pts.push([450, -240]);
+  const [P0, P1, P2, P3] = [[450, -240], [1250, -240], [GX0 + 138, -560], [GX0 + 138, GZ1 + 140]];
+  for (let i = 1; i <= 24; i++) {
+    const t = i / 24, u = 1 - t, k = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+    pts.push([0, 1].map((c) => k[0] * P0[c] + k[1] * P1[c] + k[2] * P2[c] + k[3] * P3[c]));
+  }
+  // offset the centre line 5′ each side
+  const side = (s) => pts.map((p, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+    return [p[0] - (dz / l) * 60 * s, p[1] + (dx / l) * 60 * s];
+  });
+  return [...side(1), ...side(-1).reverse()];
+})();
 v9.environment = {
   show: true,
   center: [300, 150],
-  radius: 3900, // (out past the garage)
+  radius: 3200, // (out past the garage)
   seed: 9,
   beds: [
     // leaf litter in patches at the edge of the woods
-    ...[[-900, -300], [-700, 650], [200, -900], [1500, -700], [1250, 150], [-1000, 250], [1000, 900], [1300, -1700], [2700, -1800], [700, -2300], [2800, -3000], [1100, -3200], [-600, -1500], [2400, 400]].map(([x, z]) => ({ kind: 'needles', shape: [x, z, 380, 260, 0.1], feather: 200, wobble: 0.25 })),
+    ...[[-900, -300], [-700, 650], [200, -900], [1500, -700], [1250, 150], [-1000, 250], [1000, 900], [700, -1900], [-600, -1500], [2400, 400], [2500, -1300]].map(([x, z]) => ({ kind: 'needles', shape: [x, z, 380, 260, 0.1], feather: 200, wobble: 0.25 })),
     // gravel drive from the road up the east side to the garage, with a parking spur by the walk
     // gravel drive: from the road up the west side of the house (a parking spur by the
     // porch), round the north side past the north door, then north-east to the garage
-    { kind: 'gravel', shape: [[-260, 1500], [-140, 1500], [-140, 390], [-30, 390], [-30, 250], [-140, 250], [-140, -180], [560, -180], [560, -300], [-200, -300], [-260, -240]], feather: 12 },
-    { kind: 'gravel', shape: [[500, -300], [640, -180], [2050, -2560], [1930, -2640]], feather: 12 },
-    { kind: 'gravel', shape: [[1850, -2644], [2126, -2644], [2126, -2470], [1850, -2470]], feather: 12 }, // apron at the garage doors
+    { kind: 'gravel', shape: DRIVE, feather: 12 },
+    { kind: 'gravel', shape: [[-140, 250], [-30, 250], [-30, 390], [-140, 390]], feather: 10 }, // parking spur by the porch
+    { kind: 'gravel', shape: [[GX0, GZ1], [GX0 + 276, GZ1], [GX0 + 276, GZ1 + 174], [GX0, GZ1 + 174]], feather: 12 }, // apron at the garage doors
     // bluestone: a step from the parking spur onto the west end of the porch, and from the
     // north door across the planting to the drive
     { kind: 'flagstone', shape: [[-30, 262], [14, 262], [14, 306], [-30, 306]], feather: 3 },
@@ -102,24 +123,15 @@ v9.environment = {
     { kind: 'mulch', shape: [600, 330, 80, 55, 0.3], feather: 14, wobble: 0.15 },
   ],
   trees: [
-    // existing mature hardwoods, kept, all 25′ or more from the house
+    // thinned to a third: the existing oak, maple and white pine, and a new dogwood
     { kind: 'broadleaf', x: -380, z: 520, height: 900, spread: 620, notes: 'Existing oak, front left (as in the photo), beside the drive.' },
-    { kind: 'broadleaf', x: -420, z: -90, height: 1000, spread: 460, color: '#5a8236', notes: 'Existing tulip poplar.' },
-    { kind: 'broadleaf', x: 120, z: -560, height: 820, spread: 560, color: '#466d2e', notes: 'Existing maple, behind the patio.' },
-    { kind: 'broadleaf', x: 460, z: -640, height: 860, spread: 520 },
-    { kind: 'broadleaf', x: -160, z: 900, height: 780, spread: 520, color: '#61883c' },
-    // white pines east of the drive (as in the photo)
-    { kind: 'pine', x: 1180, z: -60, height: 900 },
-    { kind: 'pine', x: 1180, z: 260, height: 840 },
-    { kind: 'pine', x: 1060, z: 560, height: 780 },
-    // new native understory trees: flowering dogwood by the patio, serviceberry by the walk, redbud by the drive
+    { kind: 'broadleaf', x: 120, z: -560, height: 820, spread: 560, color: '#466d2e', notes: 'Existing maple, north of the drive.' },
+    { kind: 'pine', x: 1180, z: -60, height: 900, notes: 'Existing white pine.' },
     { kind: 'broadleaf', x: 720, z: 215, height: 220, spread: 230, color: '#577f3a', trunk: 4, notes: 'Flowering dogwood (new), by the patio.' },
-    { kind: 'broadleaf', x: 580, z: 590, height: 260, spread: 210, color: '#5d8a3c', trunk: 4, notes: 'Serviceberry (new).' },
-    { kind: 'broadleaf', x: 150, z: 560, height: 240, spread: 230, color: '#4f7f3a', trunk: 4, notes: 'Eastern redbud (new), in the front lawn.' },
   ],
-  // the woods all round, leaving the drive and road open to the south
+  // the woods all round, thinned to a third, leaving the drive and road open
   // (gaps: the drive to the road, and the drive and clearing to the garage)
-  woods: { count: 170, r0: 1150, r1: 3700, spacing: 200, pines: 0.25, seed: 19, gaps: [[100, 125], [292, 322]] },
+  woods: { count: 57, r0: 1150, r1: 3000, spacing: 260, pines: 0.25, seed: 19, gaps: [[100, 125], [280, 330]] },
   shrubs: [
     // north side (shade): rhododendron and mountain laurel, ferns between
     { kind: 'shrub', row: [[20, -38], [270, -38]], every: 62, size: 64, height: 58, color: '#2f5a33' },
@@ -141,7 +153,7 @@ v9.environment = {
     { kind: 'shrub', x: 600, z: 370, size: 34, height: 40, color: '#7f9156' },
     // the woodland edge: native shrubs (spicebush, witch hazel)
     { kind: 'shrub', x: -520, z: 260, size: 90, height: 80 }, { kind: 'shrub', x: -460, z: -320, size: 80, height: 70 },
-    { kind: 'shrub', x: 1050, z: -420, size: 90, height: 80 }, { kind: 'shrub', x: 1700, z: -2500, size: 90, height: 80 }, { kind: 'shrub', x: 2300, z: -2750, size: 80, height: 70 }, { kind: 'shrub', x: 300, z: -760, size: 90, height: 80 },
+    { kind: 'shrub', x: 1050, z: -620, size: 90, height: 80 }, { kind: 'shrub', x: 1740, z: -1300, size: 90, height: 80 }, { kind: 'shrub', x: 2280, z: -1560, size: 80, height: 70 }, { kind: 'shrub', x: 300, z: -760, size: 90, height: 80 },
   ],
   fences: [
     // split-rail along the road, either side of the drive
@@ -150,10 +162,10 @@ v9.environment = {
   ],
   firepits: [{ x: 790, z: 30, radius: 24, chairs: 4, chairColor: '#2f4a3a' }],
   buildings: [
-    // the existing two-car garage, about 200′ north and 100′ east of the house's north-east
+    // the existing two-car garage, about 100′ north and 100′ east of the house's north-east
     // corner, its door facing south to the end of the drive
-    { x0: 1850, x1: 2126, z0: -2920, z1: -2644, height: 96, ridge: 'z', pitch: 8 / 12, color: '#ecebe6', roof: '#463e37',
-      doors: [{ x: 1988, z: -2643, width: 192, height: 84, depth: 2 }] },
+    { x0: GX0, x1: GX0 + 276, z0: GZ1 - 276, z1: GZ1, height: 96, ridge: 'z', pitch: 8 / 12, color: '#ecebe6', roof: '#463e37',
+      doors: [{ x: GX0 + 138, z: GZ1 + 1, width: 192, height: 84, depth: 2 }] },
   ],
   notes: 'Landscape concept for 3088 Delps Road. ⚠ Positions are assumed: fit to the survey (road, garage, well, septic, slopes).',
 };

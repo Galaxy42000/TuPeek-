@@ -33,11 +33,11 @@ An interactive 3D model of a new building, using the same browser viewer as the 
   - a sloped canopy over the north door;
   - the screened patio upstairs.
   - **Landscaping** (Surroundings, on when it opens):
-    - the mature hardwoods kept 25′+ from the house, with the woods beyond;
-    - a lawn clearing, and the gravel drive up the west side of the house (with a parking spur by the porch), round the north side past the north door, and on through the woods to the existing garage about 200′ north and 100′ east;
+    - the trees thinned to a third: the existing oak, maple and white pine kept 25′+ from the house, a new dogwood, and open woods beyond;
+    - a lawn clearing, and the gravel drive up the west side of the house (with a parking spur by the porch), round the north side past the north door, and curving round behind the house to the existing garage about 100′ north and 100′ east;
     - bluestone steps from the parking spur onto the porch and from the north door to the drive;
     - native shade beds round the foundation (rhododendron, mountain laurel, ferns, hostas, coneflower, black-eyed Susan, little bluestem, low junipers under the storefront);
-    - a rain garden for the downspouts and new understory trees (dogwood, serviceberry, redbud);
+    - a rain garden for the downspouts;
     - a bluestone fire-pit patio on the east side, off the north door by a stone path;
     - split rail along the road.
 
