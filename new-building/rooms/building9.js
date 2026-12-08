@@ -8,9 +8,10 @@ import { siteLandscape } from './landscape.js';
 //  worked-out layout) under an exterior suited to that:
 //  • a steeper 8-in-12 gable roof in dark bronze standing-seam metal, which sheds snow and
 //    leaves, has no valleys to clog, and matches the simple gable of the garage behind;
-//  • one dark, forest green-black board-and-batten skin over the whole house (furred out
-//    over the block on the first floor), so it settles back into the trees, with black
-//    windows and fascia;
+//  • two-tone board-and-batten: deep moss green on the first floor (furred out over the
+//    block), so the base settles into the trees and the stone, and a warm oat colour on the
+//    second floor and gables, which lifts the house out of the shade and sets off the
+//    bronze roof and cedar soffits and posts; black windows and fascia;
 //  • a 2′ fieldstone wainscot round the base to take splash and wet leaves at grade;
 //  • 2′ overhangs with warm cedar soffits;
 //  • a covered front porch the full length of the south side, 6′ deep on cedar posts over a
@@ -27,15 +28,15 @@ v9.style = { ...v9.style, exterior: 'Mountain modern' };
 
 const D = 240.5, EXTU = 6.5, PITCH = 8 / 12, ROOF_DEPTH = 13.5;
 Object.assign(v9.palette, {
-  siding: '#2e3832', // forest green-black board-and-batten
-  cmuClad: '#2e3832', // the same over the block
+  siding: '#c4b79c', // upper floor and gables: warm oat board-and-batten
+  cmuClad: '#3e4a3d', // first floor: deep moss green board-and-batten over the block
   roofMetal: '#463e37', // dark bronze standing seam
   fascia: '#1d1f1e',
   soffit: '#b98654', // cedar
   roofUnder: '#b98654',
   wainscot: { height: 21, cap: 3, depth: 3, color: '#837a6e', capColor: '#8e877d' }, // fieldstone, 2′ from the ground
 });
-v9.surfaces = { ...v9.surfaces, siding: ['boardBatten'], masonry: ['cmuClad'] };
+v9.surfaces = { ...v9.surfaces, siding: ['boardBatten'], masonry: ['boardBattenMoss'] };
 
 // steeper roof: the vaulted ceilings still meet the walls at 9′-0″ upstairs
 const U = v9.upper;
