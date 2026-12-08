@@ -1,4 +1,5 @@
 import v6 from './building6.js';
+import { siteLandscape } from './landscape.js';
 
 // ============================================================================
 //  3088 DELPS — VERSION 7. Version 6's layout (rooms/building6.js), inside and out,
@@ -56,5 +57,8 @@ east.openings = [
 ];
 const br3 = v7.upper.rooms.find((r) => r.name === 'Bedroom 3');
 br3.notes = br3.notes.replace('U6 to the east', 'U6 and the larger U11 to the east');
+
+// landscaping for the site, as version 9 (no front porch: beds and a walk along the south wall)
+v7.environment = siteLandscape({ porch: false });
 
 export default v7;

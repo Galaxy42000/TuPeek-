@@ -40,6 +40,7 @@ An interactive 3D model of a new building, using the same browser viewer as the 
     - a rain garden for the downspouts;
     - a bluestone fire-pit patio on the east side, off the north door by a stone path;
     - split rail along the road.
+  - The same landscaping is on versions 7 and 8 (`rooms/landscape.js`, shared). They have no front porch, so their front beds sit against the south wall between the doors, with a bluestone walk from the parking spur to both doors. The drive arcs wide round the north-west corner, about 30′ off the north wall.
 
 Versions 2 to 9 are built from version 1, so changes to its shell, finishes and awnings carry over. The side-by-side view is `rooms/both.js` (`twins` in `js/houseBuilder.js`); stairs can also run east–west (`along: 'x'`).
 

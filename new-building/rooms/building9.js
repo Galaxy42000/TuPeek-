@@ -1,4 +1,5 @@
 import v6 from './building6.js';
+import { siteLandscape } from './landscape.js';
 
 // ============================================================================
 //  3088 DELPS — VERSION 9: designed for the site. The existing block cottage sits in
@@ -61,107 +62,7 @@ v9.stoneSteps = [
   { id: 'Porch slab', material: 'concrete', type: 'Concrete porch slab', box: [12, D, 468, D + 72], top: -0.5, materials: ['porchSlab'], notes: 'Under the front porch, sloped ⅛″ per foot away from the house.' },
 ];
 
-// ---------- landscaping (the Surroundings checkbox; on when version 9 opens) ----------
-// Site layout (⚠ to be fitted to the survey): Delps Road to the south; the gravel drive
-// up the west side of the house, round the north side past the north door, and curving
-// round behind the house to the existing garage about 100′ north and 100′ east of the
-// house's north-east corner; Blue
-// Mountain beyond to the north. The idea:
-// keep the mature hardwoods but clear them 25′+ from the house (falling limbs, roof leaves,
-// damp), mow a modest lawn clearing, and plant native, deer-resistant, shade-tolerant
-// beds along the foundation, with stone paths and a fire-pit patio on the east side.
-// the garage: its south (door) face at GZ1, west side at GX0
-const GX0 = 1850, GZ1 = -1444;
-// the drive, 10′ wide, as a curve: from the road straight up the west side of the house,
-// round the north-west corner, along the north side past the north door, then sweeping
-// round behind the house to the garage doors
-const DRIVE = (() => {
-  const pts = [[-200, 1500], [-200, -40]];
-  for (let i = 1; i <= 8; i++) { const a = Math.PI + (i / 8) * (Math.PI / 2); pts.push([200 * Math.cos(a), -40 + 200 * Math.sin(a)]); }
-  pts.push([450, -240]);
-  const [P0, P1, P2, P3] = [[450, -240], [1250, -240], [GX0 + 138, -560], [GX0 + 138, GZ1 + 140]];
-  for (let i = 1; i <= 24; i++) {
-    const t = i / 24, u = 1 - t, k = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
-    pts.push([0, 1].map((c) => k[0] * P0[c] + k[1] * P1[c] + k[2] * P2[c] + k[3] * P3[c]));
-  }
-  // offset the centre line 5′ each side
-  const side = (s) => pts.map((p, i) => {
-    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
-    return [p[0] - (dz / l) * 60 * s, p[1] + (dx / l) * 60 * s];
-  });
-  return [...side(1), ...side(-1).reverse()];
-})();
-v9.environment = {
-  show: true,
-  center: [300, 150],
-  radius: 3200, // (out past the garage)
-  seed: 9,
-  beds: [
-    // leaf litter in patches at the edge of the woods
-    ...[[-900, -300], [-700, 650], [200, -900], [1500, -700], [1250, 150], [-1000, 250], [1000, 900], [700, -1900], [-600, -1500], [2400, 400], [2500, -1300]].map(([x, z]) => ({ kind: 'needles', shape: [x, z, 380, 260, 0.1], feather: 200, wobble: 0.25 })),
-    // gravel drive from the road up the east side to the garage, with a parking spur by the walk
-    // gravel drive: from the road up the west side of the house (a parking spur by the
-    // porch), round the north side past the north door, then north-east to the garage
-    { kind: 'gravel', shape: DRIVE, feather: 12 },
-    { kind: 'gravel', shape: [[-140, 250], [-30, 250], [-30, 390], [-140, 390]], feather: 10 }, // parking spur by the porch
-    { kind: 'gravel', shape: [[GX0, GZ1], [GX0 + 276, GZ1], [GX0 + 276, GZ1 + 174], [GX0, GZ1 + 174]], feather: 12 }, // apron at the garage doors
-    // bluestone: a step from the parking spur onto the west end of the porch, and from the
-    // north door across the planting to the drive
-    { kind: 'flagstone', shape: [[-30, 262], [14, 262], [14, 306], [-30, 306]], feather: 3 },
-    { kind: 'flagstone', shape: [[312, -8], [352, -8], [352, -182], [312, -182]], feather: 3 },
-    // bluestone patio and fire pit on the east side (the old drive), and the path to it from the north door
-    { kind: 'flagstone', shape: [790, 30, 140, 100, 0.15], feather: 6, wobble: 0.08 },
-    { kind: 'flagstone', shape: [[352, -112], [730, -112], [730, -40], [700, -40], [700, -82], [352, -82]], feather: 3 },
-    // mulched planting beds round the foundation (none on the north side: lawn up to the wall)
-    { kind: 'mulch', shape: [-34, 115, 26, 115, 0.85], feather: 8, wobble: 0.08 }, // west
-    { kind: 'mulch', shape: [140, 338, 122, 22, 0.85], feather: 8, wobble: 0.08 }, // along the porch
-    { kind: 'mulch', shape: [400, 338, 70, 22, 0.85], feather: 8, wobble: 0.08 },
-    { kind: 'mulch', shape: [508, 120, 24, 95, 0.85], feather: 8, wobble: 0.08 }, // east, under the storefront
-    // rain garden where the downspouts empty, south-east
-    { kind: 'mulch', shape: [600, 330, 80, 55, 0.3], feather: 14, wobble: 0.15 },
-  ],
-  trees: [
-    // thinned to a third: the existing oak, maple and white pine, and a new dogwood
-    { kind: 'broadleaf', x: -380, z: 520, height: 900, spread: 620, notes: 'Existing oak, front left (as in the photo), beside the drive.' },
-    { kind: 'broadleaf', x: 120, z: -560, height: 820, spread: 560, color: '#466d2e', notes: 'Existing maple, north of the drive.' },
-    { kind: 'pine', x: 1180, z: -60, height: 900, notes: 'Existing white pine.' },
-    { kind: 'broadleaf', x: 720, z: 215, height: 220, spread: 230, color: '#577f3a', trunk: 4, notes: 'Flowering dogwood (new), by the patio.' },
-  ],
-  // the woods all round, thinned to a third, leaving the drive and road open
-  // (gaps: the drive to the road, and the drive and clearing to the garage)
-  woods: { count: 57, r0: 1150, r1: 3000, spacing: 260, pines: 0.25, seed: 19, gaps: [[100, 125], [280, 330]] },
-  shrubs: [
-    // west side: ferns and hostas
-    { kind: 'fern', row: [[-30, 20], [-30, 220]], every: 32, size: 30 },
-    { kind: 'hosta', row: [[-46, 40], [-46, 200]], every: 44, size: 30, skip: 0.2 },
-    // along the porch: native perennials (purple coneflower, black-eyed Susan) and little bluestem
-    { kind: 'flowers', row: [[30, 334], [250, 334]], every: 30, color: '#b0569a', skip: 0.3 },
-    { kind: 'flowers', row: [[45, 350], [245, 350]], every: 34, color: '#e2b42c', skip: 0.3 },
-    { kind: 'shrub', row: [[340, 340], [460, 340]], every: 26, size: 20, height: 26, color: '#8c9a62' },
-    { kind: 'flowers', row: [[350, 330], [450, 330]], every: 32, color: '#b0569a', skip: 0.3 },
-    // east, under the storefront: low junipers, kept below the sill
-    { kind: 'shrub', row: [[505, 40], [505, 200]], every: 40, size: 40, height: 22, color: '#466e50' },
-    // rain garden: ferns, blue flag iris, switchgrass
-    { kind: 'flowers', x: 580, z: 310, color: '#5b6fc4', size: 26 }, { kind: 'flowers', x: 630, z: 350, color: '#5b6fc4', size: 22 },
-    { kind: 'fern', x: 550, z: 360, size: 34 }, { kind: 'fern', x: 660, z: 300, size: 30 },
-    { kind: 'shrub', x: 600, z: 370, size: 34, height: 40, color: '#7f9156' },
-    // the woodland edge: native shrubs (spicebush, witch hazel)
-    { kind: 'shrub', x: -520, z: 260, size: 90, height: 80 }, { kind: 'shrub', x: -460, z: -320, size: 80, height: 70 },
-    { kind: 'shrub', x: 1050, z: -620, size: 90, height: 80 }, { kind: 'shrub', x: 1740, z: -1300, size: 90, height: 80 }, { kind: 'shrub', x: 2280, z: -1560, size: 80, height: 70 }, { kind: 'shrub', x: 300, z: -760, size: 90, height: 80 },
-  ],
-  fences: [
-    // split-rail along the road, either side of the drive
-    { from: [-900, 1320], to: [-310, 1320], span: 120 },
-    { from: [-90, 1320], to: [1500, 1320], span: 120 },
-  ],
-  firepits: [{ x: 790, z: 30, radius: 24, chairs: 4, chairColor: '#2f4a3a' }],
-  buildings: [
-    // the existing two-car garage, about 100′ north and 100′ east of the house's north-east
-    // corner, its door facing south to the end of the drive
-    { x0: GX0, x1: GX0 + 276, z0: GZ1 - 276, z1: GZ1, height: 96, ridge: 'z', pitch: 8 / 12, color: '#ecebe6', roof: '#463e37',
-      doors: [{ x: GX0 + 138, z: GZ1 + 1, width: 192, height: 84, depth: 2 }] },
-  ],
-  notes: 'Landscape concept for 3088 Delps Road. ⚠ Positions are assumed: fit to the survey (road, garage, well, septic, slopes).',
-};
+// landscaping for the site (rooms/landscape.js), with the porch
+v9.environment = siteLandscape({ porch: true });
 
 export default v9;
