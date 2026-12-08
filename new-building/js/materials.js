@@ -327,6 +327,69 @@ export function speckleTexture(color) {
   return toTexture(c, S);
 }
 
+// Photo-based (PBR) materials: seamless photos of real materials with their relief (normal)
+// and shine (roughness) maps, CC0 from Poly Haven and ambientCG, in assets/textures.
+// size: the inches one tile of the photo covers (the textures' UVs are in inches).
+const PHOTO_SETS = {
+  cedar: 44.5, // Poly Haven "Japanese cedar planks", vertical boards
+  stone: 98.4, // Poly Haven "Castle wall slates", stacked stone
+  flagstone: 82.3, // Poly Haven "Slate driveway", bluestone flags in mortar
+  grass: 55.1, // ambientCG "Grass004"
+  gravel: 59.1, // ambientCG "Gravel022"
+};
+const photoCache = {};
+export function photoMaps(name) {
+  if (photoCache[name]) return photoCache[name];
+  const size = PHOTO_SETS[name], loader = new THREE.TextureLoader();
+  const load = (kind, srgb) => {
+    const t = loader.load(new URL(`../assets/textures/${name}_${kind}.jpg`, import.meta.url).href);
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(1 / size, 1 / size);
+    t.anisotropy = 8;
+    return t;
+  };
+  return (photoCache[name] = { map: load('color', true), normalMap: load('normal'), roughnessMap: load('rough') });
+}
+// Turn a material into a photo material: its photo maps, roughness 1 (the map sets it),
+// the colour as a tint over the photo
+export function usePhoto(mat, name, { tint = '#ffffff', normal = 1 } = {}) {
+  Object.assign(mat, photoMaps(name), { roughness: 1 });
+  mat.color.set(tint);
+  mat.normalScale.set(normal, normal);
+  mat.needsUpdate = true;
+  return mat;
+}
+
+// A relief (normal) map worked out from a painted texture's light and dark: darker paint is
+// taken as lower (grooves, joints, the shadow side of a batten), so the surface catches the
+// light. strength: how steep.
+export function normalFromTexture(tex, strength = 2) {
+  const src = tex.image, w = src.width, h = src.height;
+  const d = src.getContext('2d').getImageData(0, 0, w, h).data;
+  const L = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) L[i] = (d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114) / 255;
+  const [c, ctx] = canvas(w, h);
+  const out = ctx.createImageData(w, h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const at = (xx, yy) => L[((yy + h) % h) * w + ((xx + w) % w)];
+      const dx = (at(x + 1, y) - at(x - 1, y)) * strength, dy = (at(x, y + 1) - at(x, y - 1)) * strength;
+      const len = Math.hypot(dx, dy, 1), i = (y * w + x) * 4;
+      out.data[i] = (-dx / len * 0.5 + 0.5) * 255; // canvas rows run down, v runs up
+      out.data[i + 1] = (dy / len * 0.5 + 0.5) * 255;
+      out.data[i + 2] = (1 / len * 0.5 + 0.5) * 255;
+      out.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(out, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.copy(tex.repeat);
+  t.anisotropy = 8;
+  return t;
+}
+
 // A photo of a real material (made seamless beforehand), tiled.
 // size = [width, height] in inches that the photo covers.
 function photoTexture(url, [w, h]) {

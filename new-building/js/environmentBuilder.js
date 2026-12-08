@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { usePhoto } from './materials.js';
 
 // Surroundings outside the house (see `environment` in rooms/house.js), in plan inches
 // with y up from the floor: a lawn, beds of pine needles / bare dirt with soft edges,
@@ -374,7 +375,8 @@ export function buildEnvironment(env, grade = 0) {
     lc.push(1 + dry * 0.25 - Math.max(0, -v) * 0.18, 1 - Math.max(0, -v) * 0.12, 1 - dry * 0.6 - Math.max(0, -v) * 0.15);
   }
   lawnGeo.setAttribute('color', new THREE.Float32BufferAttribute(lc, 3));
-  const lawn = new THREE.Mesh(lawnGeo, new THREE.MeshStandardMaterial({ map: TEXTURES.grass(), vertexColors: true, roughness: 1 }));
+  // (the lawn, gravel and flagstone are photo materials: see usePhoto in materials.js)
+  const lawn = new THREE.Mesh(lawnGeo, usePhoto(new THREE.MeshStandardMaterial({ vertexColors: true }), 'grass', { tint: '#eef6e2' }));
   lawn.position.set(cx, base, cz);
   lawn.receiveShadow = true;
   group.add(lawn);
@@ -385,7 +387,7 @@ export function buildEnvironment(env, grade = 0) {
   });
   const beds = {};
   (env.beds || []).forEach((b, i) => {
-    const mat = (beds[b.kind] ??= bedMat(TEXTURES[b.kind]()));
+    const mat = (beds[b.kind] ??= ['gravel', 'flagstone'].includes(b.kind) ? usePhoto(bedMat(null), b.kind) : bedMat(TEXTURES[b.kind]()));
     const m = bed(wobble(b.shape, 20 + i, b.wobble ?? 0.12), b.feather ?? 40, mat, base + 0.2 * (i + 1));
     m.renderOrder = 1 + i;
     group.add(m);

@@ -68,6 +68,13 @@ Tick **Blueprint** to turn the model into flat **2D drawings**, like the sheets 
 - **Room name** (ticked by default) shows the boxes with each room's name and size; untick it for a plan without them. It works in the 3D views too, including with All labels on.
 - The scale bar follows the zoom, so measure with it (or click something for its exact size); the screen has no fixed scale like ¼″ = 1′-0″.
 
+## Realistic look and photo render
+
+- **Realistic** (checkbox, on by default except on touch devices): the scene is lit by a real outdoor sky photo (an HDRI: Poly Haven *Kloofendal 48d partly cloudy, pure sky*, CC0), which also shows in the windows and the metal and is the sky behind the model. The sun light is turned to match the photo's sun, from the south-south-west, so the shadows agree with the sky. Ambient occlusion (GTAO) adds soft shading where surfaces meet and under the eaves and awnings; it is left off in single-room views, whose clipped walls would still shade.
+- **Photo materials:** real photos with relief and shine maps (CC0, Poly Haven and ambientCG) for the cedar siding (versions 7, 8 and 10, `palette.sidingPhoto`), the stone wainscot, the lawn, the gravel drive and the bluestone walks. The painted textures (siding, block, standing-seam roof) get relief maps worked out from their light and dark, so battens, joints and seams catch the light.
+- **Photo render** (button): path-traces the current view with `three-gpu-pathtracer` for 400 samples, with true soft shadows, light bouncing between surfaces and reflections. A graphics card does it in seconds to a minute; the bar shows progress, **Save image** downloads a PNG, and moving the camera or **Close** goes back to the live view. Not offered in single-room or single-floor views (the path tracer can't clip the model).
+- Files: `js/realism.js`; `assets/sky/` (the HDRI for lighting, and a sharp backdrop whose lower half is repainted as hazy land); `assets/textures/`; libraries in `vendor/` (three.js addons, `three-mesh-bvh` 0.7.8, `three-gpu-pathtracer` 0.0.23, all MIT).
+
 ## What to edit
 
 Everything about the building is in `rooms/`, in **inches**. The viewer code in `js/` started as a copy of TuPeek's and normally doesn't need to change for a new plan.

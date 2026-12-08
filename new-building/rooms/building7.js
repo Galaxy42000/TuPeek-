@@ -21,6 +21,8 @@ v7.style = { ...v7.style, exterior: 'Pacific Northwest' };
 
 Object.assign(v7.palette, {
   siding: '#9c6438', // natural cedar, clear stain
+  sidingPhoto: 'cedar', // (photo material: real cedar boards, toned to the stain)
+  sidingTint: '#d2b4a0',
   cmuClad: '#34383c', // charcoal-stained vertical siding over the block (first floor)
   roofMetal: '#3b3e42', // dark charcoal standing-seam metal
   fascia: '#1f2123',

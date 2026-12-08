@@ -12,6 +12,7 @@ import MATERIALS from '../rooms/materials.js';
 import { overlapReport, resolveOverlaps } from './overlapCheck.js';
 import { addBlueprintLines, addSectionLines, planDrawing } from './blueprint.js';
 import { gableGeometry } from './roofBuilder.js';
+import { Realism, HAZE } from './realism.js';
 
 const $ = (s) => document.querySelector(s);
 const viewport = $('#viewport');
@@ -36,8 +37,11 @@ viewport.appendChild(labelRenderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#e4e9ee');
 const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const studioEnv = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; // the plain look's soft studio light
+scene.environment = studioEnv;
 scene.environmentIntensity = 0.5;
+// the Realistic look: sky lighting from an outdoor photo, ambient occlusion, photo render
+const realism = new Realism({ renderer, scene });
 
 // Two cameras: perspective for the 3D model, orthographic (flat, no perspective) for the
 // blueprint's 2D sheets. `camera` is whichever is in use; useCamera switches.
@@ -79,11 +83,12 @@ scene.add(highlight);
 // ---------- state ----------
 let room = null; // result of buildRoom + config
 let selected = null;
-const opts = { awnings: true, dimensions: false, roomNames: true, cutaway: true, ceiling: true, dims: false, framing: false, roof: true, plumbing: false, wiring: false, env: false, blueprint: false };
+const opts = { real: !matchMedia('(pointer: coarse)').matches, awnings: true, dimensions: false, roomNames: true, cutaway: true, ceiling: true, dims: false, framing: false, roof: true, plumbing: false, wiring: false, env: false, blueprint: false };
 let viewName = 'overview'; // last camera preset, for the blueprint title block ('custom' once the camera is moved)
 
 // ---------- room loading ----------
 async function loadRoom(id) {
+  stopPhoto();
   const entry = ROOMS.find((r) => r.id === id) || ROOMS[0];
   const cfg = (await entry.load()).default;
   if (room?.env) {
@@ -113,8 +118,9 @@ async function loadRoom(id) {
   const { H, floor: f } = built.bounds;
   const c = new THREE.Vector3((f.x0 + f.x1) / 2, 0, (f.z0 + f.z1) / 2).multiplyScalar(IN);
   const span = Math.max(f.x1 - f.x0, f.z1 - f.z0) * IN;
-  sun.position.set(c.x - span * 0.4, H * IN * 3.2, c.z - span * 0.9);
-  sun.target.position.copy(c);
+  Object.assign(sun.userData, { center: c, H: H * IN });
+  sun.userData.span = span;
+  placeSun();
   const sc = sun.shadow.camera;
   sc.left = sc.bottom = -span;
   sc.right = sc.top = span;
@@ -134,6 +140,7 @@ async function loadRoom(id) {
   if (sheet === 'plan2' && (!cfg.upper || built.floor === 1)) sheet = 'plan';
   if (sheet === 'plan' && built.floor === 2) sheet = 'plan2';
   $('#outside-btn').hidden = !viewPresets().outside;
+  $('#photo-btn').hidden = !!built.clip; // (the path tracer can't clip the model to one room or floor)
   showFraming();
   $('#plumbing-toggle').hidden = !room.plumbing;
   if (room.plumbing) room.plumbing.visible = opts.plumbing;
@@ -149,6 +156,36 @@ async function loadRoom(id) {
   showAwnings();
   applyBlueprint(); // in blueprint mode this also shows the current sheet
   if (!opts.blueprint) setView('overview', false);
+}
+
+// the sun light: from the north-west in the plain look; in the Realistic look from where
+// the sky photo's sun is (turned to the south-south-west), so shadows match the sky
+function placeSun() {
+  const { center: c, H, span } = sun.userData;
+  if (!c) return;
+  if (realOn() && realism.sunDir) sun.position.copy(realism.sunDir).multiplyScalar(Math.max(15, span * 1.3)).add(c);
+  else sun.position.set(c.x - span * 0.4, H * 3.2, c.z - span * 0.9);
+  sun.target.position.copy(c);
+}
+
+// The Realistic look (3D only): the sky photo lights the scene and is the backdrop, the
+// sun stands where the photo's sun is, and ambient occlusion is added (not in single-room
+// views: their clipped walls would still shade). The plain look: a soft studio light.
+const realOn = () => opts.real && !opts.blueprint && !!realism.envMap;
+function applyLook() {
+  const on = realOn();
+  if (on) realism.applySky({ backdrop: false });
+  else {
+    scene.environment = studioEnv;
+    scene.environmentRotation.set(0, 0, 0);
+    scene.backgroundRotation.set(0, 0, 0);
+  }
+  scene.environmentIntensity = on ? 0.75 : 0.5;
+  hemi.intensity = on ? 0.05 : 0.6;
+  sun.intensity = on ? 2.4 : 1.6;
+  renderer.toneMappingExposure = on ? 0.95 : 1.0;
+  placeSun();
+  applyBackdrop();
 }
 
 // Surroundings on: lawn instead of the plain ground plate, a sky with haze at the
@@ -228,6 +265,7 @@ function viewPresets() {
 let tween = null;
 function setView(name, animate = true) {
   exitWalk();
+  stopPhoto();
   // views from outside show the whole shell: walls stay up so the siding and roof show;
   // top down is the floor plan, so walls cut away and the roof comes off (untick Cut away
   // walls there for a roof plan)
@@ -559,7 +597,7 @@ function applyBlueprint() {
   const on = opts.blueprint;
   document.body.classList.toggle('blueprint', on);
   highlight.material.color.set(on ? BLUEPRINT.highlight : DEFAULT_HIGHLIGHT);
-  applyBackdrop();
+  applyLook();
   if (!room) return;
   const bp = on && blueprintMaterials(room);
   const skip = blueprintSkip();
@@ -710,10 +748,12 @@ const PLAIN_SKY = new THREE.Color('#e4e9ee'), SKY = new THREE.Color('#c9dced');
 function applyBackdrop() {
   const env = !!(opts.env && room?.env);
   if (room?.ground) room.ground.visible = !env && !opts.blueprint;
-  scene.background = opts.blueprint ? null : env ? SKY : PLAIN_SKY;
+  const real = realOn();
+  // (single-room views keep the plain backdrop: from above, the sky photo is all distant land)
+  scene.background = opts.blueprint ? null : real && !room?.clip ? realism.backdrop : env ? SKY : PLAIN_SKY;
   // (a bigger site pushes the haze further out)
   const k = Math.max(1, (room?.cfg.environment?.radius ?? 0) / 1600);
-  scene.fog = env && !opts.blueprint ? new THREE.Fog(SKY, 35 * k, 75 * k) : null;
+  scene.fog = env && !opts.blueprint ? new THREE.Fog(real ? HAZE : SKY, (real ? 45 : 35) * k, 80 * k) : null;
 }
 
 function sheetTitle(name) {
@@ -777,7 +817,86 @@ $('#t-env').addEventListener('change', (e) => { opts.env = e.target.checked; opt
 $('#t-framing').addEventListener('change', (e) => { opts.framing = e.target.checked; showFraming(); });
 controls.minZoom = 0.2; // flat camera: how far the sheets zoom
 controls.maxZoom = 40;
-$('#t-blueprint').addEventListener('change', (e) => { opts.blueprint = e.target.checked; applyBlueprint(); });
+$('#t-blueprint').addEventListener('change', (e) => { stopPhoto(); opts.blueprint = e.target.checked; applyBlueprint(); });
+$('#t-real').checked = opts.real;
+$('#t-real').addEventListener('change', (e) => { opts.real = e.target.checked; if (opts.real) realism.load().then(applyLook); else applyLook(); });
+if (opts.real) realism.load().then(applyLook).catch((err) => console.warn('Sky photo not loaded:', err));
+
+// ---------- photo render (path tracing) ----------
+// traces the current view for a few hundred samples; moving the camera, changing the
+// room or closing the bar goes back to the live view
+const PHOTO_SAMPLES = 400;
+const photo = { on: false, done: false, token: 0 };
+async function startPhoto() {
+  if (photo.on || opts.blueprint) return;
+  exitWalk();
+  const token = ++photo.token;
+  Object.assign(photo, { on: true, done: false });
+  document.body.classList.add('photo');
+  $('#photo-bar').hidden = false;
+  $('#photo-save').disabled = true;
+  $('#photo-status').textContent = 'Preparing the photo render…';
+  highlight.visible = false;
+  try {
+    if (opts.real) await realism.load();
+    applyLook();
+    // the plain look has no sky to light the scene: use the sky photo for the photo render anyway
+    if (!realOn()) await realism.load().then(() => realism.applySky());
+    await new Promise((r) => setTimeout(r, 30)); // let the status show before the scene is gathered
+    if (token !== photo.token) return;
+    controls.update();
+    camera.updateMatrixWorld();
+    // the sky photo lights the scene, its own sun included: no hemisphere light (a path
+    // tracer has none) and no second sun
+    hemi.visible = sun.visible = false;
+    await realism.startPhoto(camera);
+  } catch (err) {
+    console.error(err);
+    $('#photo-status').textContent = `Photo render failed: ${err.message}`;
+    photo.on = false;
+    hemi.visible = sun.visible = true;
+    return;
+  }
+  if (token !== photo.token) return;
+  photo.started = performance.now();
+}
+function stopPhoto() {
+  if (!photo.on && $('#photo-bar').hidden) return;
+  photo.token++;
+  Object.assign(photo, { on: false, done: false, started: 0 });
+  document.body.classList.remove('photo');
+  $('#photo-bar').hidden = true;
+  hemi.visible = sun.visible = true;
+  realism.stopPhoto();
+  applyLook();
+  if (selected) highlight.visible = true;
+}
+function stepPhoto() {
+  if (!photo.started) return false;
+  if (!photo.done) {
+    const n = realism.photoSample();
+    const secs = Math.round((performance.now() - photo.started) / 1000);
+    if (n >= PHOTO_SAMPLES) {
+      photo.done = true;
+      realism.tracer.pausePathTracing = true;
+      $('#photo-status').textContent = `Photo render done · ${PHOTO_SAMPLES} samples · ${secs} s`;
+      $('#photo-save').disabled = false;
+    } else {
+      $('#photo-status').textContent = `Photo render · ${Math.floor(n)} of ${PHOTO_SAMPLES} samples · ${secs} s`;
+      if (n >= 8) $('#photo-save').disabled = false;
+    }
+  } else realism.photoSample(); // (paused: redraws the finished image)
+  return true;
+}
+$('#photo-btn').addEventListener('click', startPhoto);
+$('#photo-close').addEventListener('click', stopPhoto);
+$('#photo-save').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.download = `${(document.title.split(' · ')[0] || 'render').replace(/[^\w .-]+/g, '')} - photo render.png`;
+  a.href = renderer.domElement.toDataURL('image/png');
+  a.click();
+});
+controls.addEventListener('start', () => { if (photo.on) stopPhoto(); });
 // moving the camera by hand leaves the named view behind
 controls.addEventListener('start', () => { if (!opts.blueprint && viewName !== 'custom') viewName = 'custom'; });
 $('#hud-toggle').addEventListener('click', () => document.body.classList.toggle('hud-collapsed'));
@@ -792,6 +911,8 @@ window.addEventListener('resize', () => {
   }
   renderer.setSize(window.innerWidth, window.innerHeight);
   labelRenderer.setSize(window.innerWidth, window.innerHeight);
+  realism.setSize(window.innerWidth, window.innerHeight);
+  if (photo.on) stopPhoto();
 });
 
 // ---------- loop ----------
@@ -806,7 +927,10 @@ renderer.setAnimationLoop((now) => {
   updateCompass();
   updateScaleBar();
   if (selected) highlight.setFromObject(selected);
-  renderer.render(scene, camera);
+  if (photo.on) { if (!stepPhoto()) renderer.render(scene, camera); return; }
+  // ambient occlusion with the Realistic look, except in single-room (clipped) views
+  if (realOn() && !room?.clip) realism.render(camera);
+  else renderer.render(scene, camera);
   labelRenderer.render(scene, camera);
 });
 

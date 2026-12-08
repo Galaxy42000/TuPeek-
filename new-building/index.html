@@ -14,7 +14,10 @@
     {
       "imports": {
         "three": "./vendor/three/three.module.min.js",
-        "three/addons/": "./vendor/three/addons/"
+        "three/addons/": "./vendor/three/addons/",
+        "three/examples/jsm/": "./vendor/three/addons/",
+        "three-mesh-bvh": "./vendor/three-mesh-bvh/src/index.js",
+        "three-gpu-pathtracer": "./vendor/three-gpu-pathtracer/src/index.js"
       }
     }
   </script>
@@ -38,6 +41,7 @@
         <button data-view="side">Side</button>
         <button data-view="outside" id="outside-btn" hidden>Outside</button>
         <button id="walk-btn">Walk</button>
+        <button id="photo-btn" title="Render the current view as a photo-like image (path tracing)">Photo render</button>
       </div>
       <!-- blueprint sheets (2D) -->
       <div class="btn-row" data-mode="bp">
@@ -55,6 +59,7 @@
         <label><input type="checkbox" id="t-roomnames" checked> Room name</label>
         <label><input type="checkbox" id="t-dimensions"> Dimensions</label>
         <label id="awnings-toggle"><input type="checkbox" id="t-awnings" checked> Awnings</label>
+        <label data-mode="3d" title="Sky lighting from a real outdoor photo, and soft shading where surfaces meet"><input type="checkbox" id="t-real" checked> Realistic</label>
         <label data-mode="3d"><input type="checkbox" id="t-cutaway" checked> Cut away walls</label>
         <label data-mode="3d"><input type="checkbox" id="t-ceiling" checked> Ceiling</label>
         <label id="roof-toggle" hidden><input type="checkbox" id="t-roof" checked> Roof</label>
@@ -108,6 +113,13 @@
       <dt>Scale</dt><dd><span class="tb-bar"></span><span class="tb-scale-text"></span></dd>
       <dt>Date</dt><dd class="tb-date"></dd>
     </dl>
+  </div>
+
+  <!-- photo render (path tracing) progress -->
+  <div id="photo-bar" class="panel" hidden>
+    <span id="photo-status">Preparing the photo render…</span>
+    <button id="photo-save" disabled>Save image</button>
+    <button id="photo-close">Close</button>
   </div>
 
   <div id="walk-pad" aria-hidden="true">

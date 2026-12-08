@@ -8,7 +8,7 @@ import { buildRoom, placeFootprint } from './roomBuilder.js';
 import { buildDecks } from './deckBuilder.js';
 import { buildPlumbing } from './plumbingBuilder.js';
 import { buildWiring } from './wiringBuilder.js';
-import { sidingTexture, shingleTexture, stoneTexture, tileTexture, speckleTexture, cmuTexture, brickTexture, riverStoneTexture, woodTexture, standingSeamTexture, grainTexture } from './materials.js';
+import { usePhoto, normalFromTexture, sidingTexture, shingleTexture, stoneTexture, tileTexture, speckleTexture, cmuTexture, brickTexture, riverStoneTexture, woodTexture, standingSeamTexture, grainTexture } from './materials.js';
 import { buildRoof, gableGeometry } from './roofBuilder.js';
 import { framingMaterial, wallFraming, blockFraming, roofFraming, gableFraming, floorFraming } from './framingBuilder.js';
 import { fmtIn, fmtFt, fmtFtIn } from './units.js';
@@ -98,6 +98,16 @@ export function buildHouse(cfg, focus) {
     sidingPlain: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6, map: sidingTexture(cfg.palette.siding || '#78838f') }),
     ceilingWood: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.7, side: THREE.DoubleSide, map: woodTexture(cfg.palette.porchCeiling || '#b58a5c', 4) }),
   });
+  // photo materials (palette.sidingPhoto: a photo set for the siding, e.g. 'cedar', with
+  // palette.sidingTint over it) and relief worked out from the painted textures, so
+  // battens, grooves, mortar joints and roof seams catch the light
+  for (const k of ['siding', 'sidingPlain']) {
+    if (cfg.palette.sidingPhoto) usePhoto(M[k], cfg.palette.sidingPhoto, { tint: cfg.palette.sidingTint });
+    else M[k].normalMap = normalFromTexture(M[k].map, 3);
+  }
+  M.cmuOut.normalMap = normalFromTexture(M.cmuOut.map, 3);
+  M.cmuIn.normalMap = normalFromTexture(M.cmuIn.map, 2);
+  if (cfg.palette.roofType === 'metal') M.shingles.normalMap = normalFromTexture(M.shingles.map, 2);
   const I = IB.interiorMaterials(cfg.palette);
   const colors = {};
   const ctx = {
@@ -421,7 +431,7 @@ export function buildHouse(cfg, focus) {
         const sd = ws.depth ?? 2, top = ws.height ?? 33, capH = ws.cap ?? 3;
         // run past the corners so the veneer wraps round them (walls along z start inside the others)
         const e = (fr.along === 'z' ? t : 0) + sd;
-        M.wainscot ??= new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.92, map: stoneTexture(ws.color || '#8c8f93') });
+        M.wainscot ??= usePhoto(new THREE.MeshStandardMaterial(), 'stone', { tint: ws.tint }); // (stacked stone photo)
         M.wainscotCap ??= std(ws.capColor || '#9a9a96', 0.85);
         const sw = new THREE.Group();
         fin.add(sw);
@@ -450,6 +460,7 @@ export function buildHouse(cfg, focus) {
       const band = cfg.palette.upperBand;
       if (band && spec.exterior) {
         M.bandSiding ??= new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.8, map: sidingTexture(cfg.palette.cmuClad || '#34383c') });
+        M.bandSiding.normalMap ??= normalFromTexture(M.bandSiding.map, 3);
         const y0 = -(cfg.wallDrop ?? 0), e = 0.5, bops = ops.map((o) => ({ ...o, start: o.start + e, bottom: o.bottom - y0 }));
         for (const r of panelRects(L + 2 * e, band.height - y0, bops)) sidingBox(fin, M.bandSiding, r.x - e, r.y + y0, -t - 0.5, r.w, r.h, 0.5);
         // and round the wall's ends (walls along x run past the corners), so the upper siding
