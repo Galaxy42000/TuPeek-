@@ -15,8 +15,8 @@ import { siteLandscape } from './landscape.js';
 //  • a tan brick wainscot about 2′-7″ high round the base, under a cast stone cap, to take splash and
 //    wet leaves at grade;
 //  • 2′ overhangs with warm cedar soffits;
-//  • a covered front porch the full length of the south side, 6′ deep on cedar posts set on
-//    tan brick piers, over a concrete slab, keeping snow off both entry doors; a sloped canopy over the north door;
+//  • a covered front porch the full length of the south side, 6′ deep on cedar posts over a
+//    concrete slab, keeping snow off both entry doors; a sloped canopy over the north door;
 //  • the screened patio upstairs (worth having in the woods) kept from version 6.
 //  Inches, plan directions, as in building.js.
 // ============================================================================
@@ -59,8 +59,7 @@ const south = awnings.find((f) => f.facing === 'south'), north = awnings.find((f
 Object.assign(south, {
   id: 'Front porch', type: 'Covered front porch', x: 12, width: 456, depth: PORCH, bottom: 100, thickness: 8, slope: 3 / 12,
   posts: true, postBase: -0.5, postSpacing: 108, postSize: 7.5, postColor: '#9a6f45', slats: '#b98654', materials: ['porchRoof'],
-  piers: { size: 16, height: 30, cap: 2, color: '#b39673', mortar: '#d9d0c1', capColor: '#cdc4b3' },
-  notes: 'Covered porch the length of the south side, 6′-0″ deep, its roof sloped 3-in-12 to shed snow and leaves, on 8×8 cedar posts standing on 16″ square tan brick piers 2′-6″ high (cast stone caps, matching the brick wainscot); cedar ceiling with LED downlights; concrete slab floor. Keeps both entry doors (D3 and D4) out of the weather. ⚠ Footings for the piers and the ledger on the block to be engineered.',
+  notes: 'Covered porch the length of the south side, 6′-0″ deep, its roof sloped 3-in-12 to shed snow and leaves, on 8×8 cedar posts down to the slab; cedar ceiling with LED downlights; concrete slab floor. Keeps both entry doors (D3 and D4) out of the weather. ⚠ Footings for the posts and the ledger on the block to be engineered.',
 });
 Object.assign(north, { slope: 3 / 12, bottom: 96, rodTop: 134, slats: '#b98654' });
 // the first floor's dark grey siding carries up the second-floor walls to the top of the

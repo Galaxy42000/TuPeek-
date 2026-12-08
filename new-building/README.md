@@ -30,7 +30,7 @@ An interactive 3D model of a new building, using the same browser viewer as the 
   - taupe-brown board-and-batten on the first floor and up the second-floor walls to the top of the porch roof, natural cedar vertical boards above on the second floor and gables (with a black roof and cedar soffits and posts); two triangular screened windows in the west gable over the screened patio;
   - a tan brick wainscot about 2′-7″ high (2′-3″ above the floor) under a cast stone cap;
   - 2′ overhangs with cedar soffits;
-  - a 6′-deep covered front porch the length of the south side, on cedar posts set on tan brick piers, over a concrete slab;
+  - a 6′-deep covered front porch the length of the south side, on cedar posts over a concrete slab;
   - a sloped canopy over the north door;
   - the screened patio upstairs.
   - **Landscaping** (Surroundings, on when it opens):

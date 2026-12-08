@@ -44,7 +44,7 @@ export default {
   boardBatten: { name: 'Siding', Material: 'Natural cedar vertical boards, clear penetrating stain, on the second floor and the gables', Note: 'Version 9' },
   boardBattenGrey: { name: 'Concrete block wall, clad', Material: 'Concrete block (8 × 8 × 16) furred out and clad in board-and-batten (fibre cement or engineered wood), taupe-brown (about #6B5C4F), carried up the second-floor walls to the top of the porch roof', Note: 'Version 9 · ⚠ Paint to be matched (a warm taupe-brown)' },
   brickWainscot: { name: 'Brick wainscot', Material: 'Tan modular brick veneer (about #B39673) with cream mortar, on the block, under a cast stone cap', Note: 'Version 9 · ⚠ Brick not chosen yet' },
-  porchRoof: { name: 'Front porch', Material: 'Standing-seam metal roof sloped 3-in-12 on a timber frame, 6′-0″ deep, 8×8 cedar posts on grey brick piers with cast stone caps, cedar ceiling, LED downlights', Note: 'Version 9 · ⚠ To be engineered' },
+  porchRoof: { name: 'Front porch', Material: 'Standing-seam metal roof sloped 3-in-12 on a timber frame, 6′-0″ deep, 8×8 cedar posts, cedar ceiling, LED downlights', Note: 'Version 9 · ⚠ To be engineered' },
   porchSlab: { name: 'Porch slab', Material: 'Broom-finished concrete on gravel, sloped to drain', Note: 'Version 9' },
   pergola: { name: 'Pergola', Material: 'Black powder-coated aluminium rafters, beams and post', Note: 'Version 10 · ⚠ To be engineered' },
   glassEntryDoor: { name: 'Entry door', Material: 'Full-lite fiberglass entry door: insulated low-E tempered glass in a fiberglass border (5″ stiles and top rail, 10″ bottom rail), painted to match the trim', Size: '3′-0″ × 7′-0″', Note: '⚠ Maker not chosen yet' },
