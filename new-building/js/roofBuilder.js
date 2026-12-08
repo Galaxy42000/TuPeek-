@@ -162,7 +162,11 @@ export function buildRoof(cfg, M) {
       const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), len = A.distanceTo(B);
       const m = new THREE.Mesh(new THREE.BoxGeometry(len, d, w), T);
       m.position.copy(A).lerp(B, 0.5);
-      m.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), B.clone().sub(A).normalize());
+      // its length along a→b, its depth kept plumb (no roll): x = the direction, z level, y up
+      const X = B.clone().sub(A).normalize(), Z = new THREE.Vector3().crossVectors(X, new THREE.Vector3(0, 1, 0));
+      if (Z.lengthSq() < 1e-6) Z.set(0, 0, 1);
+      Z.normalize();
+      m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, new THREE.Vector3().crossVectors(Z, X), Z));
       m.castShadow = m.receiveShadow = true;
       group.add(m);
     };

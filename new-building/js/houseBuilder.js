@@ -440,6 +440,14 @@ export function buildHouse(cfg, focus) {
       const topAt = spec.exterior ? (lx) => roof.heightAt(...toWorld(lx, -t)) - (roof.under ?? 0) : (lx) => ceilingY(...toWorld(lx, -t / 2)) + 0.5;
       const out = spec.exterior ? M.sidingPlain : M.wall, inn = spec.bothOut ? M.sidingPlain : M.wall;
       fin.add(masonryWall([out, inn, spec.exterior ? out : inn], L, t, spec.exterior ? -(cfg.wallDrop ?? 0) : 0, H, ops, topAt)); // (outside walls down over the floor framing to the block)
+      // palette.upperBand: { height }: the first floor's dark siding carried up the outside of
+      // these walls to `height` above the floor (the window sills), the wall's own siding above
+      const band = cfg.palette.upperBand;
+      if (band && spec.exterior) {
+        M.bandSiding ??= new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.8, map: sidingTexture(cfg.palette.cmuClad || '#34383c') });
+        const y0 = -(cfg.wallDrop ?? 0), e = 0.5, bops = ops.map((o) => ({ ...o, start: o.start + e, bottom: o.bottom - y0 }));
+        for (const r of panelRects(L + 2 * e, band.height - y0, bops)) sidingBox(fin, M.bandSiding, r.x - e, r.y + y0, -t - 0.5, r.w, r.h, 0.5);
+      }
       const studs = wallFraming(FM, L, t, H, ops, topAt, beamCuts);
       studs.visible = false;
       g.add(studs);
@@ -680,7 +688,11 @@ export function buildHouse(cfg, focus) {
       const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), len = A.distanceTo(B);
       const m = new THREE.Mesh(new THREE.BoxGeometry(len, d, w), T);
       m.position.copy(A).lerp(B, 0.5);
-      m.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), B.clone().sub(A).normalize());
+      // its length along a→b, its depth kept plumb (no roll): x = the direction, z level, y up
+      const X = B.clone().sub(A).normalize(), Z = new THREE.Vector3().crossVectors(X, new THREE.Vector3(0, 1, 0));
+      if (Z.lengthSq() < 1e-6) Z.set(0, 0, 1);
+      Z.normalize();
+      m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, new THREE.Vector3().crossVectors(Z, X), Z));
       m.castShadow = m.receiveShadow = true;
       eg.add(m);
     };

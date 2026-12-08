@@ -45,19 +45,25 @@ v10.roof.noBrackets = [{ end: 'west', from: 0, to: ZD + EXTU }];
 
 // the open porch: a pergola. The north slope of the roof stops at the porch's east edge, so
 // the porch is open to the sky between black aluminium rafters (2×8 profiles at 16″), which
-// carry on the roof's slope from the clerestory wall out to the eave line, on black aluminium
-// beams along the open north and west edges and a corner post. The screened half keeps its
+// carry on the roof's slope from the clerestory wall out to the eave line, on a black aluminium
+// beam along the open north edge (2′ past the corner post to the west) and the corner post. The screened half keeps its
 // roof and cedar ceiling.
 v10.roof.open = [{ side: 'north', to: PX }];
 U.roofCeilings = U.roofCeilings.map((c) => (c.id === 'Patio ceiling' ? { ...c, z0: ZD + EXTU, notes: 'Over the screened porch: tongue-and-groove cedar boards following the roof.' } : c));
 U.exposedRafters = [{
-  // (out to the roof's overhangs: 4′-0″ past the north wall line, 2′-0″ past the west, as the rake)
-  id: 'Pergola', material: 'aluminium', x0: -(v10.roof.rake ?? 24) - 3, x1: PX - 2, z0: -(v10.roof.overhangNorth ?? v10.roof.overhang), z1: ZD, spacing: 16, width: 2, depth: 7.25, top: 1,
-  beams: [{ from: [4, 4], to: [PX, 4], width: 4, depth: 9 }, { from: [4, 4], to: [4, ZD], width: 4, depth: 9 }],
+  // (out to the roof's eave overhang, 4′-0″ past the north wall line)
+  // (from the porch's west edge: none past it, with nothing under their inner ends)
+  id: 'Pergola', material: 'aluminium', x0: 0, x1: PX - 2, z0: -(v10.roof.overhangNorth ?? v10.roof.overhang), z1: ZD, spacing: 16, width: 2, depth: 7.25, top: 1,
+  // one beam along the open north edge, on the corner post, running 2′ past it to the west
+  beams: [{ from: [-20, 4], to: [PX, 4], width: 4, depth: 9 }],
   posts: [{ x: 4, z: 4, size: 6 }],
   materials: ['pergola'],
-  notes: 'Pergola over the open porch, open to the sky: black powder-coated aluminium rafters (2×8 profiles, 16″ on centre) on aluminium beams along the open north and west edges and a 6×6 corner post. ⚠ Footing for the post through the deck, and the connections, to be engineered.',
+  notes: 'Pergola over the open porch, open to the sky: black powder-coated aluminium rafters (2×8 profiles, 16″ on centre) on an aluminium beam along the open north edge, running 2′ past a 6×6 corner post to the west. ⚠ Footing for the post through the deck, and the connections, to be engineered.',
 }];
+
+// the first floor's charcoal siding carried up the second floor walls to the window sills
+// (2′-0″ above the second floor), the cedar siding above
+v10.upper.palette = { ...(v10.upper.palette || {}), upperBand: { height: 24 } };
 
 // the two halves as rooms
 const patio = U.rooms.find((r) => r.name === 'Screened patio');
