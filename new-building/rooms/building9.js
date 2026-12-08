@@ -6,12 +6,12 @@ import { siteLandscape } from './landscape.js';
 //  hardwood forest below a mountain ridge (Lehigh Valley, Pennsylvania): real snow, a lot
 //  of falling leaves, damp shade and summer insects. Version 6's floor plans (the most
 //  worked-out layout) under an exterior suited to that:
-//  • a steeper 8-in-12 gable roof in dark bronze standing-seam metal, which sheds snow and
+//  • a steeper 8-in-12 gable roof in black standing-seam metal, which sheds snow and
 //    leaves, has no valleys to clog, and matches the simple gable of the garage behind;
 //  • two-tone board-and-batten: dark grey on the first floor (furred out over the block)
-//    and carried up the second-floor walls to the top of the front porch roof, and a warm
-//    oat colour above, on the second floor and gables, which lifts the house out of the
-//    shade and sets off the bronze roof and cedar soffits and posts; black windows and fascia;
+//    and carried up the second-floor walls to the top of the front porch roof, and the grey
+//    of the brick base above, on the second floor and gables; with the black roof, black
+//    windows and fascia, and the warm cedar soffits and posts;
 //  • a grey brick wainscot about 2′-7″ high round the base, under a cast stone cap, to take splash and
 //    wet leaves at grade;
 //  • 2′ overhangs with warm cedar soffits;
@@ -30,9 +30,9 @@ v9.style = { ...v9.style, exterior: 'Mountain modern' };
 const D = 240.5, EXTU = 6.5, PITCH = 8 / 12, ROOF_DEPTH = 13.5;
 const PORCH = 72; // front porch (roof and slab) depth, 6′-0″
 Object.assign(v9.palette, {
-  siding: '#c4b79c', // upper floor and gables: warm oat board-and-batten
+  siding: '#7b7e82', // upper floor and gables: board-and-batten in the brick's grey
   cmuClad: '#3b3e41', // first floor: dark grey board-and-batten over the block (and up to the porch roof)
-  roofMetal: '#463e37', // dark bronze standing seam
+  roofMetal: '#1e1f21', // black standing seam
   fascia: '#1d1f1e',
   soffit: '#b98654', // cedar
   roofUnder: '#b98654',
@@ -47,7 +47,7 @@ Object.assign(v9.roof, {
   pitch: PITCH,
   plate: U.floor + U.height + ROOF_DEPTH - PITCH * EXTU,
   overhang: 24, rake: 18, fascia: 8,
-  notes: 'Gable roof, 8-in-12, dark bronze standing-seam metal: sheds snow and leaves, no valleys. 2′ eaves and 1′-6″ rakes with cedar soffits. ⚠ Snow load for the site to be confirmed; gutters with leaf guards.',
+  notes: 'Gable roof, 8-in-12, black standing-seam metal: sheds snow and leaves, no valleys. 2′ eaves and 1′-6″ rakes with cedar soffits. ⚠ Snow load for the site to be confirmed; gutters with leaf guards.',
 });
 U.ceilingNotes = 'Vaulted: 9′-0″ at the north and south walls, rising with the 8-in-12 roof to about 15′-0″ under the ridge.';
 
