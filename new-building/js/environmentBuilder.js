@@ -165,7 +165,8 @@ const TRUNK = new THREE.CylinderGeometry(0.45, 1, 1, 7, 1, true).translate(0, 0.
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), P = new THREE.Vector3();
-const place = (x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => M4.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.set(sx, sy, sz));
+// (order 'YXZ': tilt in the piece's own frame, then turn it, as for a chair's backrest)
+const place = (x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, order = 'XYZ') => M4.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, order)), S.set(sx, sy, sz));
 
 // a trunk or branch from point a, `len` long, leaning by (tilt, heading), radius r at its foot
 function limb(bark, x, y, z, len, r, tilt, heading, color) {
@@ -301,7 +302,7 @@ function firepit(f, base, out, r) {
     const a = (i / (f.chairs ?? 4)) * Math.PI * 2 + 0.4, d = R + 48, x = f.x + Math.cos(a) * d, z = f.z + Math.sin(a) * d;
     const c = new THREE.Color(f.chairColor || '#2f4a3a');
     out.add(BOX, place(x, base + 14, z, 26, 3, 28, 0, -a, 0), c); // seat
-    out.add(BOX, place(x + Math.cos(a) * 14, base + 26, z + Math.sin(a) * 14, 26, 26, 3, -0.35, -a + Math.PI / 2, 0), c); // back
+    out.add(BOX, place(x + Math.cos(a) * 16, base + 27, z + Math.sin(a) * 16, 26, 26, 3, 0.3, -a + Math.PI / 2, 0, 'YXZ'), c); // back, leaning away from the fire
   }
 }
 
