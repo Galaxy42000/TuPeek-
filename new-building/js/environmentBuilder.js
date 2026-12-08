@@ -405,6 +405,7 @@ export function buildEnvironment(env, grade = 0) {
       }) && d < w.r1 * 0.92) continue;
       const x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
       if (trees.some((t) => Math.hypot(t.x - x, t.z - z) < (w.spacing ?? 200))) continue;
+      if ((env.buildings || []).some((b) => x > b.x0 - 180 && x < b.x1 + 180 && z > b.z0 - 180 && z < b.z1 + 180)) continue; // clear of outbuildings
       const isPine = wr() < (w.pines ?? 0.5);
       trees.push({ kind: isPine ? 'pine' : 'broadleaf', x, z, height: (isPine ? 600 : 480) + wr() * 300, color: isPine ? undefined : ['#4f7a32', '#5a8236', '#466d2e', '#61883c'][Math.floor(wr() * 4)] });
       made++;

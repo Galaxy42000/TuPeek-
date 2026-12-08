@@ -163,6 +163,8 @@ function showEnvironment() {
     if (opts.blueprint) applyBlueprint();
   }
   const on = !!(opts.env && room?.env);
+  // room to stand back and see the whole site
+  if (on) controls.maxDistance = Math.max(controls.maxDistance, (room.cfg.environment.radius ?? 2200) * IN * 1.5);
   if (room?.env) room.env.visible = on;
   applyBackdrop();
   const span = (sun.userData.span || 10) * (on ? 1.8 : 1), sc = sun.shadow.camera;
@@ -709,7 +711,9 @@ function applyBackdrop() {
   const env = !!(opts.env && room?.env);
   if (room?.ground) room.ground.visible = !env && !opts.blueprint;
   scene.background = opts.blueprint ? null : env ? SKY : PLAIN_SKY;
-  scene.fog = env && !opts.blueprint ? new THREE.Fog(SKY, 35, 75) : null;
+  // (a bigger site pushes the haze further out)
+  const k = Math.max(1, (room?.cfg.environment?.radius ?? 0) / 1600);
+  scene.fog = env && !opts.blueprint ? new THREE.Fog(SKY, 35 * k, 75 * k) : null;
 }
 
 function sheetTitle(name) {
