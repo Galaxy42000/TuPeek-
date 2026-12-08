@@ -91,6 +91,16 @@ export function glassGuard(parent, I, gd) {
   const g = new THREE.Group();
   g.position.set(x0, 0, z0);
   g.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
+  if (gd.style === 'rail') {
+    // modern railing: square black steel posts at most 4′ apart, a flat top rail, and
+    // horizontal round bars 3½″ apart (no gap passes a 4″ sphere)
+    const n = Math.max(1, Math.ceil(len / 48));
+    for (let i = 0; i <= n; i++) addBox(g, I.blackMetal, Math.min(len - 2, (len * i) / n - 1), 0, -1, 2, h - 1.5, 2);
+    addBox(g, I.blackMetal, 0, h - 1.5, -1.5, len, 1.5, 3); // top rail
+    for (let y = 3.5; y < h - 2; y += 3.5) addMesh(g, new THREE.CylinderGeometry(0.25, 0.25, len, 6).rotateZ(Math.PI / 2), I.blackMetal, len / 2, y, 0, { cast: false });
+    parent.add(g);
+    return g;
+  }
   addBox(g, I.blackMetal, 0, 0, -1, len, 2, 2); // shoe
   addBox(g, I.guardGlass, 0.5, 2, -0.25, len - 1, h - 3.5, 0.5, { cast: false });
   addBox(g, I.blackMetal, 0, h - 1.5, -0.75, len, 1.5, 1.5); // top rail

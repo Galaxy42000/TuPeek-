@@ -14,7 +14,7 @@ An interactive 3D model of a new building, using the same browser viewer as the 
 - **Roof shape:** a 5-in-12 gable, ridge east–west, over the whole second floor.
 - **Finishes:** modern, with natural maple cabinets throughout, with recessed LED lights in every room, LED strips under the kitchen uppers and the stair treads, and pocket doors to the baths, the upstairs bedrooms, the laundry and the closet.
 
-**Nine versions, side by side.** The room menu opens on **All versions**: versions 1 to 9 in a row, 20′ apart, each labelled on the ground in front, with a group in the menu for each one on its own (whole building, each floor, each room).
+**Ten versions, side by side.** The room menu opens on **All versions**: versions 1 to 10 in a row, 20′ apart, each labelled on the ground in front, with a group in the menu for each one on its own (whole building, each floor, each room).
 
 - **Version 1** (`rooms/building.js`): the design above.
 - **Version 2** (`rooms/building2.js`): version 1 with the two upstairs bedrooms made one primary bedroom with an attached bath and a walk-in closet (2 bedrooms, 3 baths).
@@ -41,8 +41,9 @@ An interactive 3D model of a new building, using the same browser viewer as the 
     - a bluestone fire-pit patio on the east side, off the north door by a stone path;
     - split rail along the road.
   - The same landscaping is on versions 7 and 8 (`rooms/landscape.js`, shared). They have no front porch, so their front beds sit against the south wall between the doors, with a bluestone walk from the parking spur to both doors. The drive arcs wide round the north-west corner, about 30′ off the north wall.
+- **Version 10** (`rooms/building10.js`): version 8 with the upstairs porch split in two. The south half stays screened, closed off by a screened wall with a screen door. The north half is an open porch under the roof, with modern black steel railings (posts, flat top rail, horizontal bars 3½″ apart, 42″ high); guards take `style: 'rail'`.
 
-Versions 2 to 9 are built from version 1, so changes to its shell, finishes and awnings carry over. The side-by-side view is `rooms/both.js` (`twins` in `js/houseBuilder.js`); stairs can also run east–west (`along: 'x'`).
+Versions 2 to 10 are built from version 1, so changes to its shell, finishes and awnings carry over. The side-by-side view is `rooms/both.js` (`twins` in `js/houseBuilder.js`); stairs can also run east–west (`along: 'x'`).
 
 **Structure:** the second floor is 2×12 Douglas fir-larch No. 1 joists at 12″ on centre, clear-spanning 18′-9¼″ between the block walls on ledgers (floor to floor 10′-1½″, first-floor ceilings 9′-0″), and the roof is 2×10 rafters at 16″ for R-30 insulation with a structural ridge beam. Every version's stair is checked for risers, treads, headroom and landings. The calculations are in [STRUCTURE.md](STRUCTURE.md). Framing shows the joists, headers and trimmers.
 

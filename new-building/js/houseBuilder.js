@@ -680,7 +680,7 @@ export function buildHouse(cfg, focus) {
     label(root, `UP ${arrow}`, ew ? at : mid, 2, ew ? mid : at, 'dimension stair').userData.owner = sg;
   }
   if (cfg.stairLabel) label(root, cfg.stairLabel.text, cfg.stairLabel.at[0], 2, cfg.stairLabel.at[1], 'dimension stair');
-  for (const gd of cfg.guards || []) tag(IB.glassGuard(root, I, gd), { id: gd.id || 'Guard', type: 'Glass guard', height: gd.height ?? 42, notes: gd.notes ?? 'Frameless glass guard on a steel shoe with a slim top rail.' });
+  for (const gd of cfg.guards || []) tag(IB.glassGuard(root, I, gd), { id: gd.id || 'Guard', type: gd.style === 'rail' ? 'Railing' : 'Glass guard', height: gd.height ?? 42, notes: gd.notes ?? 'Frameless glass guard on a steel shoe with a slim top rail.' });
   // recessed LED lights: a grid over each room unless it lists its own or has lights: false,
   // plus one point light per room for the light they give
   if (cfg.lighting === 'led') {
