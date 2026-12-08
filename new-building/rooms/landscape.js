@@ -33,7 +33,7 @@ const DRIVE = (() => {
   });
   return [...side(1), ...side(-1).reverse()];
 })();
-export function siteLandscape({ porch = true, porchDepth = 72 } = {}) {
+export function siteLandscape({ porch = true, porchDepth = 72, trees = true } = {}) {
   // the plantings and step along a porch were laid out for a 6′ porch: a shallower one
   // brings them in toward the house by the difference
   const pz = 72 - porchDepth, inP = (pts) => pts.map(([x, z]) => [x, z - pz]);
@@ -76,7 +76,7 @@ export function siteLandscape({ porch = true, porchDepth = 72 } = {}) {
     // rain garden where the downspouts empty, south-east
     { kind: 'mulch', shape: [600, 330, 80, 55, 0.3], feather: 14, wobble: 0.15 },
   ],
-  trees: [
+  trees: !trees ? [] : [
     // thinned to a third: the existing oak, maple and white pine, and a new dogwood
     { kind: 'broadleaf', x: -380, z: 520, height: 900, spread: 620, notes: 'Existing oak, front left (as in the photo), beside the drive.' },
     { kind: 'broadleaf', x: 160, z: -640, height: 820, spread: 560, color: '#466d2e', notes: 'Existing maple, north of the drive.' },
@@ -85,7 +85,7 @@ export function siteLandscape({ porch = true, porchDepth = 72 } = {}) {
   ],
   // the woods all round, thinned to a third, leaving the drive and road open
   // (gaps: the drive to the road, and the drive and clearing to the garage)
-  woods: { count: 57, r0: 1150, r1: 3000, spacing: 260, pines: 0.25, seed: 19, gaps: [[100, 125], [280, 330]] },
+  woods: !trees ? null : { count: 57, r0: 1150, r1: 3000, spacing: 260, pines: 0.25, seed: 19, gaps: [[100, 125], [280, 330]] },
   shrubs: [
     // west side: ferns and hostas
     { kind: 'fern', row: [[-30, 20], [-30, 220]], every: 32, size: 30 },

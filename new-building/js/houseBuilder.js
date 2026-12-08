@@ -451,7 +451,7 @@ export function buildHouse(cfg, focus) {
         for (const [a0, a1] of freeIntervals(L + 2 * e, doors)) addBox(sw, M.wainscotCap, a0 - e - (a0 < 0.01 ? 1 : 0), top, -t - sd - 1.5, a1 - a0 + (a0 < 0.01 ? 1 : 0) + (a1 > L + 2 * e - 0.01 ? 1 : 0), capH, sd + 1.5);
         tag(sw, brick
           ? { id: `${spec.id} (brick wainscot)`, type: 'Brick wainscot', height: top - grade, materials: ['brickWainscot'],
-            notes: `Grey brick veneer from the ground to ${fmtIn(top)} above the floor, under a ${fmtIn(capH)} cast stone cap; the siding starts above it.` }
+            notes: `Brick veneer from the ground to ${fmtIn(top)} above the floor, under a ${fmtIn(capH)} cast stone cap; the siding starts above it.` }
           : { id: `${spec.id} (stone wainscot)`, type: 'Stone wainscot', height: top - grade, materials: ['stoneWainscot'],
             notes: `Stacked stone veneer from the ground to ${fmtIn(top)} above the floor, under a ${fmtIn(capH)} stone cap; the siding starts above it.` });
       }

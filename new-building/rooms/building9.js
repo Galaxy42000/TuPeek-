@@ -8,15 +8,15 @@ import { siteLandscape } from './landscape.js';
 //  worked-out layout) under an exterior suited to that:
 //  • a steeper 8-in-12 gable roof in black standing-seam metal, which sheds snow and
 //    leaves, has no valleys to clog, and matches the simple gable of the garage behind;
-//  • two-tone board-and-batten: dark grey on the first floor (furred out over the block)
-//    and carried up the second-floor walls to the top of the front porch roof, and the grey
-//    of the brick base above, on the second floor and gables; with the black roof, black
-//    windows and fascia, and the warm cedar soffits and posts;
-//  • a grey brick wainscot about 2′-7″ high round the base, under a cast stone cap, to take splash and
+//  • taupe-brown board-and-batten on the first floor (furred out over the block), carried
+//    up the second-floor walls to the top of the front porch roof, and natural cedar
+//    vertical boards above, on the second floor and gables; a black roof, black windows
+//    and fascia, cedar soffits and posts;
+//  • a tan brick wainscot about 2′-7″ high round the base, under a cast stone cap, to take splash and
 //    wet leaves at grade;
 //  • 2′ overhangs with warm cedar soffits;
 //  • a covered front porch the full length of the south side, 6′ deep on cedar posts set on
-//    grey brick piers, over a concrete slab, keeping snow off both entry doors; a sloped canopy over the north door;
+//    tan brick piers, over a concrete slab, keeping snow off both entry doors; a sloped canopy over the north door;
 //  • the screened patio upstairs (worth having in the woods) kept from version 6.
 //  Inches, plan directions, as in building.js.
 // ============================================================================
@@ -30,13 +30,15 @@ v9.style = { ...v9.style, exterior: 'Mountain modern' };
 const D = 240.5, EXTU = 6.5, PITCH = 8 / 12, ROOF_DEPTH = 13.5;
 const PORCH = 72; // front porch (roof and slab) depth, 6′-0″
 Object.assign(v9.palette, {
-  siding: '#7b7e82', // upper floor and gables: board-and-batten in the brick's grey
-  cmuClad: '#3b3e41', // first floor: dark grey board-and-batten over the block (and up to the porch roof)
+  siding: '#9c6a42', // upper floor and gables: natural wood (cedar) vertical boards
+  sidingPhoto: 'cedar', // (photo material: real cedar boards, toned a little browner)
+  sidingTint: '#b9a291',
+  cmuClad: '#6b5c4f', // first floor: taupe-brown board-and-batten over the block (and up to the porch roof)
   roofMetal: '#1e1f21', // black standing seam
   fascia: '#1d1f1e',
   soffit: '#b98654', // cedar
   roofUnder: '#b98654',
-  wainscot: { kind: 'brick', height: 27, cap: 3, depth: 4, color: '#7b7e82', mortar: '#b3b2ad', capColor: '#a7a7a2' }, // grey brick, 2′-3″ above the floor (about 2′-7″ from the ground), cast stone cap
+  wainscot: { kind: 'brick', height: 27, cap: 3, depth: 4, color: '#b39673', mortar: '#d9d0c1', capColor: '#cdc4b3' }, // tan brick, 2′-3″ above the floor (about 2′-7″ from the ground), cast stone cap
 });
 v9.surfaces = { ...v9.surfaces, siding: ['boardBatten'], masonry: ['boardBattenGrey'] };
 
@@ -57,8 +59,8 @@ const south = awnings.find((f) => f.facing === 'south'), north = awnings.find((f
 Object.assign(south, {
   id: 'Front porch', type: 'Covered front porch', x: 12, width: 456, depth: PORCH, bottom: 100, thickness: 8, slope: 3 / 12,
   posts: true, postBase: -0.5, postSpacing: 108, postSize: 7.5, postColor: '#9a6f45', slats: '#b98654', materials: ['porchRoof'],
-  piers: { size: 16, height: 30, cap: 2, color: '#7b7e82', mortar: '#b3b2ad', capColor: '#a7a7a2' },
-  notes: 'Covered porch the length of the south side, 6′-0″ deep, its roof sloped 3-in-12 to shed snow and leaves, on 8×8 cedar posts standing on 16″ square grey brick piers 2′-6″ high (cast stone caps, matching the brick wainscot); cedar ceiling with LED downlights; concrete slab floor. Keeps both entry doors (D3 and D4) out of the weather. ⚠ Footings for the piers and the ledger on the block to be engineered.',
+  piers: { size: 16, height: 30, cap: 2, color: '#b39673', mortar: '#d9d0c1', capColor: '#cdc4b3' },
+  notes: 'Covered porch the length of the south side, 6′-0″ deep, its roof sloped 3-in-12 to shed snow and leaves, on 8×8 cedar posts standing on 16″ square tan brick piers 2′-6″ high (cast stone caps, matching the brick wainscot); cedar ceiling with LED downlights; concrete slab floor. Keeps both entry doors (D3 and D4) out of the weather. ⚠ Footings for the piers and the ledger on the block to be engineered.',
 });
 Object.assign(north, { slope: 3 / 12, bottom: 96, rodTop: 134, slats: '#b98654' });
 // the first floor's dark grey siding carries up the second-floor walls to the top of the
@@ -85,6 +87,6 @@ v9.stoneSteps = [
 ];
 
 // landscaping for the site (rooms/landscape.js), with the porch
-v9.environment = siteLandscape({ porch: true, porchDepth: PORCH });
+v9.environment = siteLandscape({ porch: true, porchDepth: PORCH, trees: false }); // (no trees: an open site)
 
 export default v9;
