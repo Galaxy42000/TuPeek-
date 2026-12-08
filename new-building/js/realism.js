@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
@@ -13,8 +12,9 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 //  • ambient occlusion (GTAO): soft shading where surfaces meet, under eaves and awnings;
 //  • a photo render: the current view path-traced (three-gpu-pathtracer) for a few seconds,
 //    with true soft shadows, light bouncing between surfaces and reflections.
-// Files: assets/sky/sky_1k.hdr (lighting), assets/sky/sky_4k.jpg (the backdrop; its lower
-// half is repainted as hazy land, since the photo has none).
+// Files: assets/sky/sky_1k_rgb.png + sky_1k_exp.png (lighting: the HDRI's RGBE pixels,
+// colour and shared exponent, as two lossless PNGs), assets/sky/sky_4k.jpg (the backdrop;
+// its lower half is repainted as hazy land, since the photo has none).
 
 const asset = (p) => new URL(`../assets/${p}`, import.meta.url).href;
 
@@ -39,6 +39,35 @@ class HouseGTAOPass extends GTAOPass {
   }
 }
 
+// An HDR image stored as RGBE in two PNGs (the mantissas as RGB, the shared exponent in
+// the second): decoded to a float texture, value = (m + ½) · 2^(e − 136), as in Radiance
+// .hdr files. Rows run from the top, as an .hdr's do (flipY on upload).
+async function loadRGBE(rgbUrl, expUrl) {
+  const pixels = async (url) => {
+    const blob = await (await fetch(url)).blob();
+    const bmp = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+    const c = document.createElement('canvas');
+    c.width = bmp.width;
+    c.height = bmp.height;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(bmp, 0, 0);
+    return { w: bmp.width, h: bmp.height, d: ctx.getImageData(0, 0, bmp.width, bmp.height).data };
+  };
+  const [m, e] = await Promise.all([pixels(rgbUrl), pixels(expUrl)]);
+  const W = m.w, H = m.h, data = new Float32Array(W * H * 4);
+  for (let i = 0; i < W * H; i++) {
+    const ex = e.d[i * 4], f = ex ? Math.pow(2, ex - 136) : 0;
+    data[i * 4] = (m.d[i * 4] + 0.5) * f;
+    data[i * 4 + 1] = (m.d[i * 4 + 1] + 0.5) * f;
+    data[i * 4 + 2] = (m.d[i * 4 + 2] + 0.5) * f;
+    data[i * 4 + 3] = 1;
+  }
+  const t = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.FloatType);
+  Object.assign(t, { flipY: true, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, colorSpace: THREE.LinearSRGBColorSpace });
+  t.needsUpdate = true;
+  return t;
+}
+
 export class Realism {
   constructor({ renderer, scene }) {
     this.renderer = renderer;
@@ -53,7 +82,7 @@ export class Realism {
   load() {
     this.ready ??= (async () => {
       const [hdr, bg] = await Promise.all([
-        new RGBELoader().setDataType(THREE.FloatType).loadAsync(asset('sky/sky_1k.hdr')),
+        loadRGBE(asset('sky/sky_1k_rgb.png'), asset('sky/sky_1k_exp.png')),
         new THREE.TextureLoader().loadAsync(asset('sky/sky_4k.jpg')),
       ]);
       const { width: W, height: H, data } = hdr.image;
