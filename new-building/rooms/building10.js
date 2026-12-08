@@ -51,7 +51,8 @@ v10.roof.noBrackets = [{ end: 'west', from: 0, to: ZD + EXTU }];
 v10.roof.open = [{ side: 'north', to: PX }];
 U.roofCeilings = U.roofCeilings.map((c) => (c.id === 'Patio ceiling' ? { ...c, z0: ZD + EXTU, notes: 'Over the screened porch: tongue-and-groove cedar boards following the roof.' } : c));
 U.exposedRafters = [{
-  id: 'Pergola', material: 'aluminium', x0: 0, x1: PX - 2, z0: -18, z1: ZD, spacing: 16, width: 2, depth: 7.25, top: 1,
+  // (out to the roof's overhangs: 4′-0″ past the north wall line, 2′-0″ past the west, as the rake)
+  id: 'Pergola', material: 'aluminium', x0: -(v10.roof.rake ?? 24) - 3, x1: PX - 2, z0: -(v10.roof.overhangNorth ?? v10.roof.overhang), z1: ZD, spacing: 16, width: 2, depth: 7.25, top: 1,
   beams: [{ from: [4, 4], to: [PX, 4], width: 4, depth: 9 }, { from: [4, 4], to: [4, ZD], width: 4, depth: 9 }],
   posts: [{ x: 4, z: 4, size: 6 }],
   materials: ['pergola'],
