@@ -33,7 +33,10 @@ const DRIVE = (() => {
   });
   return [...side(1), ...side(-1).reverse()];
 })();
-export function siteLandscape({ porch = true } = {}) {
+export function siteLandscape({ porch = true, porchDepth = 72 } = {}) {
+  // the plantings and step along a porch were laid out for a 6′ porch: a shallower one
+  // brings them in toward the house by the difference
+  const pz = 72 - porchDepth, inP = (pts) => pts.map(([x, z]) => [x, z - pz]);
   return {
   show: true,
   center: [300, 150],
@@ -50,7 +53,7 @@ export function siteLandscape({ porch = true } = {}) {
     { kind: 'gravel', shape: [[GX0, GZ1], [GX0 + 276, GZ1], [GX0 + 276, GZ1 + 174], [GX0, GZ1 + 174]], feather: 12 }, // apron at the garage doors
     // bluestone: a step from the parking spur onto the west end of the porch, and from the
     // north door across the planting to the drive
-    ...(porch ? [{ kind: 'flagstone', shape: [[-30, 262], [14, 262], [14, 306], [-30, 306]], feather: 3 }]
+    ...(porch ? [{ kind: 'flagstone', shape: [[-30, 262], [14, 262], [14, 306 - pz], [-30, 306 - pz]], feather: 3 }]
       // no porch: a bluestone walk from the parking spur along the front, with a step to each door
       : [{ kind: 'flagstone', shape: [[-30, 300], [410, 300], [410, 340], [-30, 340]], feather: 3 },
         ...[127, 366].map((x) => ({ kind: 'flagstone', shape: [[x, 244], [x + 36, 244], [x + 36, 300], [x, 300]], feather: 3 }))]),
@@ -61,8 +64,8 @@ export function siteLandscape({ porch = true } = {}) {
     // mulched planting beds round the foundation (none on the north side: lawn up to the wall)
     { kind: 'mulch', shape: [-34, 115, 26, 115, 0.85], feather: 8, wobble: 0.08 }, // west
     ...(porch ? [
-      { kind: 'mulch', shape: [140, 338, 122, 22, 0.85], feather: 8, wobble: 0.08 }, // along the porch
-      { kind: 'mulch', shape: [400, 338, 70, 22, 0.85], feather: 8, wobble: 0.08 },
+      { kind: 'mulch', shape: [140, 338 - pz, 122, 22, 0.85], feather: 8, wobble: 0.08 }, // along the porch
+      { kind: 'mulch', shape: [400, 338 - pz, 70, 22, 0.85], feather: 8, wobble: 0.08 },
     ] : [
       // along the south wall, between the doors
       { kind: 'mulch', shape: [65, 268, 52, 24, 0.85], feather: 6, wobble: 0.06 },
@@ -89,10 +92,10 @@ export function siteLandscape({ porch = true } = {}) {
     { kind: 'hosta', row: [[-46, 40], [-46, 200]], every: 44, size: 30, skip: 0.2 },
     // along the porch: native perennials (purple coneflower, black-eyed Susan) and little bluestem
     ...(porch ? [
-      { kind: 'flowers', row: [[30, 334], [250, 334]], every: 30, color: '#b0569a', skip: 0.3 },
-      { kind: 'flowers', row: [[45, 350], [245, 350]], every: 34, color: '#e2b42c', skip: 0.3 },
-      { kind: 'shrub', row: [[340, 340], [460, 340]], every: 26, size: 20, height: 26, color: '#8c9a62' },
-      { kind: 'flowers', row: [[350, 330], [450, 330]], every: 32, color: '#b0569a', skip: 0.3 },
+      { kind: 'flowers', row: inP([[30, 334], [250, 334]]), every: 30, color: '#b0569a', skip: 0.3 },
+      { kind: 'flowers', row: inP([[45, 350], [245, 350]]), every: 34, color: '#e2b42c', skip: 0.3 },
+      { kind: 'shrub', row: inP([[340, 340], [460, 340]]), every: 26, size: 20, height: 26, color: '#8c9a62' },
+      { kind: 'flowers', row: inP([[350, 330], [450, 330]]), every: 32, color: '#b0569a', skip: 0.3 },
     ] : [
       { kind: 'flowers', row: [[25, 262], [105, 262]], every: 28, color: '#b0569a' },
       { kind: 'flowers', row: [[185, 262], [345, 262]], every: 30, color: '#e2b42c', skip: 0.2 },

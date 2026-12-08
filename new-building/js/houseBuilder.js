@@ -431,6 +431,13 @@ export function buildHouse(cfg, focus) {
         const sd = ws.depth ?? 2, top = ws.height ?? 33, capH = ws.cap ?? 3;
         // run past the corners so the veneer wraps round them (walls along z start inside the others)
         const e = (fr.along === 'z' ? t : 0) + sd;
+        // kind 'brick': modular brick (8″ × 2⅔″ courses) in ws.color with ws.mortar joints;
+        // otherwise stacked stone (a photo material)
+        const brick = ws.kind === 'brick';
+        if (!M.wainscot && brick) {
+          const map = brickTexture(ws.color || '#7d8084', ws.mortar || '#b4b3ae');
+          M.wainscot = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.88, map, normalMap: normalFromTexture(map, 4) });
+        }
         M.wainscot ??= usePhoto(new THREE.MeshStandardMaterial(), 'stone', { tint: ws.tint }); // (stacked stone photo)
         M.wainscotCap ??= std(ws.capColor || '#9a9a96', 0.85);
         const sw = new THREE.Group();
@@ -439,8 +446,11 @@ export function buildHouse(cfg, focus) {
         for (const r of panelRects(L + 2 * e, top - gb, sops)) wallBox(sw, M.wainscot, r.x - e, r.y + gb, -t - sd, r.w, r.h, sd);
         const doors = ops.filter((o) => o.bottom < top).map((o) => [o.start + e, o.start + o.width + e]);
         for (const [a0, a1] of freeIntervals(L + 2 * e, doors)) addBox(sw, M.wainscotCap, a0 - e - (a0 < 0.01 ? 1 : 0), top, -t - sd - 1.5, a1 - a0 + (a0 < 0.01 ? 1 : 0) + (a1 > L + 2 * e - 0.01 ? 1 : 0), capH, sd + 1.5);
-        tag(sw, { id: `${spec.id} (stone wainscot)`, type: 'Stone wainscot', height: top - grade, materials: ['stoneWainscot'],
-          notes: `Stacked stone veneer from the ground to ${fmtIn(top)} above the floor, under a ${fmtIn(capH)} stone cap; the siding starts above it.` });
+        tag(sw, brick
+          ? { id: `${spec.id} (brick wainscot)`, type: 'Brick wainscot', height: top - grade, materials: ['brickWainscot'],
+            notes: `Grey brick veneer from the ground to ${fmtIn(top)} above the floor, under a ${fmtIn(capH)} cast stone cap; the siding starts above it.` }
+          : { id: `${spec.id} (stone wainscot)`, type: 'Stone wainscot', height: top - grade, materials: ['stoneWainscot'],
+            notes: `Stacked stone veneer from the ground to ${fmtIn(top)} above the floor, under a ${fmtIn(capH)} stone cap; the siding starts above it.` });
       }
       if (spec.exterior && cfg.palette.cmuClad) cladRuns.push({ along: fr.along, t, a: toWorld(0, -t), b: toWorld(L, -t), out: outward(), y0: ws ? (ws.height ?? 33) + (ws.cap ?? 3) : gb, y1: H, s: 0 });
       const blocks = blockFraming(M.cmuBlock, L, t, H, ops, topAt, grade);
@@ -458,7 +468,7 @@ export function buildHouse(cfg, focus) {
       // palette.upperBand: { height }: the first floor's dark siding carried up the outside of
       // these walls to `height` above the floor (the window sills), the wall's own siding above
       const band = cfg.palette.upperBand;
-      if (band && spec.exterior) {
+      if (band && spec.exterior && band.height > -(cfg.wallDrop ?? 0) + 0.01) { // (nothing to add if it stops at or below the block)
         M.bandSiding ??= new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.8, map: sidingTexture(cfg.palette.cmuClad || '#34383c') });
         M.bandSiding.normalMap ??= normalFromTexture(M.bandSiding.map, 3);
         const y0 = -(cfg.wallDrop ?? 0), e = 0.5, bops = ops.map((o) => ({ ...o, start: o.start + e, bottom: o.bottom - y0 }));

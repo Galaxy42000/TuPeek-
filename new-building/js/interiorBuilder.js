@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { seamRibs } from './roofBuilder.js';
+import { brickTexture, normalFromTexture } from './materials.js';
 import { addBox, addMesh } from './geometry.js';
 import * as F from './fixtures.js';
 
@@ -307,9 +308,26 @@ export function fixture(g, ctx, I, it) {
       // a porch roof: timber posts at the front edge down to the porch floor instead of tie rods
       if (it.posts) {
         const post = std(it.postColor || '#8a6a4a', 0.75), n = Math.max(2, Math.round(w / (it.postSpacing ?? 108)) + 1), ps = it.postSize ?? 6;
+        // it.piers: { size, height, cap, color, mortar, capColor }: a square brick pier under
+        // each post, flush with the front edge, its cast stone cap `height` above the floor;
+        // the post stands on the cap
+        const pr = it.piers, base = it.postBase ?? 0;
+        let brick, capMat;
+        if (pr) {
+          const map = brickTexture(pr.color || '#7b7e82', pr.mortar || '#b3b2ad');
+          brick = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.88, map, normalMap: normalFromTexture(map, 4) });
+          capMat = std(pr.capColor || '#a7a7a2', 0.85);
+        }
         for (let i = 0; i < n; i++) {
-          const x = ps / 2 + 1 + ((w - ps - 2) * i) / (n - 1);
-          addBox(g, post, x - ps / 2, it.postBase ?? 0, d - ps - 2, ps, b - (it.postBase ?? 0), ps);
+          if (!pr) {
+            const x = ps / 2 + 1 + ((w - ps - 2) * i) / (n - 1);
+            addBox(g, post, x - ps / 2, base, d - ps - 2, ps, b - base, ps);
+            continue;
+          }
+          const P = pr.size ?? 16, cap = pr.cap ?? 2, top = pr.height ?? 30, x = P / 2 + ((w - P) * i) / (n - 1), z = d - P / 2;
+          addBox(g, brick, x - P / 2, base, z - P / 2, P, top - cap - base, P);
+          addBox(g, capMat, x - P / 2 - 1, top - cap, z - P / 2 - 1, P + 2, cap, P + 2);
+          addBox(g, post, x - ps / 2, top, z - ps / 2, ps, b - top, ps);
         }
         break;
       }

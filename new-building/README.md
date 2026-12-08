@@ -27,10 +27,10 @@ An interactive 3D model of a new building, using the same browser viewer as the 
 - **Version 8** (`rooms/building8.js`): version 7 with a **split-gable roof**. The north slope (5-in-12) overhangs the north wall by 4′. The south slope (also 5-in-12) is raised 2′-4″ at the ridge line, overhangs the south wall by 4′, and carries on 3′ north past the ridge over the north slope. A continuous 18″ band of clerestory windows fills the step the whole length of the ridge, and the rooms south of the ridge get taller vaulted ceilings (`roof.split`). The first-floor awnings are 4′-0″ deep, out as far as the 4′ roof overhang (so also on version 10).
 - **Version 9** (`rooms/building9.js`): a design for the site, 3088 Delps Road, Danielsville, PA, in hardwood forest at the foot of Blue Mountain with snow, heavy leaf fall, shade and insects. It uses version 6's plans under a mountain-modern exterior:
   - a steeper 8-in-12 dark bronze standing-seam roof that sheds snow and leaves, with no valleys, echoing the garage;
-  - two-tone board-and-batten: deep moss green on the first floor, warm oat on the second floor and gables (with the bronze roof, cedar soffits and posts and the fieldstone wainscot);
-  - a 2′ fieldstone wainscot;
+  - two-tone board-and-batten: dark grey on the first floor and up the second-floor walls to the top of the porch roof, warm oat above on the second floor and gables (with the bronze roof and cedar soffits and posts);
+  - a grey brick wainscot about 2′-7″ high (2′-3″ above the floor) under a cast stone cap;
   - 2′ overhangs with cedar soffits;
-  - a 6′-deep covered front porch the length of the south side on cedar posts over a concrete slab;
+  - a 4′-deep covered front porch the length of the south side, on cedar posts set on grey brick piers, over a concrete slab;
   - a sloped canopy over the north door;
   - the screened patio upstairs.
   - **Landscaping** (Surroundings, on when it opens):
