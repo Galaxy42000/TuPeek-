@@ -8,12 +8,10 @@ import { siteLandscape } from './landscape.js';
 //  worked-out layout) under an exterior suited to that:
 //  • a steeper 8-in-12 gable roof in black standing-seam metal, which sheds snow and
 //    leaves, has no valleys to clog, and matches the simple gable of the garage behind;
-//  • taupe-brown board-and-batten on the first floor (furred out over the block), carried
-//    up the second-floor walls to the top of the front porch roof, and natural cedar
-//    vertical boards above, on the second floor and gables; a black roof, black windows
-//    and fascia, cedar soffits and posts;
-//  • a tan brick wainscot about 2′-7″ high round the base, under a cast stone cap, to take splash and
-//    wet leaves at grade;
+//  • grey stacked stone veneer on the block from the ground up to the top of the front porch
+//    roof (10′-6″), all the way round, under a slim stone cap, and light grey vertical metal
+//    siding above, on the second floor and gables; a black roof, black windows and fascia,
+//    cedar soffits and posts;
 //  • 2′ overhangs with warm cedar soffits;
 //  • a covered front porch the full length of the south side, 6′ deep on cedar posts over a
 //    concrete slab, keeping snow off both entry doors; a sloped canopy over the north door;
@@ -30,17 +28,17 @@ v9.style = { ...v9.style, exterior: 'Mountain modern' };
 const D = 240.5, EXTU = 6.5, PITCH = 8 / 12, ROOF_DEPTH = 13.5;
 const PORCH = 72; // front porch (roof and slab) depth, 6′-0″
 Object.assign(v9.palette, {
-  siding: '#9c6a42', // upper floor and gables: natural wood (cedar) vertical boards
-  sidingPhoto: 'cedar', // (photo material: real cedar boards, toned a little browner)
-  sidingTint: '#b9a291',
-  cmuClad: '#6b5c4f', // first floor: taupe-brown board-and-batten over the block (and up to the porch roof)
+  siding: '#9ea3a7', // above the stone, the second floor and gables: light grey vertical metal siding
+  cmuClad: '#6b6e70', // (the block behind the stone)
   roofMetal: '#1e1f21', // black standing seam
   fascia: '#1d1f1e',
   soffit: '#b98654', // cedar
   roofUnder: '#b98654',
-  wainscot: { kind: 'brick', height: 27, cap: 3, depth: 4, color: '#b39673', mortar: '#d9d0c1', capColor: '#cdc4b3' }, // tan brick, 2′-3″ above the floor (about 2′-7″ from the ground), cast stone cap
+  // grey stacked stone from the ground up to the top of the front porch roof (set below), under
+  // a slim stone cap
+  wainscot: { height: 124, cap: 2, depth: 3, tint: '#c9ced3', capColor: '#9fa3a6' },
 });
-v9.surfaces = { ...v9.surfaces, siding: ['boardBatten'], masonry: ['boardBattenGrey'] };
+v9.surfaces = { ...v9.surfaces, siding: ['metalSidingLight'], masonry: ['stoneVeneerV9'] };
 
 // steeper roof: the vaulted ceilings still meet the walls at 9′-0″ upstairs
 const U = v9.upper;
@@ -62,9 +60,9 @@ Object.assign(south, {
   notes: 'Covered porch the length of the south side, 6′-0″ deep, its roof sloped 3-in-12 to shed snow and leaves, on 8×8 cedar posts down to the slab; cedar ceiling with LED downlights; concrete slab floor. Keeps both entry doors (D3 and D4) out of the weather. ⚠ Footings for the posts and the ledger on the block to be engineered.',
 });
 Object.assign(north, { slope: 3 / 12, bottom: 96, rodTop: 134, slats: '#b98654' });
-// the first floor's dark grey siding carries up the second-floor walls to the top of the
-// porch roof where it meets the south wall (10′-6″ above the floor), all the way round
-U.palette = { ...(U.palette || {}), upperBand: { height: south.bottom + south.thickness + south.slope * south.depth - U.floor } };
+// the stone runs up to the top of the porch roof where it meets the south wall (10′-6″ above
+// the floor), all the way round; its cap finishes there
+v9.palette.wainscot.height = south.bottom + south.thickness + south.slope * south.depth - v9.palette.wainscot.cap;
 // two triangular screened windows in the west gable, over the patio's screens: one under
 // each slope of the roof, either side of a post under the ridge, from 4″ over the top of the
 // wall (9′-0″) to 6″ under the roof
@@ -78,6 +76,18 @@ U.palette = { ...(U.palette || {}), upperBand: { height: south.bottom + south.th
     { id: 'Patio west gable screen 1', type: 'screen', at: u0, width: u1 - u0, bottom: y0, height: h, shape: [[0, 0], [u1 - u0, 0], [u1 - u0, h]], materials: ['screen'], notes },
     { id: 'Patio west gable screen 2', type: 'screen', at: c + post / 2, width: u1 - u0, bottom: y0, height: h, shape: [[0, 0], [u1 - u0, 0], [0, h]], materials: ['screen'], notes },
   );
+}
+
+// bedroom 3 (second floor, east end): a second east window the same size as U6, south of
+// it, clear of the wardrobe (U6 moves 42″ north to make room)
+{
+  const east = U.walls.find((w) => w.id === 'East wall (2nd floor)');
+  east.openings = [
+    { ...east.openings.find((o) => o.id === 'U6'), at: 8 },
+    { id: 'U11', type: 'window', at: 66, width: 48, bottom: 24, height: 72, notes: 'Bedroom 3: second east window (version 9).' },
+  ];
+  const br3 = U.rooms.find((r) => r.name === 'Bedroom 3');
+  if (br3.notes) br3.notes = br3.notes.replace('U6 to the east', 'U6 and U11 to the east');
 }
 
 v9.stoneSteps = [

@@ -36,7 +36,7 @@ export default {
   screen: { name: 'Screen', Material: 'Charcoal fibreglass insect screen in black aluminium frames' },
   patioFloor: { name: 'Patio floor', Material: 'Porcelain pavers on a waterproof membrane over the floor framing, sloped to drain' },
   siding: { name: 'Siding', Material: 'Charcoal vertical siding (fibre cement or metal)', Note: '⚠ Not chosen yet' },
-  skylight: { name: 'Skylight', Material: 'Fixed low-E glass skylight, about 2′ × 4′, black frame, drywall light well', Note: '⚠ Maker not chosen yet' },
+  skylight: { name: 'Skylight', Material: 'Fixed curb-mounted low-E glass skylight, about 2′ × 4′, black frame, on a 6″ curb (2×6 framing) flashed in metal the roof colour; drywall light well', Note: '⚠ Maker not chosen yet' },
   cedarSiding: { name: 'Siding', Material: 'Natural western red cedar, vertical, clear penetrating stain', Note: 'Version 7 (Pacific Northwest)' },
   cmuClad: { name: 'Concrete block wall, clad', Material: 'Concrete block (8 × 8 × 16) with furring and charcoal-stained vertical wood siding outside', Note: 'Version 7 (Pacific Northwest)' },
   stoneWainscot: { name: 'Stone wainscot', Material: 'Stacked natural stone veneer on the block, with a sawn stone cap (ledge)', Note: 'Version 7 (Pacific Northwest) · ⚠ Stone not chosen yet' },
@@ -49,6 +49,8 @@ export default {
   pergola: { name: 'Pergola', Material: 'Black powder-coated aluminium rafters, beams and post', Note: 'Version 10 · ⚠ To be engineered' },
   glassEntryDoor: { name: 'Entry door', Material: 'Full-lite fiberglass entry door: insulated low-E tempered glass in a fiberglass border (5″ stiles and top rail, 10″ bottom rail), painted to match the trim', Size: '3′-0″ × 7′-0″', Note: '⚠ Maker not chosen yet' },
   cornerFlashing: { name: 'Corner flashing', Material: 'Formed metal outside corner trim, 4″ × 4″, painted to match the dark siding; the siding panels tuck into it', Note: '⚠ Gauge and maker not chosen yet' },
+  metalSidingLight: { name: 'Siding', Material: 'Light grey vertical metal siding (about #9EA3A7), concealed-fastener panels, on the second floor and the gables above the stone', Note: 'Version 9 · ⚠ Maker and colour to be chosen' },
+  stoneVeneerV9: { name: 'Concrete block wall, stone faced', Material: 'Concrete block (8 × 8 × 16) faced with grey stacked stone veneer from the ground to the top of the porch roof (10′-6″), slim stone cap', Note: 'Version 9 · ⚠ Stone not chosen yet' },
   roofMetal: { name: 'Roof', Material: 'White standing-seam metal roof, 16″ panels with raised 1½″ seams, 5-in-12 pitch', Note: '⚠ Maker and gauge not chosen yet' },
   ledLights: { name: 'Lighting', Material: '4″ recessed LED wafer lights, 2700–3000 K, dimmable; LED tape under the kitchen uppers and the stair treads', Note: '⚠ Fixtures not chosen yet' },
 

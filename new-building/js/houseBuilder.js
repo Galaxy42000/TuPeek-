@@ -730,12 +730,39 @@ export function buildHouse(cfg, focus) {
     M.skyGlassIn ??= new THREE.MeshStandardMaterial({ color: '#e4eef7', roughness: 0.3, emissive: '#dbe8f5', emissiveIntensity: 0.9, side: THREE.DoubleSide });
     M.skyFrame ??= Object.assign(M.frame.clone(), { side: THREE.DoubleSide });
     const top = (x, z) => roof.heightAt(x, z);
+    // a rectangular ring (outer and inner plan rectangles [x0, z0, x1, z1]) from yb(x, z) up
+    // to yt(x, z): walls inside and out, and a top
+    const ring = (parent, mat, o, n, yb, yt) => {
+      const cs = (r) => [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]];
+      const O = cs(o), I = cs(n), pos = [];
+      const v = ([x, z], y) => [x, y(x, z), z];
+      const q = (a, b, c, d) => pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+      for (let j = 0; j < 4; j++) {
+        const j2 = (j + 1) % 4;
+        q(v(O[j], yb), v(O[j2], yb), v(O[j2], yt), v(O[j], yt));
+        q(v(I[j], yb), v(I[j2], yb), v(I[j2], yt), v(I[j], yt));
+        q(v(O[j], yt), v(O[j2], yt), v(I[j2], yt), v(I[j], yt));
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, mat);
+      m.castShadow = m.receiveShadow = true;
+      parent.add(m);
+      return m;
+    };
     for (const [i, [x0, z0, x1, z1]] of cfg.skylights.entries()) {
       const sg = new THREE.Group();
       roof.group.add(sg);
-      quad(sg, M.skyFrame, x0 - 2, z0 - 2, x1 + 2, z1 + 2, (x, z) => top(x, z) + 0.5);
-      quad(sg, M.skyGlassOut, x0, z0, x1, z1, (x, z) => top(x, z) + 1.2);
-      tag(sg, { id: `Skylight ${i + 1}`, type: 'Skylight', width: x1 - x0, materials: ['skylight'], notes: 'Fixed skylight over a bedroom, about 2′ × 4′, flashed into the metal roof, with a drywall light well down to the vaulted ceiling.' });
+      // a curb: a box of 2×6 framing (1½″ walls) standing CURB above the roof all round the
+      // opening, clad in metal flashing the roof's colour; the skylight sits on it, its frame
+      // lapping 1″ over the curb, the glass parallel to the roof
+      const CURB = 6, cw = 1.5, k = 1;
+      const outer = [x0 - cw, z0 - cw, x1 + cw, z1 + cw], inner = [x0, z0, x1, z1];
+      ring(sg, M.roofSeam ?? M.skyFrame, outer, inner, (x, z) => top(x, z) - 0.5, (x, z) => top(x, z) + CURB);
+      ring(sg, M.skyFrame, [outer[0] - k, outer[1] - k, outer[2] + k, outer[3] + k], [x0 + 1, z0 + 1, x1 - 1, z1 - 1], (x, z) => top(x, z) + CURB - 1, (x, z) => top(x, z) + CURB + 1.5);
+      quad(sg, M.skyGlassOut, x0 + 1, z0 + 1, x1 - 1, z1 - 1, (x, z) => top(x, z) + CURB + 1.2);
+      tag(sg, { id: `Skylight ${i + 1}`, type: 'Skylight', width: x1 - x0, materials: ['skylight'], notes: `Fixed curb-mounted skylight over a bedroom, about 2′ × 4′, on a ${fmtIn(CURB)} curb (2×6 framing) flashed into the metal roof, with a drywall light well down to the vaulted ceiling.` });
       if (cfg.ceilingFollowsRoof) {
         const cg = new THREE.Group();
         ceiling.add(cg);
