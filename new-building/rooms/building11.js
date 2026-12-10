@@ -5,7 +5,9 @@ import v1 from './building.js';
 //  outside footprint is kept (40′-0″ × 20′-0½″ of 8″ block); every door and window is
 //  placed new, and the inside is designed from scratch:
 //  • a 3-bedroom, 2-bath house with a laundry room;
-//  • first floor: the primary suite at the west end (bedroom, bath, walk-in closet) and
+//  • first floor: the primary bedroom and its walk-in closet at the west end, bath 1 beside
+//    them with doors from both the bedroom and the great room (no need to go through a
+//    bedroom to reach it), and
 //    one open kitchen, dining and living space. Its east two-thirds are open to the roof:
 //    a double-height great room under the vaulted ceiling, lit by high windows north and
 //    south and a glass wall in the east gable;
@@ -70,7 +72,7 @@ v11.walls = [
   { id: 'North wall', exterior: true, inside: 'south', x0: 0, z0: 0, x1: W, z1: EXT,
     notes: 'Existing concrete block; all openings new (the old ones filled with block to match). ⚠ Lintels to be designed.',
     openings: [
-      win('N1', 40, 30, 'Primary bath: high window, obscure glass, over the shower.', { bottom: 60, height: 28 }),
+      win('N1', 118, 30, 'Bath 1: high window, obscure glass, over the shower.', { bottom: 60, height: 28 }),
       win('N2', 340, 48, 'Great room, between the stair and the back door.'),
       door('D2', 400, 'east', 'Back door, from the kitchen to the drive: full-lite glass in a fiberglass border.'),
     ] },
@@ -94,12 +96,13 @@ v11.walls = [
   { id: 'Primary suite east wall', inside: 'west', x0: SUITE, z0: EXT, x1: SUITE + P, z1: D - EXT, materials: ['drywall'],
     notes: 'Between the primary suite and the great room (and the foot of the stair).',
     openings: [
+      { id: 'Bath 1 door (great room)', type: 'door', door: 'pocket', hinge: 'north', at: 62 - EXT, width: 28, height: 84, notes: 'Pocket door from the living area, so bath 1 is reached without going through a bedroom.' },
       { id: 'Primary bedroom door', type: 'door', door: 'swing', hinge: 'south', at: 186 - EXT, width: 32, height: 84, notes: 'From the entry, by the front door.' },
     ] },
   { id: 'Primary bedroom north wall', inside: 'south', x0: EXT, z0: BED_N, x1: SUITE, z1: BED_N + P, materials: ['drywall'],
     openings: [
-      { id: 'Primary bath door', type: 'door', door: 'pocket', hinge: 'east', at: 40 - EXT, width: 28, height: 84, notes: 'Pocket door from the bedroom.' },
-      { id: 'Closet door', type: 'door', door: 'pocket', hinge: 'east', at: 116 - EXT, width: 28, height: 84, notes: 'Pocket door from the bedroom to the walk-in closet.' },
+      { id: 'Closet door', type: 'door', door: 'pocket', hinge: 'east', at: 40 - EXT, width: 28, height: 84, notes: 'Pocket door from the bedroom to the walk-in closet.' },
+      { id: 'Bath 1 door (bedroom)', type: 'door', door: 'pocket', hinge: 'east', at: 129 - EXT, width: 28, height: 84, notes: 'Pocket door from the primary bedroom into bath 1.' },
     ] },
   { id: 'Bath | closet wall', inside: 'west', x0: BATH_E, z0: EXT, x1: BATH_E + P, z1: BED_N, materials: ['drywall'] },
 ];
@@ -107,10 +110,10 @@ v11.walls = [
 const LIVING_LIGHTS = [[188, 80], [228, 80], [188, 140], [228, 140], [188, 200], [228, 200]];
 v11.rooms = [
   { name: 'Primary bedroom', x0: EXT, z0: BED_N + P, x1: SUITE, z1: D - EXT, views: { eye: { pos: [150, 62, 200], target: [20, 40, 160] } },
-    notes: 'Windows S1 and S2 to the south, the bed against the west wall; the bath and the walk-in closet off its north side; door from the entry.' },
-  { name: 'Primary bath', x0: EXT, z0: EXT, x1: BATH_E, z1: BED_N, lights: [[30, 30], [70, 70]],
-    notes: 'Walk-in shower along the north wall under high window N1, toilet, vanity with an LED mirror; pocket door from the bedroom.' },
-  { name: 'Walk-in closet', x0: BATH_E + P, z0: EXT, x1: SUITE, z1: BED_N, lights: [[132, 54]], notes: 'Hanging and shelves along the north wall; pocket door from the bedroom.' },
+    notes: 'Windows S1 and S2 to the south, the bed against the west wall; the walk-in closet and bath 1 off its north side; door from the entry.' },
+  { name: 'Walk-in closet', x0: EXT, z0: EXT, x1: BATH_E, z1: BED_N, lights: [[30, 54], [74, 54]], notes: 'Hanging and shelves along the north and west walls; pocket door from the bedroom.' },
+  { name: 'Bath 1', x0: BATH_E + P, z0: EXT, x1: SUITE, z1: BED_N, lights: [[132, 30], [132, 80]],
+    notes: 'Shared: one pocket door from the living area and one from the primary bedroom, so it serves the first floor without going through a bedroom. Walk-in shower across the north end under high window N1, toilet and vanity with an LED mirror along the west wall.' },
   { name: 'Great room', x0: SUITE + P, z0: EXT, x1: W - EXT, z1: D - EXT, labelAt: [300, 180], lights: LIVING_LIGHTS,
     views: { eye: { pos: [178, 62, 196], target: [470, 150, 110] } },
     notes: 'Kitchen, dining and living as one open space. The living area is under the second floor (9′-0″ ceiling) by the entry; east of it the dining area and the kitchen are open to the roof: a double-height room under the vaulted ceiling, about 23′ high at the ridge, with high windows north and south and a glass wall in the east gable. The stair climbs along the north wall.' },
@@ -139,17 +142,19 @@ v11.fixtures = [
   { id: 'Dining table', type: 'Dining table', kind: 'diningTable', x: 264, z: 116, width: 66, depth: 38, facing: 'south', chairs: 6, label: false },
   { id: 'Dining pendant', type: 'LED pendant light', kind: 'pendants', x: 267, z: 128, width: 60, depth: 14, count: 1, bottom: 70, ceiling: 268, linear: true, label: false },
   // ---- living, under the second floor by the entry, looking into the great room ----
-  { id: 'Rug', type: 'Rug', kind: 'rug', x: 168, z: 64, width: 80, depth: 110, label: false },
-  { id: 'Sofa', type: 'Sofa', kind: 'sofa', x: 168, z: 74, width: 90, depth: 38, facing: 'east', label: false },
-  { id: 'Coffee table', type: 'Coffee table', kind: 'coffeeTable', x: 216, z: 94, width: 50, depth: 26, facing: 'west', label: false },
+  // (south of the door into bath 1)
+  { id: 'Rug', type: 'Rug', kind: 'rug', x: 168, z: 88, width: 80, depth: 104, label: false },
+  { id: 'Sofa', type: 'Sofa', kind: 'sofa', x: 168, z: 96, width: 90, depth: 38, facing: 'east', label: false },
+  { id: 'Coffee table', type: 'Coffee table', kind: 'coffeeTable', x: 216, z: 116, width: 50, depth: 26, facing: 'west', label: false },
   // ---- the primary suite ----
   { id: 'Bed (primary)', type: 'Queen bed', kind: 'bed', x: EXT, z: 140, width: 60, depth: 80, facing: 'east', label: false },
   ...[122, 200].map((z) => ({ id: `Nightstand primary ${z}`, type: 'Nightstand', kind: 'nightstand', x: EXT, z, width: 16, depth: 18, facing: 'east', label: false })),
   { id: 'Dresser (primary)', type: 'Dresser', kind: 'tvConsole', x: SUITE - 18, z: 118, width: 54, depth: 18, facing: 'west', tv: false, label: false },
-  { id: 'Shower (primary)', type: 'Walk-in shower', kind: 'shower', x: EXT, z: EXT, width: BATH_E - EXT - 2, depth: 36, facing: 'south', label: false },
-  { id: 'Toilet (primary)', type: 'Toilet', kind: 'toilet', x: EXT, z: 62, width: 19, depth: 28, facing: 'east', label: false },
-  { id: 'Vanity (primary)', type: 'Vanity', kind: 'vanity', x: BATH_E - 22, z: 48, width: 48, depth: 22, facing: 'west', mirror: 'led', label: false },
-  { id: 'Wardrobe (closet)', type: 'Closet: hanging and shelves', kind: 'wardrobe', x: BATH_E + P, z: EXT, width: SUITE - BATH_E - P, depth: 24, facing: 'south', label: false },
+  { id: 'Shower (bath 1)', type: 'Walk-in shower', kind: 'shower', x: BATH_E + P, z: EXT, width: SUITE - BATH_E - P, depth: 36, facing: 'south', label: false },
+  { id: 'Toilet (bath 1)', type: 'Toilet', kind: 'toilet', x: BATH_E + P, z: 48, width: 19, depth: 28, facing: 'east', label: false },
+  { id: 'Vanity (bath 1)', type: 'Vanity', kind: 'vanity', x: BATH_E + P, z: 72, width: 28, depth: 21, facing: 'east', mirror: 'led', label: false },
+  { id: 'Wardrobe (closet)', type: 'Closet: hanging and shelves', kind: 'wardrobe', x: EXT, z: EXT, width: BATH_E - EXT, depth: 24, facing: 'south', label: false },
+  { id: 'Wardrobe (closet, west)', type: 'Closet: shelves', kind: 'wardrobe', x: EXT, z: EXT + 30, width: 60, depth: 18, facing: 'east', height: 84, label: false },
 ];
 
 // the stair: along the north wall of the great room, open on its south side
