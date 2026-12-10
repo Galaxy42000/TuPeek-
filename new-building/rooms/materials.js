@@ -51,6 +51,8 @@ export default {
   cornerFlashing: { name: 'Corner flashing', Material: 'Formed metal outside corner trim, 4″ × 4″, painted to match the dark siding; the siding panels tuck into it', Note: '⚠ Gauge and maker not chosen yet' },
   metalSidingLight: { name: 'Siding', Material: 'Mid grey vertical metal siding (about #868B8F), concealed-fastener panels, on the second floor and the gables above the stone', Note: 'Version 9 · ⚠ Maker and colour to be chosen' },
   stoneVeneerV9: { name: 'Concrete block wall, stone faced', Material: 'Concrete block (8 × 8 × 16) faced with grey stacked stone veneer from the ground to the top of the porch roof (10′-6″), slim stone cap', Note: 'Version 9 · ⚠ Stone not chosen yet' },
+  boardBattenWhite: { name: 'Siding', Material: 'White board-and-batten (fibre cement or engineered wood), on the second floor and the gables', Note: 'Version 11 · ⚠ Colour to be chosen' },
+  cmuCladWhite: { name: 'Concrete block wall, clad', Material: 'Existing concrete block (8 × 8 × 16) furred out and clad in white board-and-batten to match the second floor; all openings new, the old ones filled with block', Note: 'Version 11 · ⚠ Lintels to be designed' },
   roofMetal: { name: 'Roof', Material: 'White standing-seam metal roof, 16″ panels with raised 1½″ seams, 5-in-12 pitch', Note: '⚠ Maker and gauge not chosen yet' },
   ledLights: { name: 'Lighting', Material: '4″ recessed LED wafer lights, 2700–3000 K, dimmable; LED tape under the kitchen uppers and the stair treads', Note: '⚠ Fixtures not chosen yet' },
 
