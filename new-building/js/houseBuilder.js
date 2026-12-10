@@ -445,9 +445,17 @@ export function buildHouse(cfg, focus) {
         M.wainscotCap ??= std(ws.capColor || '#9a9a96', 0.85);
         const sw = new THREE.Group();
         fin.add(sw);
-        const sops = ops.map((o) => ({ ...o, start: o.start + e, bottom: o.bottom - gb }));
-        for (const r of panelRects(L + 2 * e, top - gb, sops)) wallBox(sw, M.wainscot, r.x - e, r.y + gb, -t - sd, r.w, r.h, sd);
-        const doors = ops.filter((o) => o.bottom < top).map((o) => [o.start + e, o.start + o.width + e]);
+        // solid pieces with the windows cut through them (no seams beside the windows),
+        // broken only where an opening (a door) rises through the top; the cap the same
+        const through = (o) => o.bottom < top && o.bottom + o.height > top - 0.05;
+        const doors = ops.filter(through).map((o) => [o.start + e, o.start + o.width + e]);
+        for (const [a0, a1] of freeIntervals(L + 2 * e, doors)) {
+          const holes = ops.filter((o) => o.bottom < top && !through(o) && o.start + e >= a0 - 0.01 && o.start + e + o.width <= a1 + 0.01)
+            .map((o) => { const b = Math.max(o.bottom, gb + 0.05); return { start: o.start + e - a0, width: o.width, bottom: b, height: o.bottom + o.height - b }; });
+          const veneer = masonryWall([M.wainscot, M.wainscot, M.wainscot], a1 - a0, sd, gb, top, holes, null);
+          veneer.position.set(a0 - e, 0, -t - sd);
+          sw.add(veneer);
+        }
         for (const [a0, a1] of freeIntervals(L + 2 * e, doors)) addBox(sw, M.wainscotCap, a0 - e - (a0 < 0.01 ? 1 : 0), top, -t - sd - 1.5, a1 - a0 + (a0 < 0.01 ? 1 : 0) + (a1 > L + 2 * e - 0.01 ? 1 : 0), capH, sd + 1.5);
         tag(sw, brick
           ? { id: `${spec.id} (brick wainscot)`, type: 'Brick wainscot', height: top - grade, materials: ['brickWainscot'],

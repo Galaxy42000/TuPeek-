@@ -9,7 +9,7 @@ import { siteLandscape } from './landscape.js';
 //  • a steeper 8-in-12 gable roof in black standing-seam metal, which sheds snow and
 //    leaves, has no valleys to clog, and matches the simple gable of the garage behind;
 //  • grey stacked stone veneer on the block from the ground up to the top of the front porch
-//    roof (10′-6″), all the way round, under a slim stone cap, and light grey vertical metal
+//    roof (10′-6″), all the way round, under a slim stone cap, and mid grey vertical metal
 //    siding above, on the second floor and gables; a black roof, black windows and fascia,
 //    cedar soffits and posts;
 //  • 2′ overhangs with warm cedar soffits;
@@ -28,7 +28,7 @@ v9.style = { ...v9.style, exterior: 'Mountain modern' };
 const D = 240.5, EXTU = 6.5, PITCH = 8 / 12, ROOF_DEPTH = 13.5;
 const PORCH = 72; // front porch (roof and slab) depth, 6′-0″
 Object.assign(v9.palette, {
-  siding: '#9ea3a7', // above the stone, the second floor and gables: light grey vertical metal siding
+  siding: '#868b8f', // above the stone, the second floor and gables: mid grey vertical metal siding
   cmuClad: '#6b6e70', // (the block behind the stone)
   roofMetal: '#1e1f21', // black standing seam
   fascia: '#1d1f1e',
