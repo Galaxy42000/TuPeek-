@@ -169,9 +169,12 @@ const U = v11.upper;
 U.footprint = [[0.5, 0.5, VOID, D - 0.5]]; // the floor deck: the west end only
 U.floorFraming = { ...U.floorFraming, x1: VOID,
   notes: U.floorFraming.notes + ' Version 11: the floor covers the west 20′-10″ only; its east edge, along the great room, is a doubled rim joist carried on the block walls.' };
+// (sides: which edges get a drywall face below the floor; none where two openings meet over
+// the stair, so nothing drops into its headroom)
 U.floorHoles = [
-  { x0: ST.top, z0: EXTU, x1: VOID, z1: ST.z1 }, // over the top of the stair
-  { x0: VOID, z0: EXTU, x1: W - EXTU, z1: D - EXTU }, // the great room, open to the roof
+  { x0: ST.top, z0: EXTU, x1: VOID, z1: ST.z1, sides: ['west', 'south'] }, // over the top of the stair
+  { x0: VOID, z0: EXTU, x1: W - EXTU, z1: ST.z1, sides: [] }, // the great room, open to the roof: beside the stair opening
+  { x0: VOID, z0: ST.z1, x1: W - EXTU, z1: D - EXTU, sides: ['west'] }, // and the rest
 ];
 U.roofCeilings = [{ x0: 0, z0: 0, x1: W, z1: D, id: 'Vaulted ceiling', materials: ['drywallCeiling'] }];
 U.ceilingNotes = `Vaulted throughout: 9′-0″ at the north and south walls upstairs, rising with the ${PITCH * 12}-in-12 roof to about 12′-11″ under the ridge; over the great room that is about 23′ above the first floor.`;

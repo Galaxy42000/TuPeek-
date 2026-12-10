@@ -47,6 +47,7 @@ An interactive 3D model of a new building, using the same browser viewer as the 
   - an open-riser stair along the north wall of the great room, climbing west;
   - second floor (about 400 sq ft, over the west end): bedrooms 2 and 3, bath 2 (tub, skylight) and the laundry off a hall at the top of the stair; skylights over the bedrooms;
   - outside: white board-and-batten over the block and the second floor, black standing-seam roof, black windows, cedar soffits; canopies over the front and sliding doors and the back door.
+- **Version 12** (`rooms/building12.js`): version 11 with the kitchen and dining end under a lower roof: the east 17′ has its own low gable roof (2½-in-12, ridge in line with the main one, `lowRoof`) on the existing block, with a vaulted ceiling from about 10′ at the walls to 12′-0″ at the peak, in place of the two-storey great room. The two-storey part ends just past the stair, its east gable wall on a beam across the great room (kept at the top of the block for headroom on the stair), with two clerestory windows above the low roof lighting a tall slot over the top of the stair.
 - **Corner flashing (versions 7–10):** every outside corner of the dark siding (the clad block, and version 10's band) has a 4″ × 4″ formed metal corner in the siding's colour, from the stone cap up to the top of the dark siding.
 
 Versions 2 to 10 are built from version 1, so changes to its shell, finishes and awnings carry over. The side-by-side view is `rooms/both.js` (`twins` in `js/houseBuilder.js`); stairs can also run east–west (`along: 'x'`).

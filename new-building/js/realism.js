@@ -91,7 +91,7 @@ export class Realism {
       // the house blue from below. Rows run from the top (v = 1) down.
       const mid = H / 2, haze = [0, 0, 0];
       for (let r = mid - 6; r < mid - 2; r++) for (let x = 0; x < W; x++) for (let c = 0; c < 3; c++) haze[c] += data[(r * W + x) * 4 + c] / (4 * W);
-      const land = [haze[0] * 0.34, haze[1] * 0.38, haze[2] * 0.28];
+      const land = [haze[0] * 0.34, haze[1] * 0.33, haze[2] * 0.3]; // (a neutral ground, so ceilings indoors aren't tinted green)
       for (let r = mid - 3; r < H; r++) {
         const t = Math.min(1, (r - (mid - 3)) / (H * 0.03)), k = t * t * (3 - 2 * t), a = Math.min(1, (r - (mid - 3)) / 4);
         for (let x = 0; x < W; x++) for (let c = 0; c < 3; c++) {

@@ -44,8 +44,14 @@ export function buildHouse(cfg, focus) {
   const CH = cfg.ceilingHeight ?? H;
   // holes in this level's floor (the stair coming up), and in its ceiling (the stair going on up)
   const floorHoles = (cfg.floorHoles || []).map((h) => ({ x: h.x0, y: h.z0, w: h.x1 - h.x0, h: h.z1 - h.z0 }));
-  const ceilingHoles = (cfg.upper?.floorHoles || []).map((h) => ({ x: h.x0, y: h.z0, w: h.x1 - h.x0, h: h.z1 - h.z0 }));
+  const ceilingHoles = (cfg.upper?.floorHoles || []).map((h) => ({ x: h.x0, y: h.z0, w: h.x1 - h.x0, h: h.z1 - h.z0, sides: h.sides }));
   const carveAll = (rects, holes) => holes.reduce((rs, h) => carve(rs, h), rects);
+  // cfg.lowRoof: a lower gable roof over part of a two-storey house, on this (the first)
+  // floor's walls: a roof spec like cfg.roof (x0…z1, ridge, plate, pitch, overhang, rake,
+  // rakeStart/rakeEnd), plus depth (roof surface to the vaulted ceiling under it) and ceiling
+  // { x0, z0, x1, z1 } (the inside faces under it). Its outside walls run up to it, the flat
+  // ceiling stops at it, and a sloped ceiling follows it, closed against the taller part at x0.
+  const LR = cfg.lowRoof && !cfg.isUpper ? cfg.lowRoof : null;
   const M = createMaterials(cfg.palette);
   const std = (color, roughness = 0.6, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
   Object.assign(M, {
@@ -160,7 +166,7 @@ export function buildHouse(cfg, focus) {
     if (grade < -1.05 && cfg.construction !== 'cmu' && !cfg.isUpper) tag(addBox(root, M.stone, x0 - 1.5, grade - 0.6, z0 - 1.5, x1 - x0 + 3, -2.5 - grade + 0.6, z1 - z0 + 3), { id: 'Stone skirt', type: 'Stone veneer skirt', height: -grade, materials: mats(undefined, 'stone'), notes: `From the ground up to the floor, about ${fmtIn(-grade)}. ⚠ Height estimated from the photos.` });
     // flat ceiling everywhere except under the vaults
     let flat = [{ x: x0, y: z0, w: x1 - x0, h: z1 - z0 }];
-    for (const v of [...vaults, ...(cfg.ceilings || []), ...(cfg.slopes || [])]) flat = carve(flat, { x: v.x0, y: v.z0, w: v.x1 - v.x0, h: v.z1 - v.z0 });
+    for (const v of [...vaults, ...(cfg.ceilings || []), ...(cfg.slopes || []), ...(LR ? [LR] : [])]) flat = carve(flat, { x: v.x0, y: v.z0, w: v.x1 - v.x0, h: v.z1 - v.z0 });
     if (cfg.ceilingFollowsRoof) flat = []; // built under the roof, below
     // a ceiling below the wall tops stops just inside the outside faces (it would show on them)
     const e = CH < H ? 1 : 0;
@@ -170,12 +176,13 @@ export function buildHouse(cfg, focus) {
     }
   }
   // the sides of a hole through the ceiling and the floor above (the stairwell), drywall
+  // (sides: which of 'north', 'south', 'west', 'east' to line; all by default)
   for (const h of ceilingHoles) {
-    const top = H, t = 0.5;
-    addBox(ceiling, M.wall, h.x, CH, h.y - t, h.w, top - CH, t, { cast: false });
-    addBox(ceiling, M.wall, h.x, CH, h.y + h.h, h.w, top - CH, t, { cast: false });
-    addBox(ceiling, M.wall, h.x - t, CH, h.y - t, t, top - CH, h.h + 2 * t, { cast: false });
-    addBox(ceiling, M.wall, h.x + h.w, CH, h.y - t, t, top - CH, h.h + 2 * t, { cast: false });
+    const top = H, t = 0.5, has = (k) => !h.sides || h.sides.includes(k);
+    if (has('north')) addBox(ceiling, M.wall, h.x, CH, h.y - t, h.w, top - CH, t, { cast: false });
+    if (has('south')) addBox(ceiling, M.wall, h.x, CH, h.y + h.h, h.w, top - CH, t, { cast: false });
+    if (has('west')) addBox(ceiling, M.wall, h.x - t, CH, h.y - t, t, top - CH, h.h + 2 * t, { cast: false });
+    if (has('east')) addBox(ceiling, M.wall, h.x + h.w, CH, h.y - t, t, top - CH, h.h + 2 * t, { cast: false });
   }
 
   // rooms with a lower flat ceiling (the walls carry on up behind it)
@@ -280,9 +287,42 @@ export function buildHouse(cfg, focus) {
     }
   }
 
+  const lowRoof = LR ? buildRoof({ ...cfg, roof: LR }, M) : null;
+  if (lowRoof) {
+    root.add(lowRoof.group);
+    tag(lowRoof.group, { id: 'Lower roof', type: 'Roof', materials: mats(LR.materials, 'roof'), notes: LR.notes });
+    // the vaulted ceiling under it: two slopes from the walls up to the ridge
+    const C = LR.ceiling, dep = LR.depth ?? 12, cy = (x, z) => lowRoof.heightAt(x, z) - dep, zm = (C.z0 + C.z1) / 2;
+    M.ceilingBoth ??= Object.assign(M.ceiling.clone(), { side: THREE.DoubleSide });
+    M.wallBoth ??= Object.assign(M.wall.clone(), { side: THREE.DoubleSide });
+    const lc = new THREE.Group();
+    ceiling.add(lc);
+    const pos = [];
+    for (const [za, zb] of [[C.z0, zm], [zm, C.z1]]) {
+      const q = [[C.x0, za], [C.x1, za], [C.x1, zb], [C.x0, zb]].map(([x, z]) => [x, cy(x, z), z]);
+      pos.push(...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.computeVertexNormals();
+    lc.add(new THREE.Mesh(g, M.ceilingBoth));
+    // where it meets the taller part: drywall from the flat ceiling up to the slopes
+    const sb = LR.stepBottom ?? CH; // (its bottom edge: the beam under the taller part's wall)
+    const outline = [[C.z0, sb], [C.z1, sb], [C.z1, cy(C.x0, C.z1)], [zm, cy(C.x0, zm)], [C.z0, cy(C.x0, C.z0)]];
+    const tris = THREE.ShapeUtils.triangulateShape(outline.map(([z, y]) => new THREE.Vector2(z, y)), []);
+    const sp = [];
+    for (const t of tris) for (const i of t) sp.push(C.x0 + 0.05, outline[i][1], outline[i][0]);
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+    sg.computeVertexNormals();
+    lc.add(new THREE.Mesh(sg, M.wallBoth));
+    tag(lc, { id: 'Vaulted ceiling (lower roof)', type: 'Ceiling', height: cy(C.x0, zm), materials: mats(undefined, 'ceiling'),
+      notes: `Follows the lower roof: ${fmtFt(cy(C.x0, C.z0))} at the walls, ${fmtFt(cy(C.x0, zm))} at the peak.` });
+  }
+
   // ceilings that follow the gable roof (ceilingFollowsRoof: a vaulted top floor), roofDepth
   // below the roof surface; roofCeilings lists zones with their own finish (a porch's boards)
-  const ceilingY = (x, z) => (cfg.ceilingFollowsRoof && roof ? roof.heightAt(x, z) - (cfg.roofDepth ?? 12) : CH);
+  const ceilingY = (x, z) => (cfg.ceilingFollowsRoof && roof ? roof.heightAt(x, z) - (cfg.roofDepth ?? 12) : lowRoof && x > LR.ceiling.x0 ? lowRoof.heightAt(x, z) - (LR.depth ?? 12) : CH);
   let ceilingPeak = CH;
   if (cfg.ceilingFollowsRoof && roof) {
     const gg = gableGeometry(cfg.roof), alongX = gg.along[0] === 1;
@@ -424,7 +464,8 @@ export function buildHouse(cfg, focus) {
       // block faces (painted inside, bare outside), from the footing below grade up to H,
       // then up to the roof as a gable
       const gb = Math.min(0, grade - 0.6);
-      const topAt = roof && spec.exterior ? (lx) => roof.heightAt(...toWorld(lx, -t)) - (roof.under ?? 0) : null;
+      const lowTop = lowRoof && spec.exterior ? (lx) => { const [x, z] = toWorld(lx, -t); return x > LR.x0 + 0.5 ? Math.max(H, lowRoof.heightAt(x, z) - lowRoof.under) : H; } : null;
+      const topAt = roof && spec.exterior ? (lx) => roof.heightAt(...toWorld(lx, -t)) - (roof.under ?? 0) : lowTop; // (under a lower roof: up to it)
       fin.add(masonryWall(spec.exterior ? [M.cmuOut, M.cmuIn, M.cmuOut] : [M.cmuIn, M.cmuIn, M.cmuIn], L, t, gb, H, ops, topAt)); // (outside walls' ends and top match their outside face)
       // stone wainscot on an outside wall (palette.wainscot: { height, cap, depth, color }):
       // stacked stone veneer from the ground up to `height` above the floor, broken at doors,
@@ -913,6 +954,12 @@ export function buildHouse(cfg, focus) {
     }
     up.root.position.y = Y;
     root.add(up.root);
+    // the lower roof goes with the main roof (the Roof checkbox and the cut-away hide both)
+    if (lowRoof && up.roof) {
+      root.remove(lowRoof.group);
+      lowRoof.group.position.y = -Y;
+      up.roof.group.add(lowRoof.group);
+    }
     for (const l of up.labels) l.userData.level = 2;
     labels.push(...up.labels);
     framingLayers.push(...up.framing.layers);

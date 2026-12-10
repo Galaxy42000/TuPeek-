@@ -109,7 +109,9 @@ export function buildRoof(cfg, M) {
   const O = R.overhang ?? 12, K = R.rake ?? O, F = R.fascia ?? 6;
   const g = gableGeometry(R);
   const { P, vm, along, across } = g;
-  const ua = g.u0 - K, ub = g.u1 + K; // ends of the roof, past the gables
+  // ends of the roof, past the gables (R.rakeStart / R.rakeEnd: a different overhang at the
+  // u0 or u1 end, e.g. 0 where the roof dies into a taller wall)
+  const ua = g.u0 - (R.rakeStart ?? K), ub = g.u1 + (R.rakeEnd ?? K);
   const outVec = (s, vec) => [vec[0] * s, vec[1] * s];
   // each slope: its eave (v of the roof edge past the wall), its high edge and its height;
   // R.open: [{ side, to }] leaves a slope off from the u0 end (west, or north with the ridge

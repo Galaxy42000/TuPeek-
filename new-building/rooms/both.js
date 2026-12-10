@@ -9,9 +9,10 @@ import v8 from './building8.js';
 import v9 from './building9.js';
 import v10 from './building10.js';
 import v11 from './building11.js';
+import v12 from './building12.js';
 
 // All the versions side by side, west to east: version 1 where it is, then versions 2
-// to 11, each `gap` inches east of the one before (see `twins` in js/houseBuilder.js).
+// to 12, each `gap` inches east of the one before (see `twins` in js/houseBuilder.js).
 // Each gets a label on the ground in front.
 export default {
   ...v1,
@@ -28,7 +29,8 @@ export default {
     { config: v9, gap: 240 },
     { config: v10, gap: 240 },
     { config: v11, gap: 240 },
+    { config: v12, gap: 240 },
   ],
-  // looking at all eleven from the south
-  views: { overview: { pos: [3840, 2750, 5600], target: [3840, 50, 120] } },
+  // looking at all twelve from the south
+  views: { overview: { pos: [4200, 2950, 6000], target: [4200, 50, 120] } },
 };
