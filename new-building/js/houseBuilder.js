@@ -307,8 +307,18 @@ export function buildHouse(cfg, focus) {
     g.computeVertexNormals();
     lc.add(new THREE.Mesh(g, M.ceilingBoth));
     // where it meets the taller part: drywall from the flat ceiling up to the slopes
-    const sb = LR.stepBottom ?? CH; // (its bottom edge: the beam under the taller part's wall)
-    const outline = [[C.z0, sb], [C.z1, sb], [C.z1, cy(C.x0, C.z1)], [zm, cy(C.x0, zm)], [C.z0, cy(C.x0, C.z0)]];
+    // its bottom edge: the beam under the taller part's wall, at CH, or LR.stepBottom: a height,
+    // or [{ to: z, y }, …, { y }] stepping from north to south
+    const sb = Array.isArray(LR.stepBottom) ? LR.stepBottom : [{ y: LR.stepBottom ?? CH }];
+    const bottom = [];
+    let z = C.z0;
+    for (const seg of sb) {
+      const z2 = Math.min(seg.to ?? C.z1, C.z1);
+      bottom.push([z, seg.y], [z2, seg.y]);
+      z = z2;
+      if (z >= C.z1) break;
+    }
+    const outline = [...bottom, [C.z1, cy(C.x0, C.z1)], [zm, cy(C.x0, zm)], [C.z0, cy(C.x0, C.z0)]];
     const tris = THREE.ShapeUtils.triangulateShape(outline.map(([z, y]) => new THREE.Vector2(z, y)), []);
     const sp = [];
     for (const t of tris) for (const i of t) sp.push(C.x0 + 0.05, outline[i][1], outline[i][0]);
