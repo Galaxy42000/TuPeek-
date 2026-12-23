@@ -8,41 +8,35 @@
 //  midpoint, 20′ from either end. Everything else about the existing pipe (its depth,
 //  size, material and slope) is assumed and has to be found by opening the slab.
 // ============================================================================
+import { EXT, W, D, FLOOR2, JOIST2_TOP, OLD, COLD, S, fall, last, run } from './crawlShared.js';
+export { FLOOR2, JOIST2_TOP };
 export const RAISE = 30; // finished first floor above the existing slab
-const EXT = 7.625, W = 480, D = 240.5;
 const IN_N = EXT, IN_S = D - EXT, BAY = (IN_S - IN_N) / 3; // three equal joist bays, 6′-3″
 const DECK = 1.5; // ¾″ finish floor + ¾″ T&G subfloor
 const JD = 5.5; // 2×6 joists and 4×6 beams, flush
-export const FLOOR2 = 121.5, JOIST2_TOP = 120; // second floor: finished level, top of its 2×12s
 
 const FIRST = 13.625, LAST = W - 13.625, N = 8;
 export const crawl = {
   slab: -RAISE, slabT: 4, deck: DECK,
   x0: EXT, x1: W - EXT, z0: IN_N, z1: IN_S,
   // the first common joist is set so that no drain, toilet flange or stack lands on one;
-  // the extra joist is under the partition east of the primary suite
-  joist: { depth: JD, spacing: 16, first: 26, extra: [10.625, 163.25] },
+  // the extra joist is under the partition east of the primary suite, and one doubles
+  // the joist under the foot of the stair, where its open-side stringer lands on a post
+  joist: { depth: JD, spacing: 16, first: 26, extra: [10.625, 163.25, 315.5] },
   girders: [IN_N + BAY, IN_N + 2 * BAY], girder: { width: 3.5, depth: JD },
-  posts: { xs: Array.from({ length: N }, (_, i) => FIRST + ((LAST - FIRST) * i) / (N - 1)), size: 3.5, pier: 12, pierH: 8 },
+  posts: { xs: Array.from({ length: N }, (_, i) => FIRST + ((LAST - FIRST) * i) / (N - 1)), size: 3.5, pier: 12, pierH: 8, extra: [[314.75, 48.75]] },
   hatch: { x0: 42.75, z0: 46, x1: 73.25, z1: 72 },
   drop: { x: 240, z: 212, size: 24 },
   notes: {
     slab: 'The existing slab stays as the floor of the crawl space, 30″ below the finished floor. Clean it, seal cracks, and lay a 10-mil vapour barrier over it, turned up the walls. ⚠ Thickness not known: core it. The posts need at least 3½″ of sound concrete under them; where it is thinner, cracked or cut, pour a 16″ × 16″ × 12″ footing instead.',
-    joists: '2×6 Douglas fir-larch No. 2 at 16″ on centre, spanning 6′-3″ between the ledgers and two flush beams, in face-mount hangers (LUS26 or equal). Only 46% of their bending strength is used. ¾″ T&G subfloor glued and screwed. The layout starts so that no toilet flange, drain or stack lands on a joist. Doubled round the access hatch.',
+    joists: '2×6 Douglas fir-larch No. 2 at 16″ on centre, spanning 6′-3″ between the ledgers and two flush beams, in face-mount hangers (LUS26 or equal). Only 46% of their bending strength is used. ¾″ T&G subfloor glued and screwed. The layout starts so that no toilet flange, drain or stack lands on a joist. Doubled round the access hatch and under the foot of the stair.',
     girders: '4×6 Douglas fir-larch No. 2, on edge, tops flush with the joists so the whole floor is 7″ deep. Runs the 40′ length of the house on posts 5′-4⅝″ apart; splice only over a post. 79% of its bending strength is used at 40 psf live and 20 psf dead.',
-    posts: 'Pressure-treated 4×4 on a 12″ × 12″ × 8″ concrete pier doweled and grouted to the slab, with a post base below and a post cap above. Carries about 2,000 lb. Shim or adjust each one level: the slab may not be.',
+    posts: 'Pressure-treated 4×4 on a 12″ × 12″ × 8″ concrete pier doweled and grouted to the slab, with a post base below and a post cap above. Carries about 2,000 lb. Shim or adjust each one level: the slab may not be. One more post stands under the foot of the stair, where its open-side stringer lands (about 615 lb).',
     ledger: 'Pressure-treated 2×6 on the north and south block walls, about 190 lb per foot, anchored into grouted cells with ⅝″ anchors at 32″ on centre. ⚠ Anchors to be designed by the engineer.',
   },
 };
 
 // ---------- drains ----------
-const WASTE = '#2f8f57', VENT = '#e09a2b', OLD = '#8a5a3a', COLD = '#2a62d6';
-const S = 1 / 48; // ¼″ per foot
-const OD = { 1.5: 1.9, 2: 2.375, 3: 3.5, 4: 4.5 }; // outside diameters, Schedule 40 PVC
-// a run through plan points [x, z], falling at ¼″ per foot from height y
-const fall = (y, pts) => pts.map((p, i) => { if (i) y -= S * Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]); return [p[0], y, p[1]]; });
-const last = (r) => r[r.length - 1];
-const run = (id, size, path, kind, notes, o = {}) => ({ id, size, kind, d: OD[size], color: kind === 'vent' ? VENT : WASTE, type: `${kind === 'vent' ? 'Vent' : 'Drain'}, ${{ 1.5: '1½', 2: '2', 3: '3', 4: '4' }[size]}″ PVC`, path, notes, ...o });
 const roofAt = (z) => FLOOR2 + 108 + 12 - (5 / 12) * 6.5 + (5 / 12) * Math.min(z, D - z); // roof surface
 
 // Bath 1 (first floor): everything drops into one 3″ line under its wet wall (x 100–104½)

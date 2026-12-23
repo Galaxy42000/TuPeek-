@@ -91,7 +91,7 @@ function stairNS(parent, ctx, I, s) {
 export function glassGuard(parent, I, gd) {
   const [x0, z0] = gd.from, [x1, z1] = gd.to, len = Math.hypot(x1 - x0, z1 - z0), h = gd.height ?? 42;
   const g = new THREE.Group();
-  g.position.set(x0, 0, z0);
+  g.position.set(x0, gd.base ?? 0, z0); // (base: the floor it stands on, for a platform outside)
   g.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
   if (gd.style === 'rail') {
     // modern railing: square black steel posts at most 4′ apart, a flat top rail, and

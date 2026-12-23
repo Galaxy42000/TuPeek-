@@ -97,7 +97,7 @@ The existing building is a slab on grade. Version 11 raises the finished first f
 
 - **Depth:** ¾″ oak, ¾″ subfloor and 5½″ framing: 7″ in all, leaving 23″ clear.
 - **Alternatives tried:** one beam line puts 2×6 joists at 104% of their bending strength; 2×4 joists on two beam lines come to 99%, at L/350.
-- **Second floor:** its joists span wall to wall, so nothing above bears on this floor.
+- **Second floor:** its joists span wall to wall, so only the foot of the stair bears on this floor. Its open-side stringer brings about 615 lb down in the middle of a joist span, which would put a single 2×6 at 170%. The joist there is doubled and stands on a post of its own.
 - **Block walls:** raised 30″ to keep the 9′-0″ ceilings. The raised floor's ledgers brace the walls 30″ up. ⚠ The new courses, the bond beam, the join to the old block and the existing footings under the added weight need an engineer.
 - **Porch:** 7″ below the sills and 27″ above the ground (a guard is required above 30″), with four 6¾″ risers and handrails.
 
@@ -109,3 +109,19 @@ Three lines meet over one 24″ × 24″ opening in the slab at the sewer, 20′
 - **Kitchen:** 2″ line, with an air admittance valve.
 
 All pipe falls ¼″ per foot. ⚠ Only the sewer's position (south wall, midpoint) is known. Its depth, size, slope and condition have to be found first.
+
+## Versions 9 and 10: raised first floor
+
+The same post-and-beam floor as version 11, with **30″ clear** under the framing instead of 23″. The finished floor is **37″ above the slab**. Both versions have version 6's plans, so they share one design (`rooms/crawl9.js`; printable sheets in `drawings/v9-v10-raised-floor-and-drains.pdf`).
+
+- **Members:** as version 11's table: the spans and loads are the same, only the posts are 7″ longer (22″ above the piers). The joist layout is shifted to miss these versions' drains.
+- **Stair foot:** doubled joist on a post of its own, as version 11.
+- **Block walls:** raised about 37″. ⚠ Same engineering questions as version 11, with 7″ more wall.
+- **Porch and stoops:** 34″ above the ground, over the 30″ at which a guard is required, so they have 36″ railings, five 6¾″ risers and handrails. Version 9's porch roof now has four posts about 12′-5″ apart instead of five, to keep a footing off the sewer. ⚠ Its front beam needs sizing for the longer span.
+
+### Drains
+
+- **Baths:** each vanity's 2″ drain is a horizontal wet vent for its shower and toilet (IRC P3108). Bath 1's vent runs sideways in the wall north of it, because the porch is above, and joins bath 2's.
+- **Bath 2:** the toilet and vanity moved to the west wall. Its 3″ stack is in the living room's north-west corner. One second-floor joist has a 2½″ hole at mid-depth for the vanity's drain (3¾″ allowed).
+- **Laundry and kitchen:** the washer's 2″ stack comes down in the kitchen's south-east corner. It and the sink share a 3″ line along the south wall, clear of the floor hatch.
+- **Version 10:** ⚠ the bath vent ends within 10′ of the clerestory, so those windows have to be fixed.

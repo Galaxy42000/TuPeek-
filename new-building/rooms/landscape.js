@@ -33,7 +33,7 @@ const DRIVE = (() => {
   });
   return [...side(1), ...side(-1).reverse()];
 })();
-export function siteLandscape({ porch = true, porchDepth = 72, trees = true } = {}) {
+export function siteLandscape({ porch = true, porchDepth = 72, trees = true, walkZ = 300 } = {}) { // (walkZ: the north edge of the front walk where there is no porch)
   // the plantings and step along a porch were laid out for a 6′ porch: a shallower one
   // brings them in toward the house by the difference
   const pz = 72 - porchDepth, inP = (pts) => pts.map(([x, z]) => [x, z - pz]);
@@ -55,8 +55,8 @@ export function siteLandscape({ porch = true, porchDepth = 72, trees = true } = 
     // north door across the planting to the drive
     ...(porch ? [{ kind: 'flagstone', shape: [[-30, 262], [14, 262], [14, 306 - pz], [-30, 306 - pz]], feather: 3 }]
       // no porch: a bluestone walk from the parking spur along the front, with a step to each door
-      : [{ kind: 'flagstone', shape: [[-30, 300], [410, 300], [410, 340], [-30, 340]], feather: 3 },
-        ...[127, 366].map((x) => ({ kind: 'flagstone', shape: [[x, 244], [x + 36, 244], [x + 36, 300], [x, 300]], feather: 3 }))]),
+      : [{ kind: 'flagstone', shape: [[-30, walkZ], [410, walkZ], [410, walkZ + 40], [-30, walkZ + 40]], feather: 3 },
+        ...[127, 366].map((x) => ({ kind: 'flagstone', shape: [[x, 244], [x + 36, 244], [x + 36, walkZ], [x, walkZ]], feather: 3 }))]),
     { kind: 'flagstone', shape: [[312, -8], [352, -8], [352, -346], [312, -346]], feather: 3 },
     // bluestone patio and fire pit on the east side (the old drive), and the path to it from the north door
     { kind: 'flagstone', shape: [790, 30, 140, 100, 0.15], feather: 6, wobble: 0.08 },

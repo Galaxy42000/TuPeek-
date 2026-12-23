@@ -1,4 +1,7 @@
 import v8 from './building8.js';
+import { siteLandscape } from './landscape.js';
+import { raiseFloor } from './crawl9.js';
+import { flight } from './crawlShared.js';
 
 // ============================================================================
 //  3088 DELPS — VERSION 10. Version 8 (the split-gable roof with the clerestory, on
@@ -7,7 +10,10 @@ import v8 from './building8.js';
 //  • the south half stays a screened porch, closed off from the north half by a screened
 //    wall with a screen door; the glass door from the hall still opens into it;
 //  • the north half becomes an open porch under the roof, with modern black steel railings
-//    (posts, a flat top rail and horizontal bars) along its open north and west sides.
+//    (posts, a flat top rail and horizontal bars) along its open north and west sides;
+//  • the first floor raised 37″ over the existing slab on a post-and-beam floor, for a crawl
+//    space 30″ clear with every drain in it (rooms/crawl9.js, shared with version 9), with a
+//    stoop, railings and steps at each outside door.
 //  Inches, plan directions, as in building.js.
 // ============================================================================
 
@@ -75,5 +81,24 @@ U.rooms = [
     notes: 'The north half of the porch: open to the sky under a black aluminium pergola, with modern black steel railings on the north and west sides. ⚠ Exposed to rain and snow: porcelain pavers on pedestals over a waterproof deck that drains, rated for freeze-thaw.' },
 ];
 U.fixtures = U.fixtures.map((f) => (f.id === 'Lounge chair' ? { ...f, z: 140 } : f));
+
+// the first floor raised over the crawl space. The roof over the vents is the high south
+// slope. The stone base keeps its height above the ground, which now brings its cap to just
+// under the door sills: it covers the crawl space.
+raiseFloor(v10, { veneer: v10.palette.wainscot.depth, roofAt: (z) => v10.roof.plate + v10.roof.pitch * Math.min(z, D - z) + (z > D / 2 ? v10.roof.split.step : 0),
+  roofVent: '⚠ Keep the clerestory windows within 10′ of it fixed shut (a vent may not end that close to a window that opens).' });
+v10.palette.wainscot = { ...v10.palette.wainscot, height: v10.palette.wainscot.height - 37 };
+const PF = -7, G = v10.grade;
+const DOORS = [['South-west stoop', 145.25, 1, 48], ['South-east stoop', 384.1, 1, 48], ['North stoop', 330.5, -1, 48]]; // D3, D4, D1
+v10.stoneSteps = [...(v10.stoneSteps || [])]; v10.handrails = []; v10.guards = [];
+for (const [id, x, s, depth] of DOORS) {
+  const wall = s > 0 ? D : 0, edge = wall + s * depth;
+  const f = flight({ id, at: [x, edge], dir: [0, s], width: 60, top: PF, grade: G, n: 5 });
+  v10.stoneSteps.push({ id, type: 'Stoop', material: 'deck', materials: ['raisedPorch'], box: [x - 30, Math.min(wall, edge), x + 30, Math.max(wall, edge)], top: PF, notes: '5′-0″ × 4′-0″ under the awning, 7″ below the door sill, five 6¾″ risers down to the ground. ⚠ Assumed ground level.' }, ...f.steps);
+  v10.handrails.push(...f.rails);
+  for (const q of [-28, 28]) v10.guards.push({ id: `${id} railing (${q < 0 ? 'west' : 'east'})`, style: 'rail', base: PF, height: 36, from: [x + q, Math.min(wall + s * 4, edge)], to: [x + q, Math.max(wall + s * 4, edge)],
+    notes: 'Black steel railing to match the porch upstairs, 36″ high: the stoop is more than 30″ above the ground.' });
+}
+v10.environment = siteLandscape({ porch: false, walkZ: 336 }); // (the front walk moved out past the steps)
 
 export default v10;

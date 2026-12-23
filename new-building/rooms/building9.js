@@ -1,5 +1,7 @@
 import v6 from './building6.js';
 import { siteLandscape } from './landscape.js';
+import { raiseFloor } from './crawl9.js';
+import { flight } from './crawlShared.js';
 
 // ============================================================================
 //  3088 DELPS — VERSION 9: designed for the site. The existing block cottage sits in
@@ -13,8 +15,11 @@ import { siteLandscape } from './landscape.js';
 //    siding above, on the second floor and gables; a black roof, black windows and fascia,
 //    cedar soffits and posts;
 //  • 2′ overhangs with warm cedar soffits;
-//  • a covered front porch the full length of the south side, 6′ deep on cedar posts over a
-//    concrete slab, keeping snow off both entry doors; a sloped canopy over the north door;
+//  • a covered front porch the full length of the south side, 6′ deep on cedar posts, keeping
+//    snow off both entry doors; a sloped canopy over the north door;
+//  • the first floor raised 37″ over the existing slab on a post-and-beam floor, for a crawl
+//    space 30″ clear with every drain in it (rooms/crawl9.js); the porch is a raised deck with
+//    black railings and steps at its west end and front;
 //  • the screened patio upstairs (worth having in the woods) kept from version 6.
 //  Inches, plan directions, as in building.js.
 // ============================================================================
@@ -56,8 +61,9 @@ const awnings = v9.fixtures.filter((f) => f.kind === 'awning');
 const south = awnings.find((f) => f.facing === 'south'), north = awnings.find((f) => f.facing === 'north');
 Object.assign(south, {
   id: 'Front porch', type: 'Covered front porch', x: 12, width: 456, depth: PORCH, bottom: 100, thickness: 8, slope: 3 / 12,
-  posts: true, postBase: -0.5, postSpacing: 108, postSize: 7.5, postColor: '#9a6f45', slats: '#b98654', materials: ['porchRoof'],
-  notes: 'Covered porch the length of the south side, 6′-0″ deep, its roof sloped 3-in-12 to shed snow and leaves, on 8×8 cedar posts down to the slab; cedar ceiling with LED downlights; concrete slab floor. Keeps both entry doors (D3 and D4) out of the weather. ⚠ Footings for the posts and the ledger on the block to be engineered.',
+  posts: true, postBase: -7, postSpacing: 152, // (down to the raised porch deck; four posts, none over the sewer at 20′-0″ or in front of a door)
+   postSize: 7.5, postColor: '#9a6f45', slats: '#b98654', materials: ['porchRoof'],
+  notes: 'Covered porch the length of the south side, 6′-0″ deep, its roof sloped 3-in-12 to shed snow and leaves, on four 8×8 cedar posts about 12′-5″ apart; cedar ceiling with LED downlights; raised deck floor. Keeps both entry doors (D3 and D4) out of the weather. ⚠ Footings for the posts and the ledger on the block to be engineered.',
 });
 Object.assign(north, { slope: 3 / 12, bottom: 96, rodTop: 134, slats: '#b98654' });
 // the stone runs up to the top of the porch roof where it meets the south wall (10′-6″ above
@@ -90,9 +96,31 @@ v9.palette.wainscot.height = south.bottom + south.thickness + south.slope * sout
   if (br3.notes) br3.notes = br3.notes.replace('U6 to the east', 'U6 and U11 to the east');
 }
 
+// the first floor raised over the crawl space (after everything placed from the old floor)
+raiseFloor(v9, { veneer: v9.palette.wainscot.depth, roofAt: (z) => v9.roof.plate + PITCH * Math.min(z, D - z) });
+
+// the porch deck, 7″ below the door sills and 34″ above the ground: high enough to need a
+// railing, with steps at the west end (toward the parking spur) and at the front, east of
+// the sewer line; and a stoop at the north door
+const PF = -7, G = v9.grade;
+const west = flight({ id: 'Porch (west)', at: [12, 280.5], dir: [-1, 0], width: 45, top: PF, grade: G, n: 5 });
+const front = flight({ id: 'Porch (front)', at: [283, D + PORCH], dir: [0, 1], width: 54, top: PF, grade: G, n: 5 });
+const back = flight({ id: 'North stoop', at: [330.5, -42], dir: [0, -1], width: 60, top: PF, grade: G, n: 5 });
 v9.stoneSteps = [
   ...(v9.stoneSteps || []),
-  { id: 'Porch slab', material: 'concrete', type: 'Concrete porch slab', box: [12, D, 468, D + PORCH], top: -0.5, materials: ['porchSlab'], notes: 'Under the front porch, sloped ⅛″ per foot away from the house.' },
+  { id: 'Front porch deck', type: 'Porch deck', material: 'deck', materials: ['raisedPorch'], box: [12, D, 468, D + PORCH], top: PF,
+    notes: 'The covered porch\'s floor, 38′ × 6′-0″, 7″ below the door sills. Framed rather than poured, because the sewer runs under it at 20′-0″: footings kept 3′ either side of the pipe, so the line can still be dug up. ⚠ Assumed ground level.' },
+  ...west.steps, ...front.steps,
+  { id: 'North stoop', type: 'Stoop', material: 'deck', materials: ['raisedPorch'], box: [300.5, -42, 360.5, 0], top: PF, notes: 'At the north door, 5′-0″ × 3′-6″, 7″ below the sill.' },
+  ...back.steps,
+];
+v9.handrails = [...west.rails, ...front.rails, ...back.rails];
+const railing = (id, from, to) => ({ id, style: 'rail', from, to, base: PF, height: 36, notes: 'Black steel railing, flat top rail and horizontal bars 3½″ apart, 36″ high: the platform is more than 30″ above the ground.' });
+const RZ = D + PORCH - 5.75;
+v9.guards = [
+  railing('Porch railing (front, west part)', [16.75, RZ], [256, RZ]), railing('Porch railing (front, east part)', [310, RZ], [463.25, RZ]),
+  railing('Porch railing (east end)', [463.25, D + 4], [463.25, RZ]), railing('Porch railing (west end)', [16.75, D + 4], [16.75, 258]),
+  railing('Stoop railing (north, west)', [302.5, -42], [302.5, -4]), railing('Stoop railing (north, east)', [358.5, -42], [358.5, -4]),
 ];
 
 // landscaping for the site (rooms/landscape.js), with the porch

@@ -12,7 +12,7 @@ import { fmtIn, fmtFtIn } from './units.js';
 //    deck: finish floor + subfloor (down to the top of the joists),
 //    joist: { depth, spacing, first (centreline of the first common joist), extra: [x, …] },
 //    girders: [z, …] (centrelines, flush with the joists), girder: { width, depth },
-//    posts: { xs: [x, …], size, pier (square), pierH },
+//    posts: { xs: [x, …], size, pier (square), pierH, extra: [[x, z], …] (single posts under point loads) },
 //    hatch: { x0, z0, x1, z1 } (clear opening in the floor framing),
 //    drop: { x, z, size } (opening cut in the slab for the sewer connection),
 //    notes: { slab, joists, girders, posts, ledger, drop } }
@@ -66,12 +66,14 @@ export function buildCrawl(root, c, tag) {
     tag(m, { id: `Beam ${'AB'[i]}`, type: 'Floor beam (girder)', length: c.x1 - c.x0, width: c.girder.width, height: c.girder.depth, materials: ['crawlGirder'], notes: c.notes.girders });
   }
   const under = top - c.girder.depth, P = c.posts;
-  for (const [i, z] of c.girders.entries()) for (const [j, x] of P.xs.entries()) {
+  const at = c.girders.flatMap((z, i) => P.xs.map((x, j) => [x, z, `Post ${'AB'[i]}${j + 1}`]));
+  for (const [i, [x, z]] of (P.extra || []).entries()) at.push([x, z, `Stair post${P.extra.length > 1 ? ` ${i + 1}` : ''}`]);
+  for (const [x, z, id] of at) {
     const pg = new THREE.Group();
     g.add(pg);
     addBox(pg, pierMat, x - P.pier / 2, c.slab, z - P.pier / 2, P.pier, P.pierH, P.pier);
     addBox(pg, beamMat, x - P.size / 2, c.slab + P.pierH, z - P.size / 2, P.size, under - c.slab - P.pierH, P.size);
-    tag(pg, { id: `Post ${'AB'[i]}${j + 1}`, type: 'Post on a concrete pier', height: under - c.slab, materials: ['crawlPost'], notes: c.notes.posts });
+    tag(pg, { id, type: 'Post on a concrete pier', height: under - c.slab, materials: ['crawlPost'], notes: c.notes.posts });
   }
   return g;
 }
@@ -92,4 +94,4 @@ export function buildHandrails(root, rails, M, tag) {
     tag(g, { id: r.id, type: 'Handrail', notes: r.notes });
   }
 }
-export const crawlSummary = (c) => `${fmtIn(-c.slab)} from the slab to the finished floor, ${fmtIn(-c.deck - c.girder.depth - c.slab)} clear under the beams and joists; ${c.posts.xs.length * c.girders.length} posts at ${fmtFtIn(c.posts.xs[1] - c.posts.xs[0])}.`;
+export const crawlSummary = (c) => `${fmtIn(-c.slab)} from the slab to the finished floor, ${fmtIn(-c.deck - c.girder.depth - c.slab)} clear under the beams and joists; ${c.posts.xs.length * c.girders.length + (c.posts.extra || []).length} posts at ${fmtFtIn(c.posts.xs[1] - c.posts.xs[0])}.`;
