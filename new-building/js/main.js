@@ -142,6 +142,12 @@ async function loadRoom(id) {
   $('#outside-btn').hidden = !viewPresets().outside;
   $('#photo-btn').hidden = !!built.clip; // (the path tracer can't clip the model to one room or floor)
   showFraming();
+  // the crawl space view opens with the drains on, and puts the box back when you leave it
+  const crawl = room.level === 'crawl';
+  if (crawl && !opts.plumbing) { opts.plumbing = opts.plumbingAuto = true; } else if (!crawl && opts.plumbingAuto) opts.plumbing = opts.plumbingAuto = false;
+  $('#t-plumbing').checked = opts.plumbing;
+  if (crawl) applyLabelVisibility(); // (the drains' labels)
+  document.querySelector('[data-sheet="plan"]').textContent = crawl ? 'Crawl space' : '1st floor';
   $('#plumbing-toggle').hidden = !room.plumbing;
   if (room.plumbing) room.plumbing.visible = opts.plumbing;
   $('#wiring-toggle').hidden = !room.wiring;
@@ -534,7 +540,7 @@ function applyLabelVisibility() {
   // "Dimensions" off hides the dimension lines and their figures (not the stair's UP / DN)
   const hidden = (c) => (!opts.roomNames && c.contains('room')) || (!opts.dimensions && c.contains('dimension') && !c.contains('stair'));
   // version labels (side by side) always show
-  for (const l of room.labels) l.visible = !l.userData.outside && (l.element.classList.contains('version')
+  for (const l of room.labels) l.visible = !l.userData.outside && (l.element.classList.contains('version') || (l.element.classList.contains('crawl') && opts.plumbing)
     || (!hidden(l.element.classList) && (opts.dims || onSheet(l) || (selected !== null && labelOwner(l) === selected))));
 }
 
@@ -757,6 +763,7 @@ function applyBackdrop() {
 }
 
 function sheetTitle(name) {
+  if (name === 'plan' && room?.level === 'crawl') return 'Crawl space: floor framing and drains';
   if (name === 'plan') return `${room?.cfg.upper ? 'First floor' : 'Floor'} plan · cut at ${fmtFt(CUT)}`;
   if (name === 'plan2') return `Second floor plan · cut at ${fmtFt(CUT)}`;
   if (name === 'roof') return 'Roof plan';
@@ -811,7 +818,7 @@ $('#t-dimensions').addEventListener('change', (e) => { opts.dimensions = e.targe
 $('#t-cutaway').addEventListener('change', (e) => (opts.cutaway = e.target.checked));
 $('#t-roof').addEventListener('change', (e) => (opts.roof = e.target.checked));
 $('#t-ceiling').addEventListener('change', (e) => (opts.ceiling = e.target.checked));
-$('#t-plumbing').addEventListener('change', (e) => { opts.plumbing = e.target.checked; if (room?.plumbing) room.plumbing.visible = opts.plumbing; });
+$('#t-plumbing').addEventListener('change', (e) => { opts.plumbing = e.target.checked; opts.plumbingAuto = false; applyLabelVisibility(); if (room?.plumbing) room.plumbing.visible = opts.plumbing; });
 $('#t-wiring').addEventListener('change', (e) => { opts.wiring = e.target.checked; if (room?.wiring) room.wiring.visible = opts.wiring; });
 $('#t-env').addEventListener('change', (e) => { opts.env = e.target.checked; opts.envTouched = true; showEnvironment(); });
 $('#t-framing').addEventListener('change', (e) => { opts.framing = e.target.checked; showFraming(); });

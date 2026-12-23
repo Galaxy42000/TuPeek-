@@ -82,3 +82,30 @@ These changes were needed to make the stairs pass:
 **Open risers:** a steel bar runs across the middle of each open riser. That way no gap passes a 4″ sphere, as R311.7.5.1 requires for a rise over 30″.
 
 **Handrails and guards:** handrails are 34″ above the nosings. Guards at the stair openings are 42″ high (36″ minimum).
+
+## Version 11: raised first floor
+
+The existing building is a slab on grade. Version 11 raises the finished first floor **30″ above the slab** on a post-and-beam floor, for a crawl space with the drains in it. The numbers are in `rooms/crawl11.js`; printable sheets are in `drawings/v11-raised-floor-and-drains.pdf`.
+
+| Part | Size | Check (40 psf live, 20 psf dead, DF-L No. 2) |
+|---|---|---|
+| Joists | 2×6 at 16″ o.c., three 6′-3″ spans, in hangers | f_b 621 of 1,346 psi (46%), L/1358 live |
+| Beams A and B | 4×6, flush with the joists, posts at 5′-4⅝″ | f_b 927 of 1,170 psi (79%), f_v 79 of 180 psi, L/1057 live |
+| Posts | 16 pressure-treated 4×4 on 12″ × 12″ × 8″ piers | about 2,025 lb each; 165 of 625 psi bearing on the beam |
+| Slab under a pier | 3½″ minimum, sound | about 810 psf on the soil, load spread at 45° through the slab |
+| Ledgers | 2×6 pressure-treated on the north and south walls | about 190 lb per foot |
+
+- **Depth:** ¾″ oak, ¾″ subfloor and 5½″ framing: 7″ in all, leaving 23″ clear.
+- **Alternatives tried:** one beam line puts 2×6 joists at 104% of their bending strength; 2×4 joists on two beam lines come to 99%, at L/350.
+- **Second floor:** its joists span wall to wall, so nothing above bears on this floor.
+- **Block walls:** raised 30″ to keep the 9′-0″ ceilings. The raised floor's ledgers brace the walls 30″ up. ⚠ The new courses, the bond beam, the join to the old block and the existing footings under the added weight need an engineer.
+- **Porch:** 7″ below the sills and 27″ above the ground (a guard is required above 30″), with four 6¾″ risers and handrails.
+
+### Drains
+
+Three lines meet over one 24″ × 24″ opening in the slab at the sewer, 20′-0″ from the west end and about 20″ inside the south wall:
+- **Bath 1:** 3″ main under its wet wall, then along the south side.
+- **Bath 2 and laundry:** 3″ stack on the south wall. All of bath 2's floor drains run in one joist space, so no second-floor joist is cut. Bath 1's 2″ vent does cross two of them (2½″ holes at mid-depth, 3¾″ allowed).
+- **Kitchen:** 2″ line, with an air admittance valve.
+
+All pipe falls ¼″ per foot. ⚠ Only the sewer's position (south wall, midpoint) is known. Its depth, size, slope and condition have to be found first.

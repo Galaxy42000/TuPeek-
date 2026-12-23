@@ -1,4 +1,5 @@
 import v1 from './building.js';
+import { crawl, drains, RAISE } from './crawl11.js';
 
 // ============================================================================
 //  3088 DELPS — VERSION 11: a fresh layout inside the existing block shell. Only the
@@ -14,6 +15,9 @@ import v1 from './building.js';
 //  • an open-riser stair along the north wall of the great room, climbing west;
 //  • second floor (about 400 sq ft, over the west end): bedrooms 2 and 3, bath 2 and the
 //    laundry, off a hall at the top of the stair;
+//  • the first floor is raised 30″ over the existing slab on a post-and-beam floor, for a
+//    crawl space with every drain in it (rooms/crawl11.js). The block walls go up 30″ too,
+//    so the ceilings stay 9′-0″; porches and steps bring the doors down to the ground;
 //  • outside: white board-and-batten over the block and up the second floor, a black
 //    standing-seam roof, black windows, cedar soffits; canopies over the doors.
 //  Inches, plan directions (x east from the west outside face, z south from the north
@@ -55,8 +59,12 @@ Object.assign(v11.palette, {
   fascia: '#1d1f1e',
   soffit: '#b98654', // cedar
   roofUnder: '#b98654',
+  floor: '#c9a97c', floorType: 'wood', floorPlankWidth: 7, // wide-plank white oak on the new framed floor
 });
-v11.surfaces = { ...v11.surfaces, siding: ['boardBattenWhite'], masonry: ['cmuCladWhite'] };
+v11.grade = v1.grade - RAISE; // the ground, below the raised floor
+v11.crawl = crawl;
+v11.plumbing = drains;
+v11.surfaces = { ...v11.surfaces, siding: ['boardBattenWhite'], masonry: ['cmuCladWhite'], floor: ['raisedOakFloor'] };
 Object.assign(v11.roof, {
   overhang: 18, rake: 12, fascia: 8,
   notes: `Gable roof, ${PITCH * 12}-in-12, ridge east–west, black standing-seam metal, 1′-6″ eaves and 1′ rakes with cedar soffits. Over the great room it is the ceiling, two storeys up. ⚠ Overhangs and roofing assumed.`,
@@ -70,14 +78,14 @@ v11.dimensions = [
 v11.walls = [
   // the outside block walls, with new openings (the old ones filled with block)
   { id: 'North wall', exterior: true, inside: 'south', x0: 0, z0: 0, x1: W, z1: EXT,
-    notes: 'Existing concrete block; all openings new (the old ones filled with block to match). ⚠ Lintels to be designed.',
+    notes: 'Existing concrete block, raised 30″ with new block to keep the 9′ ceiling over the raised floor; all openings new. ⚠ Lintels and the join to the new courses to be designed.',
     openings: [
       win('N1', 118, 30, 'Bath 1: high window, obscure glass, over the shower.', { bottom: 60, height: 28 }),
       win('N2', 340, 48, 'Great room, between the stair and the back door.'),
       door('D2', 400, 'east', 'Back door, from the kitchen to the drive: full-lite glass in a fiberglass border.'),
     ] },
   { id: 'South wall', exterior: true, inside: 'north', x0: 0, z0: D - EXT, x1: W, z1: D,
-    notes: 'Existing concrete block; all openings new. ⚠ Lintels to be designed.',
+    notes: 'Existing concrete block, raised 30″ with new block; all openings new. ⚠ Lintels and the join to the new courses to be designed.',
     openings: [
       win('S1', 30, 48, 'Primary bedroom.'),
       win('S2', 100, 48, 'Primary bedroom.'),
@@ -112,7 +120,7 @@ v11.rooms = [
   { name: 'Primary bedroom', x0: EXT, z0: BED_N + P, x1: SUITE, z1: D - EXT, views: { eye: { pos: [150, 62, 200], target: [20, 40, 160] } },
     notes: 'Windows S1 and S2 to the south, the bed against the west wall; the walk-in closet and bath 1 off its north side; door from the entry.' },
   { name: 'Walk-in closet', x0: EXT, z0: EXT, x1: BATH_E, z1: BED_N, lights: [[30, 54], [74, 54]], notes: 'Hanging and shelves along the north and west walls; pocket door from the bedroom.' },
-  { name: 'Bath 1', x0: BATH_E + P, z0: EXT, x1: SUITE, z1: BED_N, lights: [[132, 30], [132, 80]],
+  { name: 'Bath 1', x0: BATH_E + P, z0: EXT, x1: SUITE, z1: BED_N, floor: 'tile', lights: [[132, 30], [132, 80]],
     notes: 'Shared: one pocket door from the living area and one from the primary bedroom, so it serves the first floor without going through a bedroom. Walk-in shower across the north end under high window N1, toilet and vanity with an LED mirror along the west wall.' },
   { name: 'Great room', x0: SUITE + P, z0: EXT, x1: W - EXT, z1: D - EXT, labelAt: [300, 180], lights: LIVING_LIGHTS,
     views: { eye: { pos: [178, 62, 196], target: [470, 150, 110] } },
@@ -120,7 +128,7 @@ v11.rooms = [
 ];
 
 // the existing service, meter and outlets stay where they are (from version 1)
-const keep = v1.fixtures.filter((f) => f.id === 'METER' || f.id.startsWith('⌽'));
+const keep = v1.fixtures.filter((f) => f.id === 'METER' || f.id.startsWith('⌽')).map((f) => ({ ...f, bottom: f.bottom - RAISE })); // (heights from the raised floor)
 v11.fixtures = [
   ...keep,
   // canopies: one along the south side over the front door and the slider, one over the back door
@@ -138,6 +146,12 @@ v11.fixtures = [
     notes: '8′-0″ × 3′-6″, 3′-6″ clear of the run: induction cooktop with a downdraft vent (no hood in the double-height room), stools on the west side.' },
   { id: 'Island pendants', type: 'LED pendant lights', kind: 'pendants', x: 377, z: 76, width: 14, depth: 84, facing: 'east', count: 3, bottom: 74, ceiling: 256, label: false,
     notes: 'Hung on long cords from the vaulted ceiling.' },
+  { id: 'Plumbing chase', type: 'Plumbing chase', kind: 'box', x: 225.4, z: 225.5, width: 10, depth: D - EXT - 225.5, height: 108, bottom: 0, label: false,
+    notes: 'Drywall chase on the south wall between the front door and the slider, 10″ × 7⅜″, for the 3″ stack from bath 2 and the laundry; mineral wool round the pipe for noise.' },
+  { id: 'Crawl space hatch', type: 'Floor access hatch', kind: 'box', x: crawl.hatch.x0, z: crawl.hatch.z0, width: crawl.hatch.x1 - crawl.hatch.x0, depth: crawl.hatch.z1 - crawl.hatch.z0, height: 0.2, bottom: 0, color: '#a98757', label: false,
+    notes: 'Insulated, gasketed lift-out hatch in the walk-in closet floor, 30½″ × 26″ clear (18″ × 24″ is the least allowed).' },
+  { id: 'Crawl space door', type: 'Exterior crawl space access door', kind: 'box', x: 222, z: -1.6, width: 36, depth: 1.6, height: 22, bottom: -30, color: '#1d1f1e', label: false,
+    notes: 'Insulated, weathertight door through the block on the north side, 3′-0″ × 1′-10″, for bringing in pipe and working on the drains. ⚠ Needs a lintel.' },
   // ---- dining, by the sliding door ----
   { id: 'Dining table', type: 'Dining table', kind: 'diningTable', x: 264, z: 116, width: 66, depth: 38, facing: 'south', chairs: 6, label: false },
   { id: 'Dining pendant', type: 'LED pendant light', kind: 'pendants', x: 267, z: 128, width: 60, depth: 14, count: 1, bottom: 70, ceiling: 268, linear: true, label: false },
@@ -151,8 +165,8 @@ v11.fixtures = [
   ...[122, 200].map((z) => ({ id: `Nightstand primary ${z}`, type: 'Nightstand', kind: 'nightstand', x: EXT, z, width: 16, depth: 18, facing: 'east', label: false })),
   { id: 'Dresser (primary)', type: 'Dresser', kind: 'tvConsole', x: SUITE - 18, z: 118, width: 54, depth: 18, facing: 'west', tv: false, label: false },
   { id: 'Shower (bath 1)', type: 'Walk-in shower', kind: 'shower', x: BATH_E + P, z: EXT, width: SUITE - BATH_E - P, depth: 36, facing: 'south', label: false },
-  { id: 'Toilet (bath 1)', type: 'Toilet', kind: 'toilet', x: BATH_E + P, z: 48, width: 19, depth: 28, facing: 'east', label: false },
-  { id: 'Vanity (bath 1)', type: 'Vanity', kind: 'vanity', x: BATH_E + P, z: 72, width: 28, depth: 21, facing: 'east', mirror: 'led', label: false },
+  { id: 'Toilet (bath 1)', type: 'Toilet', kind: 'toilet', x: BATH_E + P, z: 49.2, width: 19, depth: 28, facing: 'east', label: false },
+  { id: 'Vanity (bath 1)', type: 'Vanity', kind: 'vanity', x: BATH_E + P, z: 74, width: 27, depth: 21, facing: 'east', mirror: 'led', label: false },
   { id: 'Wardrobe (closet)', type: 'Closet: hanging and shelves', kind: 'wardrobe', x: EXT, z: EXT, width: BATH_E - EXT, depth: 24, facing: 'south', label: false },
   { id: 'Wardrobe (closet, west)', type: 'Closet: shelves', kind: 'wardrobe', x: EXT, z: EXT + 30, width: 60, depth: 18, facing: 'east', height: 84, label: false },
 ];
@@ -162,6 +176,21 @@ v11.stairs = [
   { id: 'Stair', along: 'x', z0: ST.z0, z1: ST.z1, bottom: ST.bottom, top: ST.top, rise: UP, risers: 16, rail: 'south',
     notes: 'Along the north wall of the great room, climbing west from the dining area to the hall upstairs: open risers, white oak treads, black steel stringers and handrail on the open side, LED strip under each tread. Open to the roof over most of its length.' },
 ];
+// ---------- porch and steps: the floor is 34″ above the ground ----------
+// each platform is 7″ below the door sill and 27″ above the ground (under the 30″ at which a
+// guard is required), with four 6¾″ risers down to the ground and 11″ treads
+const PF = -7, RISE = 6.75, TREAD = 11;
+const steps = (id, x0, x1, z, dir) => [1, 2, 3].map((k) => ({ id: `${id} step ${k}`, type: 'Step', material: 'deck', materials: ['raisedPorch'],
+  box: dir > 0 ? [x0, z + (k - 1) * TREAD, x1, z + k * TREAD] : [x0, z - k * TREAD, x1, z - (k - 1) * TREAD], top: PF - k * RISE }));
+v11.stoneSteps = [
+  { id: 'South porch', type: 'Porch platform', material: 'deck', materials: ['raisedPorch'], box: [164, D, 352, D + 54], top: PF,
+    notes: 'One platform for the front door and the slider, 15′-8″ × 4′-6″, 7″ below the sills. The sewer runs under it at x = 20′-0″: a framed platform, its footings kept 3′ either side of the pipe, so the line can still be dug up. ⚠ Assumed ground level.' },
+  ...steps('South', 164, 352, D + 54, 1),
+  { id: 'North stoop', type: 'Stoop', material: 'deck', materials: ['raisedPorch'], box: [388, -42, 448, 0], top: PF, notes: 'At the back door, 5′-0″ × 3′-6″, 7″ below the sill.' },
+  ...steps('North', 388, 448, -42, -1),
+];
+const rail = (id, x, z, dir) => ({ id, path: [[x, PF + 36, z - dir * 3], [x, PF - 3 * RISE + 36, z + dir * 3 * TREAD], [x, PF - 3 * RISE + 36, z + dir * (3 * TREAD + 11)]], foot: [PF, undefined, v11.grade], notes: 'Graspable handrail, 36″ above the nosings (needed where there are four or more risers).' });
+v11.handrails = [rail('Handrail (south, west end)', 166, D + 54, 1), rail('Handrail (south, east end)', 350, D + 54, 1), rail('Handrail (north)', 446, -42, -1)];
 v11.beams = []; v11.vaults = []; v11.ceilings = []; v11.slopes = []; v11.decks = [];
 
 // ---------- second floor ----------
@@ -229,7 +258,7 @@ U.rooms = [
   { name: 'Hall', x0: UB + P, z0: EXTU, x1: HALL_E, z1: D - EXTU, lights: [[143, 30], [143, 90], [143, 150], [143, 210]],
     notes: 'From the top of the stair to bedrooms 2 and 3, bath 2 and the laundry; windows U1 and U5 at its ends.' },
   { name: 'Bath 2', x0: HALL_E + P, z0: ST.z1 + P, x1: VOID - P, z1: BATH2_S, lights: [[190, 80], [225, 115]],
-    notes: 'Tub with a shower, toilet, vanity with an LED mirror; a skylight (no outside wall); pocket door from the hall.' },
+    notes: 'Tub with a shower across the north end, toilet and vanity with an LED mirror along the south (wet) wall; a skylight (no outside wall); pocket door from the hall.' },
   { name: 'Laundry', x0: HALL_E + P, z0: BATH2_S + P, x1: VOID - P, z1: D - EXTU, lights: [[205, 190]],
     notes: 'Washer and dryer under a folding counter, window U6 over them; pocket door from the hall.' },
   // the great room's upper half: no floor (it is open below); its lights are on the vaulted ceiling
@@ -245,11 +274,14 @@ U.fixtures = [
   ...[18, 88].map((x) => ({ id: `Nightstand BR3 ${x}`, type: 'Nightstand', kind: 'nightstand', x, z: D - EXTU - 18, width: 16, depth: 18, facing: 'north', label: false })),
   { id: 'Wardrobe (BR3)', type: 'Wardrobe', kind: 'wardrobe', x: EXTU, z: 122.5, width: 36, depth: 24, facing: 'east', label: false },
   // bath 2
-  { id: 'Tub (bath 2)', type: 'Tub with shower', kind: 'tub', x: VOID - P - 60, z: ST.z1 + P, width: 60, depth: 30, facing: 'south', label: false },
-  { id: 'Toilet (bath 2)', type: 'Toilet', kind: 'toilet', x: VOID - P - 28, z: 96, width: 19, depth: 28, facing: 'west', label: false },
+  // (tub, toilet and vanity placed so their drains fall in one joist bay: see crawl11.js)
+  { id: 'Tub (bath 2)', type: 'Tub with shower', kind: 'tub', x: VOID - P - 63, z: ST.z1 + P, width: 60, depth: 30, facing: 'south', label: false },
+  { id: 'Tub ledge', type: 'Tiled ledge', kind: 'box', x: VOID - P - 3, z: ST.z1 + P, width: 3, depth: 30, height: 20, bottom: 0, label: false, notes: '3″ ledge at the end of the tub, which brings its drain clear of the floor joist.' },
+  { id: 'Toilet (bath 2)', type: 'Toilet', kind: 'toilet', x: 220.9, z: BATH2_S - 28, width: 19, depth: 28, facing: 'north', label: false },
   { id: 'Vanity (bath 2)', type: 'Vanity', kind: 'vanity', x: 176, z: BATH2_S - 22, width: 36, depth: 22, facing: 'north', mirror: 'led', label: false },
   // laundry
-  { id: 'Washer & dryer', type: 'Washer and dryer, folding counter over', kind: 'washerDryer', x: 186, z: D - EXTU - 30, width: 54, depth: 30, facing: 'north', label: 'W/D' },
+  { id: 'Washer & dryer', type: 'Washer and dryer, folding counter over', kind: 'washerDryer', x: HALL_E + P, z: D - EXTU - 30, width: 54, depth: 30, facing: 'north', label: 'W/D' },
+  { id: 'Plumbing chase (laundry)', type: 'Plumbing chase', kind: 'box', x: 223.9, z: 226.5, width: 13, depth: D - EXTU - 226.5, height: 108, bottom: 0, label: false, notes: 'Drywall chase for the 3″ stack vent and the washer\'s standpipe; the washer box is on its west side.' },
 ];
 U.guards = [];
 U.stairLabel = { text: 'DN →', at: [180, 28] };

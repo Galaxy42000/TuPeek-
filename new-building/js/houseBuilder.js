@@ -8,6 +8,7 @@ import { buildRoom, placeFootprint } from './roomBuilder.js';
 import { buildDecks } from './deckBuilder.js';
 import { buildPlumbing } from './plumbingBuilder.js';
 import { buildWiring } from './wiringBuilder.js';
+import { buildCrawl, buildHandrails } from './crawlBuilder.js';
 import { usePhoto, normalFromTexture, sidingTexture, shingleTexture, stoneTexture, tileTexture, speckleTexture, cmuTexture, brickTexture, riverStoneTexture, woodTexture, standingSeamTexture, grainTexture } from './materials.js';
 import { buildRoof, gableGeometry } from './roofBuilder.js';
 import { framingMaterial, wallFraming, blockFraming, roofFraming, gableFraming, floorFraming } from './framingBuilder.js';
@@ -161,7 +162,8 @@ export function buildHouse(cfg, focus) {
   const vaults = cfg.vaults || [];
   for (const [x0, z0, x1, z1] of cfg.footprint) {
     // subfloor sits a hair below the room floors so it only shows under walls and doorways
-    for (const r of carveAll([{ x: x0, y: z0, w: x1 - x0, h: z1 - z0 }], floorHoles)) tag(addBox(root, M.floor, r.x, -1.05, r.y, r.w, 1, r.h, { cast: false }), { id: 'Floor', type: 'Floor', materials: mats(undefined, 'floor') });
+    const ie = cfg.crawl && !cfg.isUpper ? 1 : 0; // (a floor above the ground stops inside the wall's outside face)
+    for (const r of carveAll([{ x: x0 + ie, y: z0 + ie, w: x1 - x0 - 2 * ie, h: z1 - z0 - 2 * ie }], floorHoles)) tag(addBox(root, M.floor, r.x, -1.05, r.y, r.w, 1, r.h, { cast: false }), { id: 'Floor', type: 'Floor', materials: mats(undefined, 'floor') });
     // stone skirt from the ground up to the cap at floor level (1½″ proud of the wall)
     if (grade < -1.05 && cfg.construction !== 'cmu' && !cfg.isUpper) tag(addBox(root, M.stone, x0 - 1.5, grade - 0.6, z0 - 1.5, x1 - x0 + 3, -2.5 - grade + 0.6, z1 - z0 + 3), { id: 'Stone skirt', type: 'Stone veneer skirt', height: -grade, materials: mats(undefined, 'stone'), notes: `From the ground up to the floor, about ${fmtIn(-grade)}. ⚠ Height estimated from the photos.` });
     // flat ceiling everywhere except under the vaults
@@ -664,7 +666,16 @@ export function buildHouse(cfg, focus) {
   }
 
   // stone steps on the ground: [x0, z0, x1, z1, top] (plan inches, top relative to the floor)
+  if (cfg.crawl && !cfg.isUpper) buildCrawl(root, cfg.crawl, tag);
+  if (!cfg.isUpper) buildHandrails(root, cfg.handrails, M, tag);
   for (const s of cfg.stoneSteps || []) {
+    if (s.material === 'deck') {
+      // a framed platform or step, boarded top and skirt
+      M.deckBoards ??= new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.8, map: woodTexture(cfg.palette.deckBoards || '#8d8378', 5.5) });
+      const [x0, z0, x1, z1] = s.box;
+      tag(addBox(root, M.deckBoards, x0, grade - 0.6, z0, x1 - x0, s.top - grade + 0.6, z1 - z0), { id: s.id, type: s.type || 'Platform', width: x1 - x0, depth: z1 - z0, height: s.top - grade, materials: s.materials, notes: s.notes });
+      continue;
+    }
     if (s.material === 'concrete') {
       const [x0, z0, x1, z1] = s.box;
       tag(addBox(root, M.stoneStep, x0, grade - 0.6, z0, x1 - x0, s.top - grade + 0.6, z1 - z0), { id: s.id, type: s.type || 'Concrete pad', width: x1 - x0, depth: z1 - z0, height: s.top - grade, materials: s.materials, notes: s.notes });
@@ -980,6 +991,15 @@ export function buildHouse(cfg, focus) {
   const ceilings = { dimensions, ceiling, ceilingTop: CH, ceilingUpper: up?.ceiling ?? null, ceilingUpperTop: up ? Y + up.ceilingPeak : 0, ceilingPeak };
   const far = 1e5;
 
+  if (focus === 'level:0') {
+    // the crawl space: cut just under the first floor's subfloor, looking down on the floor
+    // framing, the slab and the drains, each drain labelled (its `label`, at `labelAt`)
+    if (up?.roof) up.roof.group.visible = false;
+    for (const r of cfg.plumbing || []) if (r.label) label(root, r.label, ...r.labelAt, 'crawl');
+    const y0 = cfg.crawl.slab;
+    return { root, walls, ...ceilings, labels, clip: { x0: -far, x1: far, z0: -far, z1: far, y1: -cfg.crawl.deck + 0.05 }, level: 'crawl', floor: 1, framing: null, plumbing, wiring, ground,
+      bounds: { W: bbox.x1 - bbox.x0, D: bbox.z1 - bbox.z0, H: -y0, floor: bbox, y0 } };
+  }
   if (focus === 'level:1' || focus === 'level:2') {
     // one floor of the building: everything above (or below) it is clipped away
     const two = focus === 'level:2';
@@ -1017,12 +1037,15 @@ export function buildHouse(cfg, focus) {
     const off = next + tw.gap - bbox.x0;
     const t = buildHouse({ ...tw.config, isTwin: true }, null);
     t.root.position.x = off;
+    // a house with its floor higher above the ground stands that much higher (one ground for all)
+    const lift = grade - (tw.config.grade ?? 0);
+    t.root.position.y = lift;
     root.add(t.root);
     // move one of its layers in with ours, keeping it where it is
     const adopt = (into, obj) => {
       if (!into || !obj) return;
       const w = new THREE.Group();
-      w.position.x = off;
+      w.position.set(off, lift, 0);
       into.add(w);
       w.add(obj);
     };
@@ -1032,7 +1055,7 @@ export function buildHouse(cfg, focus) {
     adopt(dimensions, t.dimensions);
     adopt(plumbing, t.plumbing);
     adopt(wiring, t.wiring);
-    result.walls.push(...t.walls.map((w) => ({ ...w, center: w.center.clone().setX(w.center.x + off) })));
+    result.walls.push(...t.walls.map((w) => ({ ...w, center: w.center.clone().setX(w.center.x + off).setY(w.center.y + lift) })));
     labels.push(...t.labels);
     framingLayers.push(...t.framing.layers);
     finish.push(...t.framing.finish);

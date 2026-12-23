@@ -43,6 +43,13 @@ class Members {
   }
 }
 
+// a mesh of members listed as [from, to, n, w, h] (see Members.add)
+export function memberMesh(mat, list, name) {
+  const fm = new Members();
+  for (const m of list) fm.add(...m);
+  return fm.mesh(mat, name);
+}
+
 export function framingMaterial() {
   return new THREE.MeshStandardMaterial({ color: '#d9b98a', roughness: 0.85 });
 }

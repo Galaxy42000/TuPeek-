@@ -53,6 +53,13 @@ export default {
   stoneVeneerV9: { name: 'Concrete block wall, stone faced', Material: 'Concrete block (8 × 8 × 16) faced with grey stacked stone veneer from the ground to the top of the porch roof (10′-6″), slim stone cap', Note: 'Version 9 · ⚠ Stone not chosen yet' },
   boardBattenWhite: { name: 'Siding', Material: 'White board-and-batten (fibre cement or engineered wood), on the second floor and the gables', Note: 'Version 11 · ⚠ Colour to be chosen' },
   cmuCladWhite: { name: 'Concrete block wall, clad', Material: 'Existing concrete block (8 × 8 × 16) furred out and clad in white board-and-batten to match the second floor; all openings new, the old ones filled with block', Note: 'Version 11 · ⚠ Lintels to be designed' },
+  raisedOakFloor: { name: 'Floor', Material: 'White oak on ¾″ T&G subfloor, on the raised post-and-beam floor over the crawl space', Note: 'Version 11 · ⚠ Finish not chosen yet' },
+  crawlSlab: { name: 'Existing slab', Material: 'Concrete slab on grade, sealed, with a 10-mil vapour barrier over it', Note: '⚠ Thickness and condition not known' },
+  crawlJoists: { name: 'First floor joists', Material: '2×6 Douglas fir-larch No. 2 at 16″ on centre, in hangers' },
+  crawlLedger: { name: 'Ledger', Material: 'Pressure-treated 2×6, anchored to grouted block' },
+  crawlGirder: { name: 'Floor beam', Material: '4×6 Douglas fir-larch No. 2, flush with the joists' },
+  crawlPost: { name: 'Post', Material: 'Pressure-treated 4×4, galvanized post base and cap, 12″ × 12″ × 8″ concrete pier' },
+  raisedPorch: { name: 'Porch and steps', Material: 'Composite boards on pressure-treated framing', Note: 'Version 11 · ⚠ Footings to be set clear of the sewer' },
   roofMetal: { name: 'Roof', Material: 'White standing-seam metal roof, 16″ panels with raised 1½″ seams, 5-in-12 pitch', Note: '⚠ Maker and gauge not chosen yet' },
   ledLights: { name: 'Lighting', Material: '4″ recessed LED wafer lights, 2700–3000 K, dimmable; LED tape under the kitchen uppers and the stair treads', Note: '⚠ Fixtures not chosen yet' },
 
