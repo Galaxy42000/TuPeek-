@@ -56,3 +56,31 @@ export function installHeat(v, { parts, fixtures, upper, registers }) {
   v.upper.fixtures.push(...upper, ...registers.filter((r) => r.up).map((r) => r.fixture));
   v.hvac = [...parts, ...registers.map((r) => r.part)];
 }
+
+// ---------- what holds up the second floor's air handler and its dropped ceiling ----------
+// Nothing hangs from the roof: 2×4 joists across the top of the box carry the unit (on four
+// rods), the ducts (on straps) and the lights and drywall below. `along` is the axis the box
+// runs: 'x' (versions 9 and 10) or 'z' (version 11). Heights below are from the second floor.
+export const HANG = { joist: [108.5, 112], beam: [100.125, 112], nailer: [96.625, 98.125], furring: [96.625, 97.5], lug: 105 };
+const Y2 = ([a, b]) => [a + FLOOR2, b + FLOOR2];
+const NEAR = ['Air handler 2', 'Return plenum 2', 'Supply plenum 2', 'Hall trunk', 'Hall takeoffs', 'Line set 2', 'Condensate 2'];
+export function hallSupports(parts, { along, from, to, joists, furring, rods, clips, straps, ledgers, nailers, more = [] }) {
+  const b3 = (a0, a1, [y0, y1], c0, c1) => (along === 'x' ? [a0, y0, c0, a1, y1, c1] : [c0, y0, a0, c1, y1, a1]);
+  const wood = (id, type, boxes, notes) => ({ id, type, kind: 'wood', boxes, notes, near: {} });
+  const steel = (id, type, boxes, notes) => ({ id, type, kind: 'steel', boxes, notes, near: {} });
+  const J = Y2(HANG.joist), L = HANG.lug + FLOOR2;
+  for (const p of parts) if (NEAR.includes(p.id)) p.near = {};
+  parts.push(
+    wood('Soffit joists', '2×4 joists, on edge', joists.map((a) => b3(a - 0.75, a + 0.75, J, from, to)), 'Across the top of the dropped ceiling, 16″ on centre or closer, in joist hangers at both ends. They carry the air handler and ducts below them. Not a storage loft: nothing goes on top.'),
+    wood('Soffit ledger', '2×4 ledger', ledgers.map(([a0, a1, c0, c1]) => b3(a0, a1, J, c0, c1)), 'Screwed to every wall stud with two ¼″ × 4½″ structural screws, before the drywall.'),
+    wood('Soffit nailer', '2×2 nailer', nailers.map(([a0, a1, c0, c1]) => b3(a0, a1, Y2(HANG.nailer), c0, c1)), 'Holds the edge of the drywall.'),
+    { ...steel('Drywall furring', '⅞″ steel furring channel', furring.map((a) => b3(a - 0.75, a + 0.75, Y2(HANG.furring), from, to)), 'Carries the ⅝″ drywall and the lights, separate from the air handler so vibration does not reach the ceiling. Left out under the air handler, where the 26″-wide access panel is.'), color: '#c3cacd' },
+    { ...steel('Hanger rods', '⅜″ threaded rods, four', rods.map(([a, c]) => b3(a - 0.19, a + 0.19, [L - 1.2, J[1] - 1], c - 0.19, c + 0.19)), 'One at each corner of the unit, about 15 to 20 lb each (the unit weighs about 60 lb). Each hangs from a steel angle clip on the side of a joist. Nuts above and below the unit\'s bracket set it level.'), },
+    { ...steel('Rod clips and brackets', 'Steel angle clips, unit brackets', [...clips.map(([a0, a1, c]) => b3(a0, a1, [J[0] + 0.6, J[1] - 0.4], c - 0.8, c + 0.8)), ...rods.map(([a, c]) => b3(a - 0.8, a + 0.8, [L - 0.35, L - 0.2], c - 0.8, c + 0.8))], 'Each clip has two ¼″ × 1½″ structural screws into the joist. The brackets come with the unit.') },
+    { ...steel('Vibration isolators', 'Rubber isolators, four', rods.map(([a, c]) => b3(a - 0.6, a + 0.6, [L - 0.2, L + 0.8], c - 0.6, c + 0.6)), 'A rubber isolator under each nut keeps the fan\'s hum out of the framing. The ducts join the unit through flexible canvas collars for the same reason.'), color: '#1f2224' },
+    steel('Duct straps', '1″ galvanized straps', straps.flatMap(([a, c0, c1]) => [b3(a, a + 1, [FLOOR2 + 97.85, J[1] - 0.5], c0 - 0.15, c0), b3(a, a + 1, [FLOOR2 + 97.85, J[1] - 0.5], c1, c1 + 0.15), b3(a, a + 1, [FLOOR2 + 97.85, FLOOR2 + 98], c0, c1)]), 'Under the hall duct every 4′ or so, screwed to the side of a joist.'),
+    ...more.map((p) => ({ kind: 'wood', near: {}, ...p })),
+  );
+  const near = (id, label, at) => { parts.find((p) => p.id === id).near = { label, at }; };
+  return near;
+}

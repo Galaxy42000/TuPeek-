@@ -41,8 +41,12 @@ const shade = (hex, dl) => '#' + new THREE.Color(hex).offsetHSL(0, 0, dl).getHex
 const CORNER_ROT = { 'north-west': 0, 'north-east': -Math.PI / 2, 'south-east': Math.PI, 'south-west': Math.PI / 2 };
 
 export function buildHouse(cfg, focus) {
-  if (focus === 'hvac') { // (without its furniture)
-    const keep = (l) => (l || []).filter((f) => f.hvac);
+  // the heating system on its own, or ('hvac:supports') what holds up the second floor's air handler
+  const heatView = focus === 'hvac' || focus === 'hvac:supports', supports = focus === 'hvac:supports';
+  if (heatView) { // (without its furniture)
+    const keep = (l) => (l || []).filter((f) => (supports ? f.hvac === 'ghost' : f.hvac));
+    // (the framing would hide the hall's ducts in the main heating view, so it is only in its own)
+    if (cfg.hvac) cfg = { ...cfg, hvac: cfg.hvac.filter((p) => (supports ? p.near : p.kind !== 'wood' && p.kind !== 'steel')) };
     cfg = { ...cfg, fixtures: keep(cfg.fixtures), stairs: [], environment: undefined, upper: { ...cfg.upper, fixtures: keep(cfg.upper.fixtures) } };
   }
   const H = cfg.height;
@@ -937,7 +941,7 @@ export function buildHouse(cfg, focus) {
   const deckFraming = buildDecks(root, ctx, cfg.decks, tag, label, grade);
   const plumbing = buildPlumbing(root, cfg.plumbing, tag);
   const wiring = buildWiring(root, cfg.wiring, tag);
-  const hvac = buildHvac(root, cfg.isUpper ? null : cfg.hvac, tag, { solid: focus === 'hvac' });
+  const hvac = buildHvac(root, cfg.isUpper ? null : cfg.hvac, tag, { solid: heatView });
   if (deckFraming) framingLayers.push(deckFraming);
   if (roof) {
     const rf = roofFraming(cfg, FM);
@@ -998,12 +1002,12 @@ export function buildHouse(cfg, focus) {
   const ceilings = { dimensions, ceiling, ceilingTop: CH, ceilingUpper: up?.ceiling ?? null, ceilingUpperTop: up ? Y + up.ceilingPeak : 0, ceilingPeak };
   const far = 1e5;
 
-  if (focus === 'hvac') {
+  if (heatView) {
     // the heating and cooling system on its own: the house as a faint ghost, each main part labelled
     if (up?.roof) up.roof.group.visible = false;
     ghostHouse(root, hvac);
-    for (const p of cfg.hvac) if (p.label) label(root, p.label, ...p.labelAt, `heat ${p.kind}`);
-    return { root, walls: [], ...ceilings, labels, level: 'hvac', framing: null, views: { overview: { pos: [700, 330, 640], target: [250, 78, 128] } }, plumbing, wiring, hvac, ground,
+    for (const p of cfg.hvac) { const [t, at] = supports ? [p.near.label, p.near.at] : [p.label, p.labelAt]; if (t) label(root, t, ...at, `heat ${p.kind}`); }
+    return { root, walls: [], ...ceilings, labels, level: 'hvac', framing: null, views: { overview: supports ? cfg.supportView : { pos: [700, 330, 640], target: [250, 78, 128] } }, plumbing, wiring, hvac, ground,
       bounds: { W: bbox.x1 - bbox.x0, D: bbox.z1 - bbox.z0, H: Y + U.height, floor: bbox, y0: 0 } };
   }
   if (focus === 'level:0') {

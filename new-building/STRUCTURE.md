@@ -138,3 +138,12 @@ A concept layout, drawn in the "Heating and cooling" view and by the Heating che
 - **Backup heat:** a direct-vent propane stove, about 20,000 BTU/h, that lights without mains power.
 - **Hot water:** a condensing propane tankless heater on the laundry's east wall. Version 11's vents through the roof, because that wall is inside the house.
 - **Propane:** two 120-gallon cylinders at the east wall. ⚠ The supplier confirms the place and size.
+
+### Holding up the second floor's air handler
+
+Drawn in the "Air handler supports" view and in `drawings/second-floor-air-handler-supports.pdf` (made by `node drawings/makeSupports.mjs`); the numbers are in `hallSupports` in `rooms/heatShared.js`. The dropped ceiling is a frame of its own, so nothing hangs from the roof rafters:
+
+- **Unit:** about 60 lb, on four ⅜″ threaded rods with rubber isolators, clipped to 2×4 joists across the top of the box.
+- **Versions 9 and 10:** the joists run from a ledger on the hall's north wall to a 1¾″ × 11⅞″ LVL along the open south edge, 19′-11½″ clear. About 25 lb per foot; at 40 lb per foot f_b is 580 of 2,600 psi and the sag is 0.29″ (L/800). End reactions up to about 430 lb. ⚠ The engineer confirms the beam, its hangers and the header over the porch door.
+- **Version 11:** the joists span 3′-6½″ between the hall's two walls.
+- **Ducts:** 1″ straps about every 4′. The drywall below hangs on its own furring, with a 26″-wide access panel under the unit.

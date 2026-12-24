@@ -16,6 +16,8 @@ const KINDS = {
   hot: { color: '#d8322f', d: 0.875, type: 'Hot water, ¾″ PEX' },
   cold: { color: '#2a62d6', d: 0.875, type: 'Cold water, ¾″ PEX' },
   mat: { color: '#f0a23a', type: 'Electric floor heat mat' },
+  wood: { color: '#d6a868', type: 'Soffit framing' },
+  steel: { color: '#8f999f', type: 'Hangers and straps' },
 };
 
 export function buildHvac(root, parts, tag, { solid = false } = {}) {

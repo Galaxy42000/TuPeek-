@@ -59,7 +59,7 @@ export function S1(C, o) {
   // section, looking west, 1/2″ = 1′
   const k = 50 / 12, ox = 150, oy = 986 - (RAISE + 4) * k, X = (z) => ox + z * k, Y = (y) => oy - y * k; // z across, y up
   const R = (z0, y0, z1, y1, c) => rect(X(z0), Y(y1), (z1 - z0) * k, (y1 - y0) * k, c);
-  let q = text(120, 772, 'SECTION THROUGH THE CRAWL SPACE, LOOKING WEST', 'big2') + text(560, 772, '½″ = 1′-0″', 't');
+  let q = text(120, 772, 'SECTION THROUGH THE CRAWL SPACE, LOOKING EAST', 'big2') + text(560, 772, '½″ = 1′-0″', 't');
   q += line(X(-20), Y(G), X(0), Y(G), 'e') + line(X(D), Y(G), X(D + 116), Y(G), 'e');
   q += R(0, G - 8, EXT, 6, 'wall') + R(D - EXT, G - 8, D, 6, 'wall') + R(EXT, G, D - EXT, -RAISE, 'conc');
   q += R(EXT, -0.75, D - EXT, 0, 'oak') + R(EXT, -1.5, D - EXT, -0.75, 'ply') + R(EXT, -7, D - EXT, -1.5, 'jside') + R(EXT, -7, EXT + 1.5, -1.5, 'led') + R(D - EXT - 1.5, -7, D - EXT, -1.5, 'led');

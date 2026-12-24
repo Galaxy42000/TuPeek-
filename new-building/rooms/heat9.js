@@ -1,7 +1,7 @@
 // Versions 9 and 10: the heating, cooling and hot water layout (one plan, two houses).
 // See heatShared.js for the system and the units.
 import { EXT, W, D, FLOOR2 } from './crawlShared.js';
-import { DUCT, GAS, WATER, SOFFIT, NOTES, duct, trunk, line, unit, plenum, register, outdoorUnit, propane, cover, installHeat } from './heatShared.js';
+import { DUCT, GAS, WATER, SOFFIT, NOTES, duct, trunk, line, unit, plenum, register, outdoorUnit, propane, cover, installHeat, hallSupports } from './heatShared.js';
 
 const F2 = FLOOR2, SY = F2 + SOFFIT.bottom, DY = F2 + SOFFIT.duct;
 export function heat9(v, { veneer, coverColor }) {
@@ -24,12 +24,12 @@ export function heat9(v, { veneer, coverColor }) {
     plenum('Return plenum 2', 'return', [[157.5, SY + 1, 158, 170, SY + 10.5, 186]], 'From the grille in the underside of the soffit. The bedrooms\' air comes back through a 1″ gap under each door, or a transfer grille.'),
     plenum('Supply plenum 2', 'supply', [[195, SY + 1.5, 160, 203, SY + 10.5, 184]], ''),
     trunk('Hall trunk', [[203, DY - 4, 165, 330, DY + 4, 177], [330, DY - 4, 167, 396, DY + 4, 175]], '12″ × 8″, then 8″ × 8″ past bedroom 2, inside the soffit.'),
-    trunk('Hall takeoffs', [[205, DY - 3, 150, 213, DY + 3, 165], [296, DY - 3, 150, 316, DY + 3, 165], [354, DY - 3, 150, 382, DY + 3, 167], [298, DY - 3, 177, 318, DY + 3, 190], [396, DY - 3, 166, 400.5, DY + 3, 176]], 'Short boots through the walls to the high registers.'),
+    trunk('Hall takeoffs', [[205, DY - 3, 150, 213, DY + 3, 165], [296, DY - 3, 150, 316, DY + 3, 165], [354, DY - 3, 150, 382, DY + 3, 167], [298, SY, 179, 318, DY + 3, 187], [298, DY - 3, 177, 318, DY + 3, 179], [396, DY - 3, 166, 400.5, DY + 3, 176]], 'Short boots through the walls to the high registers.'),
     // ---------- refrigerant and condensate ----------
     line('Line set 1', 'line', [[404, G + 26, zN - 10], [404, -14, zN - 3], [404, -14, 14], [316, -14, 14], [316, -14, 40], [307, -14, 40]], `${NOTES.outside} Through the wall under the kitchen and along the crawl space to air handler 1.`),
-    line('Line set 2', 'line', [[398, G + 28, zN - 10], [398, -10, zN - 1.6], [398, F2 - 7.2, zN - 1.6], [398, F2 - 7.2, 194], [398, F2 + 109.5, 194], [394, F2 + 109.5, 188.5], [192, F2 + 109.5, 188.5], [192, F2 + 105, 186]], `${NOTES.outside} Up the north wall in a cover, between two second-floor joists over the kitchen, up in the laundry's west wall and along the soffit to air handler 2. No joist is cut.`),
+    line('Line set 2', 'line', [[398, G + 28, zN - 10], [398, -10, zN - 1.6], [398, F2 - 7.2, zN - 1.6], [398, F2 - 7.2, 194], [398, F2 + 99.2, 194], [398, F2 + 99.2, 187.1], [392, F2 + 99.2, 187.1], [389, F2 + 107.4, 187.1], [193.5, F2 + 107.4, 187.1], [193.5, F2 + 105, 186]], `${NOTES.outside} Up the north wall in a cover, between two second-floor joists over the kitchen, up in the laundry's west wall and along the soffit to air handler 2. No joist is cut.`),
     line('Condensate 1', 'condensate', [[271, -18.2, 44], [267, -18.4, 44], [267, -19, zN - 3]], 'Cooling season only: falls to the outside, clear of the crawl space door.'),
-    line('Condensate 2', 'condensate', [[170, SY + 2, 170], [166, SY + 1.8, 160], [158.5, SY + 1.6, 156], [158.5, SY + 1.5, 152.25], [158.5, 111.3, 152.25], [158.5, 109.8, 13], [158.5, -16.5, 13], [158.5, -17, zN - 3]], 'Cooling season only: down in the wall, north between two joists over the living room, down in the chase beside the bath 2 stack and out. Gravity all the way, no pump.'),
+    line('Condensate 2', 'condensate', [[181, SY + 2.7, 158], [181, SY + 2.6, 157.25], [158.5, SY + 2.35, 157.25], [158.5, SY + 2.25, 152.25], [158.5, 111.3, 152.25], [158.5, 109.8, 13], [158.5, -16.5, 13], [158.5, -17, zN - 3]], 'Cooling season only: down in the wall, north between two joists over the living room, down in the chase beside the bath 2 stack and out. Gravity all the way, no pump.'),
     // ---------- propane ----------
     line('Propane main', 'gas', [[504, G + 54, 132], [xE + 2.3, G + 54, 132], [xE + 2.3, -14, 132], [470.2, -14, 132], [470.2, -14, 226.2], [470.2, F2 + 1.8, 226.2], [472.4, F2 + 1.8, 226.2], [472.4, F2 + 1.8, 165], [472.4, F2 + 48.5, 165]], 'From the regulator on the tanks into the crawl space, then up the corner chase to the water heater. ⚠ Sized by the gas fitter; bonded; a shut-off at each appliance.'),
     line('Propane to stove', 'gas', [[470.2, -14, 132], [440, -14, 132], [440, GAS, 132], [186, GAS, 132], [186, GAS, 16], [186, 6, 16]], 'Under the joists, over the ducts, to the stove.'),
@@ -60,7 +60,7 @@ export function heat9(v, { veneer, coverColor }) {
     register('Bath 2', [204.5, 99, 149.5, 213.5, 105, 150], 40, { up: true }),
     register('Bedroom 2', [296, 99, 149.5, 316, 105, 150], 55, { up: true, note: 'High on the wall, over the door.' }),
     register('Bedroom 3', [354, 99, 149.5, 382, 105, 150], 95, { up: true, note: 'High on the wall, over the door.' }),
-    register('Hall', [298, 99, 190.5, 318, 105, 191], 80, { up: true }),
+    register('Hall', [298, 95.7, 179, 318, 96, 187], 80, { up: true, note: 'In the underside of the soffit.' }),
     register('Laundry', [400.5, 99, 166, 401, 105, 176], 30, { up: true, note: 'Over the door.' }),
     register('Second floor return', [158, 95.7, 159, 169.5, 96, 185], 300, { up: true, ret: true, note: 'In the underside of the soffit; the filter lifts out.' }),
   ];
@@ -73,7 +73,7 @@ export function heat9(v, { veneer, coverColor }) {
   ];
   const upper = [
     { id: 'Hall soffit', type: 'Dropped ceiling (ducts)', kind: 'soffit', x: 156.5, z: 154.5, width: 239.5, depth: 36, facing: 'south', bottom: SOFFIT.bottom, height: SOFFIT.height, label: false, hvac: 'ghost',
-      lights: [[34, 18], [94, 18], [154, 18], [214, 18]], notes: 'Drywall box over the hall, 8′-0″ above the floor and 3′-0″ deep, for the air handler and ducts, inside the insulated house. LED downlights in its underside, with a removable panel under the air handler.' },
+      lights: [[49.5, 18], [97.5, 18], [151.5, 18], [202.5, 18]], notes: 'Drywall box over the hall, 8′-0″ above the floor and 3′-0″ deep, for the air handler and ducts, inside the insulated house. LED downlights in its underside, with a removable panel under the air handler.' },
     { id: 'Water heater', type: 'Tankless water heater, propane', kind: 'box', x: 463, z: 160, width: 10.5, depth: 18.5, height: 27, bottom: 48, color: '#eceae5', label: false, hvac: true, notes: `On the laundry's east wall. ${NOTES.tankless}` },
   ];
   // the hall's lights under the soffit move into it
@@ -81,6 +81,31 @@ export function heat9(v, { veneer, coverColor }) {
   hall.lights = hall.lights.filter(([, z]) => z > 190);
   // a chase as wide as its new pipes
   Object.assign(v.upper.fixtures.find((f) => f.id === 'Plumbing chase (laundry)'), { z: 224.5, depth: 9.5 });
+  // what holds the soffit and air handler 2 up: a ledger on the hall's north wall and one beam
+  // along the soffit's open south edge, wall to wall, with joists between them
+  const zl = 156, zb = 188.25;
+  const near = hallSupports(parts, {
+    along: 'x', from: zl, to: zb,
+    joists: [158, 172.75, 191.25, 207, 223, 239, 255, 271, 287, 303, 319, 335, 351, 367, 383, 395.25],
+    furring: [170.5, 198, 214, 230, 246, 262, 278, 296.5, 319.5, 335, 351, 367, 383, 394.5],
+    rods: [[174.25, 156.4], [174.25, 187.1], [189.75, 156.4], [189.75, 187.1]],
+    clips: [[173.5, 174.6, 156.9], [173.5, 174.6, 187.1], [189.4, 190.5, 156.9], [189.4, 190.5, 187.1]],
+    straps: [[223.75, 165, 177], [271.75, 165, 177], [319.75, 165, 177], [367.75, 167, 175]],
+    ledgers: [[156.5, 396, 154.5, zl]], nailers: [[160, 396, 154.5, zl]],
+    more: [
+      { id: 'Soffit beam', type: '1¾″ × 11⅞″ LVL beam', boxes: [[156.5, F2 + 100.125, zb, 396, F2 + 112, 190]], notes: 'Along the open south edge of the dropped ceiling, 19′-11½″ from the patio wall to the laundry wall, hidden inside the face. Carries about 25 lb per foot; checked at 40 lb per foot, where it sags about 0.3″ (L/800) and is about a quarter stressed. ⚠ To be confirmed by the engineer.' },
+      { id: 'Soffit edge', type: '2×4 under the beam', boxes: [[156.5, F2 + 96.625, zb, 396, F2 + 100.125, 189.75]], notes: 'Screwed up into the beam, for the drywall corner.' },
+      { id: 'Beam studs', type: 'Doubled studs', boxes: [[151, F2 + 93, 187.6, 156.5, F2 + 116, 190.6], [396.5, F2, 189.5, 400, F2 + 116, 192.5], [396, F2 + 100.5, 180, 397.5, F2 + 111.75, 192.5]], notes: 'The beam hangs in a face-mount hanger at each end, up to about 430 lb. West end: doubled studs on the porch door\'s header. East end: a 2×12 let into the wall above the laundry door, on the doubled studs beside it. The refrigerant line\'s 2″ hole through those studs is below the hanger, with nail plates.' },
+    ],
+  });
+  near('Air handler 2', 'Air handler 2, about 60 lb', [182.5, F2 + 103, 172]);
+  near('Soffit joists', '2×4 joists', [255, F2 + 114, 166]);
+  near('Soffit ledger', '2×4 ledger on the wall studs', [340, F2 + 116, 155]);
+  near('Hanger rods', 'Four ⅜″ rods', [189.75, F2 + 117, 156.4]);
+  near('Duct straps', 'Duct straps every 4′', [272, F2 + 94, 178]);
+  near('Soffit beam', '1¾″ × 11⅞″ LVL beam, 20′ wall to wall', [330, F2 + 104, 192]);
+  near('Beam studs', 'Doubled studs', [152, F2 + 121, 189]);
+  v.supportView = { pos: [190, 385, 335], target: [262, 214, 172] };
   installHeat(v, { parts, fixtures, upper, registers });
   return v;
 }

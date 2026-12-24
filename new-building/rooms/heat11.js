@@ -1,6 +1,6 @@
 // Version 11: the heating, cooling and hot water layout. See heatShared.js for the system.
 import { W, D, FLOOR2 } from './crawlShared.js';
-import { GAS, WATER, SOFFIT, NOTES, duct, trunk, line, unit, plenum, register, outdoorUnit, propane, cover, installHeat } from './heatShared.js';
+import { GAS, WATER, SOFFIT, NOTES, duct, trunk, line, unit, plenum, register, outdoorUnit, propane, cover, installHeat, hallSupports } from './heatShared.js';
 
 const F2 = FLOOR2, SY = F2 + SOFFIT.bottom, DY = F2 + SOFFIT.duct, DUCT = -12.7;
 export function heat11(v, { roofAt, coverColor }) {
@@ -26,9 +26,9 @@ export function heat11(v, { roofAt, coverColor }) {
     trunk('Hall takeoffs', [[118, DY - 3, 78, 138, DY + 3, 92], [118, DY - 3, 148, 138, DY + 3, 162], [150, DY - 3, 108, 169.5, DY + 3, 118], [150, DY - 3, 168, 169.5, DY + 3, 178]], 'Short boots through the walls to the high registers.'),
     // ---------- refrigerant and condensate ----------
     line('Line set 1', 'line', [[176, G + 26, -10], [176, -14, -3], [176, -14, 40], [184, -14, 40]], `${NOTES.outside} Straight through the wall to air handler 1.`),
-    line('Line set 2', 'line', [[162, G + 28, -10], [162, -10, -1.6], [162, F2 - 7.2, -1.6], [120.25, F2 - 7.2, -1.6], [120.25, F2 - 7.2, 4], [120.25, F2 - 10.3, 14], [120.25, F2 - 10.3, 128], [120.25, F2 + 108.8, 128], [126, F2 + 108.8, 130], [126, F2 + 108.8, 200], [130, F2 + 105, 203]], `${NOTES.outside} Up the north wall in a cover, between two second-floor joists, up in the wall between the hall and bedroom 3 and along the soffit to air handler 2. No joist is cut.`),
+    line('Line set 2', 'line', [[162, G + 28, -10], [162, -10, -1.6], [162, F2 - 7.2, -1.6], [120.25, F2 - 7.2, -1.6], [120.25, F2 - 7.2, 4], [120.25, F2 - 10.3, 14], [120.25, F2 - 10.3, 128], [120.25, F2 + 107.4, 128], [126, F2 + 107.4, 130], [126, F2 + 107.4, 208], [130, F2 + 105, 208]], `${NOTES.outside} Up the north wall in a cover, between two second-floor joists, up in the wall between the hall and bedroom 3 and along the soffit to air handler 2. No joist is cut.`),
     line('Condensate 1', 'condensate', [[184, -18.2, 48], [180.5, -18.4, 48], [180.5, -19, -3]], 'Cooling season only: falls to the outside.'),
-    line('Condensate 2', 'condensate', [[158, SY + 2, 219.5], [167.25, SY + 1.7, 219.5], [167.25, F2 + 43.9, 219.5], [167.25, F2 + 43.7, 231.5], [226, F2 + 43, 231.5], [226, F2 + 38, 229.8]], 'Cooling season only: down in the laundry\'s wall and along behind the washer, into the washer standpipe with an air gap. Gravity all the way, no pump.'),
+    line('Condensate 2', 'condensate', [[158, SY + 2.6, 219.5], [167.25, SY + 2.45, 219.5], [167.25, F2 + 43.9, 219.5], [167.25, F2 + 43.7, 231.5], [226, F2 + 43, 231.5], [226, F2 + 38, 229.8]], 'Cooling season only: down in the laundry\'s wall and along behind the washer, into the washer standpipe with an air gap. Gravity all the way, no pump.'),
     // ---------- propane ----------
     line('Propane main', 'gas', [[501, G + 54, 132], [W + 2.3, G + 54, 132], [W + 2.3, -14, 132], [440, -14, 132], [440, GAS, 132], [229, GAS, 132], [229, GAS, 226.4], [226.2, GAS, 226.4], [226.2, F2 + 1.5, 226.4], [244.6, F2 + 1.5, 226.4], [244.6, F2 + 1.5, 164], [244.6, F2 + 48.5, 164]], 'From the regulator on the tanks into the crawl space, then up the plumbing chase to the water heater. ⚠ Sized by the gas fitter; bonded; a shut-off at each appliance.'),
     line('Propane to stove', 'gas', [[372, GAS, 132], [372, GAS, 222], [372, 6, 222]], 'Under the joists, over the drain, to the stove.'),
@@ -61,7 +61,7 @@ export function heat11(v, { roofAt, coverColor }) {
     register('Bath 2', [169.5, 99, 108, 170, 105, 118], 20, { up: true, note: 'Over the door.' }),
     register('Laundry', [169.5, 99, 168, 170, 105, 178], 30, { up: true, note: 'Over the door.' }),
     register('Hall', [138, 99, 59.5, 150, 105, 60], 40, { up: true }),
-    register('Second floor return', [131, 95.7, 221.5, 157, 96, 232.5], 220, { up: true, ret: true, note: 'In the underside of the soffit; the filter lifts out.' }),
+    register('Second floor return', [131, 95.7, 222.75, 157, 96, 232.5], 220, { up: true, ret: true, note: 'In the underside of the soffit; the filter lifts out.' }),
   ];
   const fixtures = [
     ...outdoorUnit(158, -20, G), ...propane(486, [100, 134], G),
@@ -79,6 +79,24 @@ export function heat11(v, { roofAt, coverColor }) {
   const hall = v.upper.rooms.find((r) => r.name === 'Hall');
   hall.lights = hall.lights.filter(([, z]) => z < 60);
   Object.assign(v.upper.fixtures.find((f) => f.id === 'Plumbing chase (laundry)'), { z: 225.5, depth: D - 6.5 - 225.5 });
+  // what holds the soffit and air handler 2 up: a ledger on each side wall of the hall, with
+  // joists between them (the last 11″, under the slope of the roof, needs none)
+  const xw = 124, xe = 163.5;
+  const near = hallSupports(parts, {
+    along: 'z', from: xw, to: xe,
+    joists: [60.75, 76, 92, 108, 124, 140, 156, 172, 188, 199, 218],
+    furring: [61.5, 78, 94, 110, 126, 142, 158, 174, 194.5, 221.9, 233.25],
+    rods: [[200.5, 129], [200.5, 159], [216.5, 129], [216.5, 159]],
+    clips: [[199.75, 200.85, 129], [199.75, 200.85, 159], [216.15, 217.25, 129], [216.15, 217.25, 159]],
+    straps: [[76.75, 138, 150], [124.75, 138, 150], [172.75, 138, 150]],
+    ledgers: [[60, 223, 122.5, xw], [60, 223, xe, 165]], nailers: [[60, 234, 122.5, xw], [60, 218, xe, 165], [221, 234, xe, 165]],
+  });
+  near('Air handler 2', 'Air handler 2, about 60 lb', [144, F2 + 103, 208]);
+  near('Soffit joists', '2×4 joists, wall to wall', [150, F2 + 114, 124]);
+  near('Soffit ledger', '2×4 ledger on the wall studs, both sides', [122.5, F2 + 116, 92]);
+  near('Hanger rods', 'Four ⅜″ rods', [159, F2 + 117, 200.5]);
+  near('Duct straps', 'Duct straps every 4′', [150, F2 + 95, 173]);
+  v.supportView = { pos: [290, 375, 262], target: [152, 214, 146] };
   installHeat(v, { parts, fixtures, upper, registers });
   return v;
 }
