@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildRoom } from './roomBuilder.js';
 import { buildHouse } from './houseBuilder.js';
@@ -15,7 +15,7 @@ import { overlapReport, resolveOverlaps } from './overlapCheck.js';
 import { addBlueprintLines, addSectionLines, planDrawing } from './blueprint.js';
 import { gableGeometry } from './roofBuilder.js';
 import { Realism, HAZE } from './realism.js';
-import { buildingHeights, totalHeight, floorHeights, roomHeights, dimHtml } from './elevationDims.js';
+import { buildingHeights, floorHeights, roomHeights, drawDims, disposeDims, dimsWidth } from './elevationDims.js';
 
 const $ = (s) => document.querySelector(s);
 const viewport = $('#viewport');
@@ -666,6 +666,7 @@ function applyBlueprint() {
   highlight.material.color.set(on ? BLUEPRINT.highlight : DEFAULT_HIGHLIGHT);
   applyLook();
   if (!room) return;
+  if (!on) clearHeights();
   const bp = on && blueprintMaterials(room);
   const skip = blueprintSkip();
   if (on) for (const top of [room.root, room.env]) if (top) addBlueprintLines(top, { material: bp.line, skip }); // only meshes without lines yet
@@ -692,6 +693,7 @@ function applyBlueprint() {
     if (camera !== ortho) {
       useCamera(ortho);
       controls.enableRotate = false; // 2D: pan and zoom only
+      controls.zoomToCursor = true; // zoom in on what is under the pointer (or the pinch)
       controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
       controls.touches.ONE = THREE.TOUCH.PAN;
     }
@@ -699,6 +701,7 @@ function applyBlueprint() {
   } else if (camera !== persp) {
     useCamera(persp);
     controls.enableRotate = true;
+    controls.zoomToCursor = false;
     controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
     controls.touches.ONE = THREE.TOUCH.ROTATE;
     setCut(null);
@@ -751,88 +754,50 @@ function ensureGradeLine() {
   room.root.add(room.gradeLine);
   return room.gradeLine;
 }
-// The height dimensions on an elevation (the Dimensions checkbox): strings of dimensions to
-// the right of the building, or of each house when several stand side by side. The columns
-// are a fixed number of pixels apart at the scale the sheet opens at. Returns that layout:
-// the scale (inches per pixel) and where the middle of the screen falls, so everything fits
-// clear of the control panel and the title block.
-const DIM_COL = { wide: 142, narrow: 100 };
+// The height dimensions on an elevation (the Dimensions checkbox): js/elevationDims.js draws
+// them to the right of the building, or of each house when several stand side by side.
+// Returns how the sheet opens with them: the scale (inches per pixel) and what falls in the
+// middle of the screen, so everything is clear of the control panel and the title block.
 function layoutHeights(side, f, grade, top) {
   const cfg = room.cfg, d = PLAN_OUT[side], beside = RIGHT_OF[side], r = PLAN_OUT[beside], sign = r[0] || r[1];
-  const narrow = window.innerWidth <= 640, pitch = narrow ? DIM_COL.narrow : DIM_COL.wide, twins = room.twinOffsets || [];
+  const narrow = window.innerWidth <= 640, twins = room.twinOffsets || [];
   const along = (x, z) => (r[0] ? x : z) * sign; // position along the view, left to right
   const e0 = Math.min(along(f.x0, f.z0), along(f.x1, f.z1)), e1 = Math.max(along(f.x0, f.z0), along(f.x1, f.z1));
   // what sticks out past the walls on each side: roof overhangs, porch roofs and canopies
   const past = (c, s) => (roomOnly() ? 0 : Math.max((s === 'east' || s === 'west') === (c.roof.ridge !== 'z') ? c.roof.rake ?? 0 : c.roof.overhang ?? 0, ...(c.fixtures || []).filter((x) => x.kind === 'awning' && x.facing === s).map((x) => x.depth + 6)));
   const sets = [];
-  if (roomOnly()) sets.push({ at: e1, cols: roomHeights(cfg, room.floor === 2, ROOMS.find((e) => e.id === $('#room-select').value)?.focus) });
-  else if (['crawl', 1, 2].includes(room.level)) sets.push({ at: e1 + (room.level === 2 ? past(cfg, beside) : 0), cols: floorHeights(cfg, room.level, side, beside) });
+  const k = roomOnly() ? 0.6 : 1;
+  if (roomOnly()) sets.push({ at: e1, k, ...roomHeights(cfg, room.floor === 2, ROOMS.find((e) => e.id === $('#room-select').value)?.focus) });
+  else if (['crawl', 1, 2].includes(room.level)) sets.push({ at: e1 + (room.level === 2 ? past(cfg, beside) : 0), ...floorHeights(cfg, room.level, side, beside) });
   else {
-    const homes = [[cfg, 0], ...twins.map((o, i) => [(cfg.twins || [cfg.twin])[i].config, o])];
-    // several houses: the total height of each one, or from the side just the nearest house
-    const several = homes.length > 1, seen = !several || !d[0] ? homes : [d[0] > 0 ? homes.at(-1) : homes[0]];
-    for (const [c, o] of seen) {
+    // several houses: every one from the front or back (without the names, for want of room
+    // between them); from the side just the nearest
+    const homes = [[cfg, 0], ...twins.map((o, i) => [(cfg.twins || [cfg.twin])[i].config, o])], several = homes.length > 1;
+    for (const [c, o] of !several || !d[0] ? homes : [d[0] > 0 ? homes.at(-1) : homes[0]]) {
       const g = c.footprint, x = r[0] > 0 ? Math.max(...g.map((q) => q[2])) + o : -(Math.min(...g.map((q) => q[0])) + o);
-      sets.push({ at: (d[0] ? e1 : x) + past(c, beside), lift: grade - (c.grade ?? 0), cols: several && !d[0] ? totalHeight(c) : buildingHeights(c, side, beside), several: several && !d[0] });
+      sets.push({ at: (d[0] ? e1 : x) + past(c, beside), lift: grade - (c.grade ?? 0), ...buildingHeights(c, side, beside), names: !several || !!d[0] });
     }
   }
-  for (const s of sets) if (narrow) s.cols = s.cols.filter((c) => c.phone);
   if (!sets.some((s) => s.cols.length)) return null;
-  top = Math.max(top, ...sets.flatMap((s) => s.cols.flatMap((c) => c.list.map((q) => q.b + (s.lift || 0)))));
-  const last = sets.reduce((a, b) => (b.at > a.at ? b : a)), cols = last.cols.length * pitch;
+  // (from the side, every house of a row shows behind the nearest one)
+  top = Math.max(top, ...twins.map((o, i) => (cfg.twins || [cfg.twin])[i].config).map((c) => gableGeometry(c.roof).ridgeY + grade - (c.grade ?? 0)), ...sets.flatMap((s) => s.cols.flat(2).map((y) => y + (s.lift || 0))));
+  if (!roomOnly()) grade -= 38; // room under the ground for the figure of a short dimension there
+  const out = (d[0] ? (d[0] > 0 ? f.x1 : -f.x0) : d[1] > 0 ? f.z1 : -f.z0) + 240;
+  const at = (u, y, front) => (d[0] ? new THREE.Vector3((out + front) * d[0], y, u * sign) : new THREE.Vector3(u * sign, y, (out + front) * d[1]));
+  room.heights = drawDims(sets, { at, turn: Math.atan2(d[0], d[1]), colors: BLUEPRINT, k });
+  room.root.add(room.heights);
   // the free part of the window
   const hud = $('#hud').getBoundingClientRect(), tb = $('#title-block').getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
   let x0 = narrow ? 8 : hud.right + 12, y0 = narrow ? hud.bottom + 12 : 16, y1 = (tb.height ? tb.top : H) - 16;
   if (y1 - y0 < 120) { y0 = 16; y1 = H - 16; }
-  const left = e0 - (roomOnly() ? 0 : past(cfg, OPPOSITE[beside])), span = last.at - left;
-  const s = Math.max(span / Math.max(120, W - x0 - cols - 24), (top - grade + 16) / (y1 - y0));
-  const used = span / s + cols, start = x0 + Math.max(0, (W - x0 - 12 - used) / 2);
-  drawHeights(sets, { d, r, sign, s, pitch, out: (d[0] ? (d[0] > 0 ? f.x1 : -f.x0) : d[1] > 0 ? f.z1 : -f.z0) + 240 });
+  const left = e0 - (roomOnly() ? 0 : past(cfg, OPPOSITE[beside])), right = Math.max(...sets.map((s) => s.at + dimsWidth(s, s.names ?? true))), span = right - left;
+  const s = Math.max(span / Math.max(120, W - x0 - 16), (top - grade + 16) / (y1 - y0));
+  const start = x0 + Math.max(0, (W - x0 - 12 - span / s) / 2);
   return { s, across: (left + (W / 2 - start) * s) * sign, y: (grade + top) / 2 + ((y0 + y1) / 2 - H / 2) * s };
 }
-function drawHeights(sets, { d, r, sign, s, pitch, out }) {
-  clearHeights();
-  const g = (room.heights = new THREE.Group()), pts = [];
-  g.name = 'elevation dimensions';
-  const at = (u, y) => (d[0] ? new THREE.Vector3(out * d[0], y, u * sign) : new THREE.Vector3(u * sign, y, out * d[1]));
-  const line = (u0, a, u1, b) => pts.push(at(u0, a), at(u1, b));
-  for (const set of sets) {
-    const lift = set.lift || 0;
-    set.cols.forEach((c, i) => {
-      const u = set.at + (set.several ? 24 : (14 + i * pitch) * s), t = set.several ? 14 : 5 * s;
-      for (const q of c.list) {
-        const a = q.a + lift, b = q.b + lift;
-        line(u, a, u, b);
-        for (const y of [a, b]) { line(u - t, y, u + t, y); line(u - t * 0.8, y - t * 0.8, u + t * 0.8, y + t * 0.8); } // extension line and slash
-        const el = document.createElement('div');
-        el.className = `dim-label dimension height${set.several ? ' several' : ''}`;
-        el.innerHTML = dimHtml(q);
-        const o = new CSS2DObject(el);
-        o.position.copy(at(u, set.several ? b : (a + b) / 2));
-        // (several houses: over its line, clear of the version names)
-        // beside its line; a short dimension's label hangs below it, clear of the next one up
-        if (set.several) o.center.set(0.5, 1.2); else o.center.set(-0.09, b - a < 34 * s ? (b < 60 ? 0 : 1) : 0.5);
-        g.add(o);
-      }
-    });
-    // faint level lines from the house out to its dimensions
-    if (!set.several) for (const y of new Set(set.cols.flatMap((c) => c.list.flatMap((q) => [q.a, q.b])))) {
-      const far = Math.max(...set.cols.map((c, i) => (c.list.some((q) => q.a === y || q.b === y) ? i : -1)));
-      const u1 = set.at + (14 + far * pitch) * s;
-      for (let u = set.at - 4 * s; u < u1; u += 9 * s) line(u, y + lift, Math.min(u + 4 * s, u1), y + lift);
-    }
-  }
-  const lines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), (heightLine ??= new THREE.LineBasicMaterial({ color: BLUEPRINT.line, toneMapped: false })));
-  lines.raycast = () => {};
-  g.add(lines);
-  room.root.add(g);
-}
-let heightLine = null;
 function clearHeights() {
-  if (!room?.heights) return;
-  for (const o of [...room.heights.children]) { room.heights.remove(o); o.geometry?.dispose(); }
-  room.heights.removeFromParent();
-  room.heights = null;
+  if (room?.heights) disposeDims(room.heights);
+  if (room) room.heights = null;
 }
 // what shows on the current sheet beyond the model itself
 function showSheetLayers() {
@@ -850,8 +815,10 @@ function showSheetLayers() {
   if (room.gradeLine) room.gradeLine.visible = opts.blueprint && !roomOnly() && ELEVATIONS.includes(sheet);
 }
 
-function setSheet(name) {
+// `keep`: redraw the sheet without moving the view
+function setSheet(name, keep = false) {
   if (!room) return;
+  const was = keep && { pos: ortho.position.clone(), target: controls.target.clone(), half: ortho.userData.half, zoom: ortho.zoom };
   sheet = name;
   viewName = name;
   tween = null;
@@ -903,6 +870,13 @@ function setSheet(name) {
   ortho.position.set(...pos).multiplyScalar(IN);
   controls.target.set(...target).multiplyScalar(IN);
   frameOrtho(half * 1.08 * IN);
+  if (was) {
+    ortho.position.copy(was.pos);
+    controls.target.copy(was.target);
+    frameOrtho(was.half);
+    ortho.zoom = was.zoom;
+    ortho.updateProjectionMatrix();
+  }
   controls.update();
   setCut(cut);
   showSheetLayers();
@@ -976,7 +950,7 @@ function showAwnings() {
 }
 $('#t-awnings').addEventListener('change', (e) => { opts.awnings = e.target.checked; showAwnings(); });
 $('#t-roomnames').addEventListener('change', (e) => { opts.roomNames = e.target.checked; applyLabelVisibility(); });
-$('#t-dimensions').addEventListener('change', (e) => { opts.dimensions = e.target.checked; if (opts.blueprint && ELEVATIONS.includes(sheet)) setSheet(sheet); else applyLabelVisibility(); });
+$('#t-dimensions').addEventListener('change', (e) => { opts.dimensions = e.target.checked; if (opts.blueprint && ELEVATIONS.includes(sheet)) setSheet(sheet, Math.abs(ortho.zoom - 1) > 0.02); else applyLabelVisibility(); /* (zoomed in: stay there) */ });
 $('#t-cutaway').addEventListener('change', (e) => (opts.cutaway = e.target.checked));
 $('#t-roof').addEventListener('change', (e) => (opts.roof = e.target.checked));
 $('#t-ceiling').addEventListener('change', (e) => (opts.ceiling = e.target.checked));

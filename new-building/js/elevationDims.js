@@ -1,13 +1,15 @@
+import * as THREE from 'three';
 import { gableGeometry } from './roofBuilder.js';
 import { fmtFt } from './units.js';
 
-// Height dimensions for the blueprint elevations (the Dimensions checkbox): strings of
-// dimensions beside the building, worked out from the same config the model is built from.
-// Every height is in inches from the finished first floor. A column is a list of
-// { a, b, name } drawn one above the other on the same line, nearest the house first;
-// `phone: false` leaves a column out on a narrow screen.
-const seg = (a, b, name) => ({ a, b, name });
-const column = (list, phone = true) => ({ phone, list: list.filter((s) => s.b - s.a > 0.5) });
+// Height dimensions for the blueprint elevations (the Dimensions checkbox), drawn as on an
+// architect's sheet: close strings of dimensions beside the building, the figures small and
+// turned along their lines, and named levels (1st floor, ceiling, roof peak…) past the last
+// one. Everything is worked out from the config the model is built from, in inches from the
+// finished first floor. Each function returns { cols, levels }: `cols` are the strings,
+// nearest the house first, each a list of [from, to]; `levels` are [height, name].
+const col = (...list) => list.filter(([a, b]) => b - a > 0.5);
+const sheet = (cols, levels) => ({ cols: cols.filter((c) => c.length), levels });
 
 // the outside wall of the upper floor the dimensions stand beside: where its roof starts
 // (`eave`, the roof's surface over the wall's outside face) and how high it is inside
@@ -30,48 +32,133 @@ export function buildingHeights(cfg, facing, beside) {
   const gable = (cfg.roof.ridge !== 'z') === (facing === 'east' || facing === 'west');
   const F2 = cfg.upper.floor, CH = cfg.ceilingHeight ?? cfg.height;
   const { eave, inside, ridge } = wallHeights(cfg, gable ? beside : facing), { low, wall } = grounds(cfg);
-  return [
-    column([seg(wall, 0, 'Ground to floor'), seg(0, F2, 'First-floor wall'), seg(F2, eave, 'Second-floor wall'), seg(eave, ridge, 'Roof')]),
-    column([seg(0, CH, 'Inside, 1st floor'), seg(F2, inside, 'Inside, 2nd floor')], false),
-    column([seg(wall, eave, 'Outside wall')], false),
-    column([seg(low, wall, 'Added ground'), seg(wall, ridge, 'Total height')]),
-  ];
+  return sheet([
+    col([0, CH], [CH, F2], [F2, inside]), // floors to ceilings, and the floor between
+    col([wall, 0], [0, F2], [F2, eave], [eave, ridge]), // floor to floor, wall and roof
+    col([wall, eave]), // the outside wall
+    col([low, wall], [wall, ridge]), // overall
+  ], [[low, wall - low > 0.5 ? 'EXISTING GROUND' : 'GROUND'], ...(wall - low > 0.5 ? [[wall, 'NEW GROUND']] : []),
+    [0, '1ST FLOOR'], [CH, 'CEILING'], [F2, '2ND FLOOR'], [inside, 'CEILING'], [eave, 'TOP OF WALL'], [ridge, 'ROOF PEAK']]);
 }
-export const totalHeight = (cfg) => [column([seg(grounds(cfg).wall, gableGeometry(cfg.roof).ridgeY, 'Total')])];
 
 // One floor on its own (level 1 or 2), and the crawl space.
 export function floorHeights(cfg, level, facing, beside) {
-  const [chain, inner] = buildingHeights(cfg, facing, beside), F2 = cfg.upper?.floor;
-  if (level === 'crawl') return [column([seg(cfg.crawl.slab, 0, 'Slab to floor')])];
-  if (level === 1) return [column([chain.list.find((s) => s.b === 0), inner.list[0]].filter(Boolean))];
-  const two = chain.list.filter((s) => s.a >= F2);
-  return [column([inner.list[1]]), column([two[0]]), column([seg(F2, two.at(-1).b, 'Floor to ridge')])];
+  if (level === 'crawl') return sheet([col([cfg.crawl.slab, 0])], [[cfg.crawl.slab, 'SLAB'], [0, '1ST FLOOR']]);
+  const { cols, levels } = buildingHeights(cfg, facing, beside), F2 = cfg.upper?.floor ?? Infinity, CH = cfg.ceilingHeight ?? cfg.height, { wall } = grounds(cfg);
+  if (level === 1) return sheet([col([wall, 0], [0, CH])], levels.filter(([y]) => y >= wall && y <= CH));
+  const two = cols[1].filter(([a]) => a >= F2);
+  return sheet([col(cols[0].at(-1)), col(...two), col([F2, two.at(-1)[1]])], levels.filter(([y]) => y >= F2));
 }
 
 // A single room: its ceiling, from the low side to the high side where it follows the roof.
 export function roomHeights(cfg, upstairs, name) {
   const rooms = (upstairs ? cfg.upper.rooms : cfg.rooms) || [], own = rooms.find((r) => r.name === name);
-  if (!own) return [];
+  if (!own) return sheet([], []);
   const all = [own, ...(own.with || []).map((n) => rooms.find((r) => r.name === n)).filter(Boolean)];
   const box = { x0: Math.min(...all.map((r) => r.x0)), x1: Math.max(...all.map((r) => r.x1)), z0: Math.min(...all.map((r) => r.z0)), z1: Math.max(...all.map((r) => r.z1)) };
-  if (!upstairs) return [column([seg(0, cfg.ceilingHeight ?? cfg.height, 'Ceiling')])];
+  if (!upstairs) {
+    const CH = cfg.ceilingHeight ?? cfg.height;
+    return sheet([col([0, CH])], [[0, 'FLOOR'], [CH, 'CEILING']]);
+  }
   const U = cfg.upper, F2 = U.floor, R = cfg.roof, g = gableGeometry(R);
   const [a, b] = R.ridge === 'z' ? [box.x0, box.x1] : [box.z0, box.z1];
   const mid = (box.x0 + box.x1) / 2;
   if ((R.open || []).some((o) => mid < (o.to ?? Infinity) && mid > (o.from ?? -Infinity) && (o.side === 'north') === ((a + b) / 2 < g.vm))) {
-    return [column([seg(F2, F2 + (U.guards?.at(-1)?.height ?? 42), 'Railing')])];
+    const rail = F2 + (U.guards?.at(-1)?.height ?? 42);
+    return sheet([col([F2, rail])], [[F2, 'FLOOR'], [rail, 'RAILING']]);
   }
   // the ceiling is parallel to the roof, `drop` below it, and meets the eave walls' inside faces at U.height
   const drop = R.plate + R.pitch * 6.5 - F2 - U.height;
   const at = [a, b, ...(a < g.vm && b > g.vm ? [g.vm - 0.01, g.vm + 0.01] : [])].map((v) => g.h(Math.min(Math.max(v, g.v0 + 6.5), g.v1 - 6.5)) - drop);
   const lo = Math.min(...at), hi = Math.max(...at);
   const box2 = (U.fixtures || []).find((f) => f.kind === 'soffit' && f.x < box.x1 - 12 && f.x + f.width > box.x0 + 12 && f.z < box.z1 - 12 && f.z + f.depth > box.z0 + 12);
-  return [
-    ...(box2 ? [column([seg(F2, F2 + box2.bottom, 'Dropped ceiling')])] : []),
-    column([seg(F2, lo, hi - lo > 0.5 ? 'Ceiling, low side' : 'Ceiling')]),
-    ...(hi - lo > 0.5 ? [column([seg(F2, hi, 'Ceiling, high side')])] : []),
-  ];
+  const drops = box2 ? F2 + box2.bottom : null, slopes = hi - lo > 0.5;
+  return sheet([...(box2 ? [col([F2, drops])] : []), col([F2, lo]), ...(slopes ? [col([F2, hi])] : [])],
+    [[F2, 'FLOOR'], ...(box2 ? [[drops, 'DROPPED CEILING']] : []), [lo, slopes ? 'CEILING, LOW SIDE' : 'CEILING'], ...(slopes ? [[hi, 'CEILING, HIGH SIDE']] : [])]);
 }
 
-// The label's two lines: what is measured, and how much.
-export const dimHtml = (s) => `<small>${s.name}</small><b>${fmtFt(s.b - s.a)}</b>`;
+// ---------- drawing ----------
+// Sizes on the sheet, in inches of the building, so the drawing scales as one when zoomed:
+// the first string stands `first` clear of the building and the strings are `gap` apart.
+const SIZE = { first: 16, gap: 18, text: 8, tick: 3.2, name: 100 };
+// (a single room's sheet is drawn at a bigger scale, so its lettering is smaller: k)
+const sizes = (k = 1) => Object.fromEntries(Object.entries(SIZE).map(([n, v]) => [n, v * k]));
+export const dimsWidth = ({ cols, k }, names = true, DIM = sizes(k)) => DIM.first + (cols.length - 1) * DIM.gap + (names ? DIM.name + 14 : 8);
+
+const FONT = '"Arial Narrow", "Helvetica Neue", "Liberation Sans Narrow", Arial, sans-serif', PX = 64;
+let ink = null;
+// a line of text on a patch of the paper: a flat mesh `size` inches high
+function textMesh(text, size, { paper, line }) {
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  const font = `500 ${PX}px ${FONT}`;
+  x.font = font;
+  const w = Math.ceil(x.measureText(text).width) + 12, h = Math.round(PX * 1.12);
+  c.width = w; c.height = h;
+  x.fillStyle = paper; x.fillRect(0, 0, w, h);
+  x.font = font; x.fillStyle = line; x.textBaseline = 'middle'; x.textAlign = 'center';
+  x.fillText(text, w / 2, h / 2 + 3);
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry((w / PX) * size, (h / PX) * size), new THREE.MeshBasicMaterial({ map, toneMapped: false }));
+  m.raycast = () => {};
+  m.userData.width = (w / PX) * size;
+  return m;
+}
+
+// Draw sets of strings on a plane square on to the view. `at(u, y, front)` places a point
+// (u: left to right on the sheet), `turn` is the plane's turn about the vertical axis.
+export function drawDims(sets, { at, turn, colors, k = 1 }) {
+  const DIM = sizes(k);
+  const g = new THREE.Group(), strong = [], faint = [];
+  g.name = 'elevation dimensions';
+  const line = (to, u0, a, u1, b) => to.push(at(u0, a, 0), at(u1, b, 0));
+  const text = (str, u, y, upright) => {
+    const m = textMesh(str, DIM.text, colors);
+    if (upright) m.geometry.rotateZ(Math.PI / 2); // reads from the right-hand side of the sheet
+    m.geometry.rotateY(turn);
+    m.position.copy(at(typeof u === 'function' ? u(m.userData.width) : u, typeof y === 'function' ? y(m.userData.width) : y, 1));
+    g.add(m);
+  };
+  for (const { at: edge, lift = 0, cols, levels, names = true } of sets) {
+    const uOf = (i) => edge + DIM.first + i * DIM.gap, end = uOf(cols.length - 1), T = DIM.tick;
+    cols.forEach((list, i) => {
+      const u = uOf(i);
+      for (const [a, b] of list) {
+        line(strong, u, a + lift, u, b + lift);
+        for (const y of [a, b]) line(strong, u - T, y + lift - T, u + T, y + lift + T); // slash
+        const mid = (a + b) / 2 + lift;
+        // along its line, on the left of it; one too short for its figure has it past the end:
+        // below for the ground, otherwise above
+        text(fmtFt(b - a), u - 6.2 * k, (w) => (w + 4 * k < b - a ? mid : b <= 0.5 ? a + lift - 5 * k - w / 2 : b + lift + 5 * k + w / 2), true);
+      }
+    });
+    // extension lines, from just clear of the building to the last string they serve, or out
+    // to the level's name
+    const ys = [...levels].sort((p, q) => p[0] - q[0]);
+    for (const y of new Set([...cols.flat(2), ...(names ? ys.map((l) => l[0]) : [])])) {
+      const far = cols.reduce((m, c, i) => (c.some((q) => q.includes(y)) ? i : m), 0);
+      line(faint, edge + 4, y + lift, names && ys.some((l) => l[0] === y) ? end + 10 * k : uOf(far) + 5 * k, y + lift);
+    }
+    if (names) ys.forEach(([y, name], i) => {
+      const u0 = end + 10 * k, u1 = u0 + DIM.name, r = 3.4 * k, up = !(ys[i + 1] && ys[i + 1][0] - y < 10.5 * k);
+      line(strong, u0, y + lift, u1, y + lift);
+      text(name, (w) => u0 + w / 2 + 1, y + lift + (up ? 5.4 : -5.4) * k, false);
+      // level marker: a quartered circle
+      for (let k = 0; k < 20; k++) { const p = (k / 20) * 2 * Math.PI, q = ((k + 1) / 20) * 2 * Math.PI; line(strong, u1 + r + r * Math.cos(p), y + lift + r * Math.sin(p), u1 + r + r * Math.cos(q), y + lift + r * Math.sin(q)); }
+      line(strong, u1, y + lift, u1 + 2 * r, y + lift);
+      line(strong, u1 + r, y + lift - r, u1 + r, y + lift + r);
+    });
+  }
+  ink ??= [1, 0.45].map((o) => new THREE.LineBasicMaterial({ color: colors.line, toneMapped: false, transparent: o < 1, opacity: o }));
+  [strong, faint].forEach((pts, i) => {
+    const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), ink[i]);
+    l.raycast = () => {};
+    g.add(l);
+  });
+  return g;
+}
+export function disposeDims(g) {
+  g.traverse((o) => { o.geometry?.dispose(); if (o.isMesh) { o.material.map.dispose(); o.material.dispose(); } });
+  g.removeFromParent();
+}
