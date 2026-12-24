@@ -1,7 +1,7 @@
 // ============================================================================
 //  VERSION 11: the raised first floor and the drain, waste and vent (DWV) layout.
 //  Inches, plan directions as in building.js; heights from the FINISHED FIRST FLOOR (0),
-//  which is 30″ above the existing slab. Used by building11.js and by the printed
+//  which is 37″ above the existing slab (30″ clear + 7″ of floor, as versions 9 and 10). Used by building11.js and by the printed
 //  drawings (drawings/make.mjs), so the model and the sheets always agree.
 //  Sizing: STRUCTURE.md, "Version 11: raised first floor".
 //  ⚠ Known from the owner: slab on grade; the sewer leaves through the south wall at its
@@ -10,7 +10,7 @@
 // ============================================================================
 import { EXT, W, D, FLOOR2, JOIST2_TOP, OLD, COLD, S, fall, last, run } from './crawlShared.js';
 export { FLOOR2, JOIST2_TOP };
-export const RAISE = 30; // finished first floor above the existing slab
+export const RAISE = 37; // finished first floor above the existing slab: 30″ clear + 7″ of floor
 const IN_N = EXT, IN_S = D - EXT, BAY = (IN_S - IN_N) / 3; // three equal joist bays, 6′-3″
 const DECK = 1.5; // ¾″ finish floor + ¾″ T&G subfloor
 const JD = 5.5; // 2×6 joists and 4×6 beams, flush
@@ -26,9 +26,10 @@ export const crawl = {
   girders: [IN_N + BAY, IN_N + 2 * BAY], girder: { width: 3.5, depth: JD },
   posts: { xs: Array.from({ length: N }, (_, i) => FIRST + ((LAST - FIRST) * i) / (N - 1)), size: 3.5, pier: 12, pierH: 8, extra: [[314.75, 48.75]] },
   hatch: { x0: 42.75, z0: 46, x1: 73.25, z1: 72 },
+  openings: [{ id: 'Return air', x0: 186.75, z0: 9.125, x1: 217.25, z1: 22 }], // (the heating system's floor grille, heat11.js)
   drop: { x: 240, z: 212, size: 24 },
   notes: {
-    slab: 'The existing slab stays as the floor of the crawl space, 30″ below the finished floor. Clean it, seal cracks, and lay a 10-mil vapour barrier over it, turned up the walls. ⚠ Thickness not known: core it. The posts need at least 3½″ of sound concrete under them; where it is thinner, cracked or cut, pour a 16″ × 16″ × 12″ footing instead.',
+    slab: 'The existing slab stays as the floor of the crawl space, 37″ below the finished floor. Clean it, seal cracks, and lay a 10-mil vapour barrier over it, turned up the walls. ⚠ Thickness not known: core it. The posts need at least 3½″ of sound concrete under them; where it is thinner, cracked or cut, pour a 16″ × 16″ × 12″ footing instead.',
     joists: '2×6 Douglas fir-larch No. 2 at 16″ on centre, spanning 6′-3″ between the ledgers and two flush beams, in face-mount hangers (LUS26 or equal). Only 46% of their bending strength is used. ¾″ T&G subfloor glued and screwed. The layout starts so that no toilet flange, drain or stack lands on a joist. Doubled round the access hatch and under the foot of the stair.',
     girders: '4×6 Douglas fir-larch No. 2, on edge, tops flush with the joists so the whole floor is 7″ deep. Runs the 40′ length of the house on posts 5′-4⅝″ apart; splice only over a post. 79% of its bending strength is used at 40 psf live and 20 psf dead.',
     posts: 'Pressure-treated 4×4 on a 12″ × 12″ × 8″ concrete pier doweled and grouted to the slab, with a post base below and a post cap above. Carries about 2,000 lb. Shim or adjust each one level: the slab may not be. One more post stands under the foot of the stair, where its open-side stringer lands (about 615 lb).',
@@ -55,13 +56,13 @@ const stackFoot = fall(-14.95, [[ST[0], ST[1]], [ST[0], 212]]);
 const main = fall(last(trunkA)[1], [[230.4, 212], [240, 212]]); // 4″ from the foot of the stack
 const kitchen = fall(-8.5, [[462, 127.6], [462, 212], [248, 212]]);
 const tie1 = 46, tie2 = FLOOR2 + 46; // vents join 6″ or more above the highest rim (a 36″ counter)
-const SEWER = -48; // ⚠ existing pipe, assumed 18″ below the slab
+const SEWER = -RAISE - 18; // ⚠ existing pipe, assumed 18″ below the slab
 
 export const drains = [
   // ---- the way out ----
   run('Sewer connection', 4, [...main, [240, SEWER, 212]], 'drain', '4″ building drain: turns down through a 24″ × 24″ opening cut in the slab, 20″ inside the south wall (clear of the wall footing), and joins the existing sewer. Cleanout at the turn. 16 fixture units counted one by one; a 4″ drain at ¼″ per foot takes 216.', { label: '4″ down to existing sewer', labelAt: [252, -14, 222] }),
-  { ...run('Existing sewer', 4, [[240, SEWER, 212], [240, SEWER - 1.8, D + 108]], 'drain', 'Out through the south wall at its midpoint, 20′-0″ from either end (from the owner). ⚠ Depth, size, material and slope not known: drawn 4″, 18″ below the slab. Locate and camera it before setting any drain heights.'), color: OLD, label: 'Existing sewer, 20′ from each end', labelAt: [240, -40, 262] },
-  run('Exterior cleanout', 4, [[240, SEWER - 1.6, D + 96], [240, -33, D + 96]], 'drain', 'Two-way cleanout at grade, clear of the new porch and steps.'),
+  { ...run('Existing sewer', 4, [[240, SEWER, 212], [240, SEWER - 1.8, D + 122]], 'drain', 'Out through the south wall at its midpoint, 20′-0″ from either end (from the owner). ⚠ Depth, size, material and slope not known: drawn 4″, 18″ below the slab. Locate and camera it before setting any drain heights.'), color: OLD, label: 'Existing sewer, 20′ from each end', labelAt: [240, -47, 262] },
+  run('Exterior cleanout', 4, [[240, SEWER - 1.6, D + 110], [240, -RAISE - 3, D + 110]], 'drain', 'Two-way cleanout at grade, clear of the new porch and steps.'),
   // ---- bath 1 ----
   run('Bath 1 main', 3, trunkA, 'drain', 'Under bath 1\'s wet wall, south under both beams, then east along the south side of the crawl space, all at ¼″ per foot. Cleanouts at its north end and at the turn.', { label: '3″ · bath 1 · ¼″/ft', labelAt: [T1, -10, 170] }),
   run('Bath 1 main (head)', 2, [last(showerArm), [T1, -8.93, 30]], 'drain', 'From the shower into the 3″ main.'),
@@ -86,7 +87,7 @@ export const drains = [
   // ---- kitchen ----
   run('Kitchen sink', 2, [[462, 18, 127.6], ...kitchen, [240, kitchen[2][1] - 8, 212]], 'drain', 'Sink and dishwasher: down behind the cabinet, south and west along the walls at ¼″ per foot into the sewer connection below the main. Vented by an air admittance valve in the sink cabinet (the window over the sink leaves no wall for a vent). Cleanout at the corner. ⚠ Check that the township accepts the valve.', { label: '2″ · kitchen · ¼″/ft', labelAt: [380, -10, 212] }),
   // ---- water, as it comes in today ----
-  { id: 'H₂O', kind: 'main', color: COLD, type: 'Water service', path: [[286, -44, D + 36], [286, -44, D - EXT - 6], [286, -14, D - EXT - 6]], notes: 'Existing water service, about 24′ from the west end; now ends in the crawl space at a shut-off. ⚠ Route below the slab assumed.' },
+  { id: 'H₂O', kind: 'main', color: COLD, type: 'Water service', path: [[286, -RAISE - 14, D + 36], [286, -RAISE - 14, D - EXT - 6], [286, -RAISE + 14, D - EXT - 6]], notes: 'Existing water service, about 24′ from the west end; now ends in the crawl space at a shut-off. ⚠ Route below the slab assumed.' },
 ];
 // (for the drawings and the check)
 export const layout = { WET1, WET2, ST, SEWER, tie1, tie2, roofAt, trunkA, main, kitchen };

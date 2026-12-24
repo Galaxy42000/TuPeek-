@@ -1,6 +1,7 @@
 import v8 from './building8.js';
 import { siteLandscape } from './landscape.js';
 import { raiseFloor } from './crawl9.js';
+import { heat9 } from './heat9.js';
 import { flight } from './crawlShared.js';
 
 // ============================================================================
@@ -99,6 +100,9 @@ for (const [id, x, s, depth] of DOORS) {
   for (const q of [-28, 28]) v10.guards.push({ id: `${id} railing (${q < 0 ? 'west' : 'east'})`, style: 'rail', base: PF, height: 36, from: [x + q, Math.min(wall + s * 4, edge)], to: [x + q, Math.max(wall + s * 4, edge)],
     notes: 'Black steel railing to match the porch upstairs, 36″ high: the stoop is more than 30″ above the ground.' });
 }
-v10.environment = siteLandscape({ porch: false, walkZ: 336 }); // (the front walk moved out past the steps)
+v10.environment = siteLandscape({ porch: false, walkZ: 336, tanks: true }); // (the front walk moved out past the steps)
+
+// heating, cooling and hot water
+heat9(v10, { veneer: v10.palette.wainscot.depth, coverColor: '#2b2d2e' });
 
 export default v10;

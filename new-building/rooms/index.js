@@ -21,6 +21,7 @@ const version = (n, cfg, load) => {
   return [
     { id: id('building'), name: `${p}Whole building`, load, group: `Version ${n}` },
     ...(cfg.crawl ? [{ id: id('crawl-space'), name: `${p}Crawl space and drains`, load, focus: 'level:0', group: `Version ${n}` }] : []),
+    ...(cfg.hvac ? [{ id: id('heating'), name: `${p}Heating and cooling`, load, focus: 'hvac', group: `Version ${n}` }] : []),
     ...(cfg.upper ? [
       { id: id('first-floor'), name: `${p}First floor`, load, focus: 'level:1', group: `Version ${n}` },
       { id: id('second-floor'), name: `${p}Second floor`, load, focus: 'level:2', group: `Version ${n}` },

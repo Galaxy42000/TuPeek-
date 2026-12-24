@@ -144,7 +144,7 @@ export function lightGrid(r, spacing = 60, inset = 24) {
 //  • bed, sofa, armchair, diningTable (with chairs), coffeeTable, desk, nightstand, rug,
 //    loungeChair, bistroTable;
 //  • shower (glass enclosure on a tiled floor), tub (alcove), washerDryer, wardrobe.
-export const KINDS = new Set(['kitchenRun', 'island', 'bed', 'sofa', 'armchair', 'diningTable', 'coffeeTable', 'desk', 'nightstand', 'rug', 'loungeChair', 'bistroTable', 'shower', 'tub', 'washerDryer', 'wardrobe', 'tvConsole', 'pendants', 'awning']);
+export const KINDS = new Set(['kitchenRun', 'island', 'bed', 'sofa', 'armchair', 'diningTable', 'coffeeTable', 'desk', 'nightstand', 'rug', 'loungeChair', 'bistroTable', 'shower', 'tub', 'washerDryer', 'wardrobe', 'tvConsole', 'pendants', 'awning', 'soffit', 'stove']);
 
 export function fixture(g, ctx, I, it) {
   const M = ctx.M, w = it.width, d = it.depth;
@@ -373,6 +373,20 @@ export function fixture(g, ctx, I, it) {
       addBox(g, I.blackMetal, 1, 0, 1, 1.5, 28.5, d - 2);
       addBox(g, I.blackMetal, w - 2.5, 0, 1, 1.5, 28.5, d - 2);
       break;
+    case 'soffit': // a dropped box under the ceiling: lights: [[x, z], …] on its underside
+      addBox(g, M.wall, 0, it.bottom, 0, w, it.height, d);
+      for (const [x, z] of it.lights || []) ledLight(g, I, x, it.bottom, z);
+      break;
+    case 'stove': { // a small direct-vent stove on legs, its glass on the front (+z)
+      const iron = ctx.color('#26282a'), h = it.height, leg = 5;
+      for (const x of [1.5, w - 3.5]) for (const z of [1.5, d - 3.5]) addBox(g, iron, x, 0, z, 2, leg, 2);
+      addBox(g, iron, 0, leg, 0, w, h - leg - 1.5, d);
+      addBox(g, iron, -0.8, h - 1.5, -0.4, w + 1.6, 1.5, d + 1.6);
+      M.stoveGlow ??= new THREE.MeshStandardMaterial({ color: '#3a1606', emissive: '#ff7a1f', emissiveIntensity: 1.1, roughness: 0.25 });
+      addBox(g, M.stoveGlow, 3, leg + 4, d, w - 6, h - leg - 10, 0.4, { cast: false });
+      for (const x of [w / 3, (2 * w) / 3]) addBox(g, iron, x - 0.4, leg + 4, d + 0.4, 0.8, h - leg - 10, 0.3, { cast: false });
+      break;
+    }
     case 'wardrobe':
       F.tallCabinet(g, ctx, w, it.height ?? 96, d, 3, { fronts: 'doors', doors: Math.max(2, Math.round(w / 20)) });
       break;

@@ -30,7 +30,7 @@ An interactive 3D model of a new building, using the same browser viewer as the 
   - grey stacked stone from the ground to the top of the porch roof (10′-6″), all the way round, and mid grey vertical metal siding above on the second floor and gables (with a black roof and cedar soffits and posts); two triangular screened windows in the west gable over the screened patio;
   - 2′ overhangs with cedar soffits;
   - a 6′-deep covered front porch the length of the south side, on four cedar posts, its floor a raised deck with black railings and steps at the west end and the front;
-  - the first floor raised 37″ over the existing slab, as version 11's but with a crawl space 30″ clear, and every drain laid out in it (`rooms/crawl9.js`, shared with version 10; the "Crawl space and drains" view; printable sheets: `drawings/v9-v10-raised-floor-and-drains.pdf`, made by `node drawings/make9.mjs`);
+  - the first floor raised 37″ over the existing slab, as version 11's, for a crawl space 30″ clear, and every drain laid out in it (`rooms/crawl9.js`, shared with version 10; the "Crawl space and drains" view; printable sheets: `drawings/v9-v10-raised-floor-and-drains.pdf`, made by `node drawings/make9.mjs`);
   - a sloped canopy over the north door;
   - the screened patio upstairs.
   - **Landscaping** (Surroundings, on when it opens):
@@ -46,7 +46,7 @@ An interactive 3D model of a new building, using the same browser viewer as the 
   - The first floor is raised 37″ like version 9's, with a stoop, railings and steps at each outside door; the stone base covers the crawl space, its cap just under the door sills.
 - **Version 11** (`rooms/building11.js`): a fresh layout that keeps only the existing block shell (40′-0″ × 20′-0½″); every door and window is new. A 3-bedroom, 2-bath house with a laundry:
   - first floor: the primary bedroom and its walk-in closet at the west end, bath 1 (walk-in shower) beside them with pocket doors from both the bedroom and the living area, so it is reached without going through a bedroom, and one open great room: living by the front door under the second floor, then dining and the kitchen (a full-length run on the east wall under a wide window, and an island with the cooktop) open to the roof: double height under the vaulted ceiling, about 23′ at the ridge, with high windows north and south and a glass wall in the east gable;
-  - the first floor is raised 30″ over the existing slab on a post-and-beam floor (2×6 joists, flush 4×6 beams, posts on piers), with every drain laid out in the crawl space, porches and steps at the doors, and the block walls raised to keep 9′ ceilings (`rooms/crawl11.js`, `js/crawlBuilder.js`, the "Crawl space and drains" view; printable sheets: `drawings/v11-raised-floor-and-drains.pdf`, made by `node drawings/make.mjs`);
+  - the first floor is raised 37″ over the existing slab (30″ of clear crawl space) on a post-and-beam floor (2×6 joists, flush 4×6 beams, posts on piers), with every drain laid out in the crawl space, porches and steps at the doors, and the block walls raised to keep 9′ ceilings (`rooms/crawl11.js`, `js/crawlBuilder.js`, the "Crawl space and drains" view; printable sheets: `drawings/v11-raised-floor-and-drains.pdf`, made by `node drawings/make.mjs`);
   - an open-riser stair along the north wall of the great room, climbing west;
   - second floor (about 400 sq ft, over the west end): bedrooms 2 and 3, bath 2 (tub, skylight) and the laundry off a hall at the top of the stair; skylights over the bedrooms;
   - outside: white board-and-batten over the block and the second floor, black standing-seam roof, black windows, cedar soffits; canopies over the front and sliding doors and the back door.
@@ -114,6 +114,7 @@ Optional (see `../rooms/house.js` for a worked example of each):
 - `include`: a room modeled in detail on its own (like TuPeek's `rooms/kitchen.js`, built by `js/roomBuilder.js`) and dropped in place
 - `decks`, `stoneSteps`: decks and porches with their framing, and steps
 - `plumbing`, `wiring`: x-ray layers for pipes and cables (Plumbing and Wiring checkboxes)
+- `hvac`: heating, cooling and hot water for versions 9, 10 and 11 (Heating checkbox and the "Heating and cooling" view; `rooms/heat9.js`, `rooms/heat11.js`, `js/hvacBuilder.js`)
 - `environment`: the yard (Surroundings checkbox)
 - `upper`: a second floor, with its own `floor` (height above the first), `height`, walls, rooms, fixtures, `stairs`, `guards` and `floorHoles` (the stairwell); `ceilingFollowsRoof` gives it vaulted ceilings `roofDepth` below the roof, and `roofCeilings` zones (a porch's wood boards). `ceilingHeight` sets a first-floor ceiling lower than its walls
 - `stairs`: straight stairs (open risers, LED-lit treads); `guards`: glass guards; walls can have `type: 'screen'` openings (screened porch) and `bothOut` (siding both sides)

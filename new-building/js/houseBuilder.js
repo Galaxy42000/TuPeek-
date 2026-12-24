@@ -8,6 +8,7 @@ import { buildRoom, placeFootprint } from './roomBuilder.js';
 import { buildDecks } from './deckBuilder.js';
 import { buildPlumbing } from './plumbingBuilder.js';
 import { buildWiring } from './wiringBuilder.js';
+import { buildHvac, ghostHouse } from './hvacBuilder.js';
 import { buildCrawl, buildHandrails } from './crawlBuilder.js';
 import { usePhoto, normalFromTexture, sidingTexture, shingleTexture, stoneTexture, tileTexture, speckleTexture, cmuTexture, brickTexture, riverStoneTexture, woodTexture, standingSeamTexture, grainTexture } from './materials.js';
 import { buildRoof, gableGeometry } from './roofBuilder.js';
@@ -40,6 +41,10 @@ const shade = (hex, dl) => '#' + new THREE.Color(hex).offsetHSL(0, 0, dl).getHex
 const CORNER_ROT = { 'north-west': 0, 'north-east': -Math.PI / 2, 'south-east': Math.PI, 'south-west': Math.PI / 2 };
 
 export function buildHouse(cfg, focus) {
+  if (focus === 'hvac') { // (without its furniture)
+    const keep = (l) => (l || []).filter((f) => f.hvac);
+    cfg = { ...cfg, fixtures: keep(cfg.fixtures), stairs: [], environment: undefined, upper: { ...cfg.upper, fixtures: keep(cfg.upper.fixtures) } };
+  }
   const H = cfg.height;
   // the ceiling can be lower than the walls (the floor of the level above sits between)
   const CH = cfg.ceilingHeight ?? H;
@@ -742,7 +747,7 @@ export function buildHouse(cfg, focus) {
       HF.cornerShower(g, ctx, it.size, it);
     } else if (it.kind === 'tank') {
       g = new THREE.Group();
-      g.position.set(it.x, 0, it.z);
+      g.position.set(it.x, it.bottom ?? 0, it.z);
       HF.tank(g, ctx, it.width, it.height, it);
     } else if (it.kind === 'box') {
       // world-aligned: width runs east–west, depth north–south
@@ -758,6 +763,7 @@ export function buildHouse(cfg, focus) {
       else if (IB.KINDS.has(it.kind)) IB.fixture(g, ctx, I, { ceiling: CH, ...it });
       if (it.kind === 'awning') g.name = 'awning'; // the viewer's Awnings checkbox finds them by name
     }
+    if (it.hvac === true) g.userData.hvac = true; // (stays solid in the Heating view)
     root.add(g);
     const size = it.kind === 'cornerShower' ? { width: it.size, depth: it.size } : { width: it.width, depth: it.depth, height: it.height };
     tag(g, { id: it.id, type: it.type, code: it.code, ...size, bottom: it.bottom || undefined, materials: it.materials, notes: it.notes });
@@ -931,6 +937,7 @@ export function buildHouse(cfg, focus) {
   const deckFraming = buildDecks(root, ctx, cfg.decks, tag, label, grade);
   const plumbing = buildPlumbing(root, cfg.plumbing, tag);
   const wiring = buildWiring(root, cfg.wiring, tag);
+  const hvac = buildHvac(root, cfg.isUpper ? null : cfg.hvac, tag, { solid: focus === 'hvac' });
   if (deckFraming) framingLayers.push(deckFraming);
   if (roof) {
     const rf = roofFraming(cfg, FM);
@@ -991,13 +998,21 @@ export function buildHouse(cfg, focus) {
   const ceilings = { dimensions, ceiling, ceilingTop: CH, ceilingUpper: up?.ceiling ?? null, ceilingUpperTop: up ? Y + up.ceilingPeak : 0, ceilingPeak };
   const far = 1e5;
 
+  if (focus === 'hvac') {
+    // the heating and cooling system on its own: the house as a faint ghost, each main part labelled
+    if (up?.roof) up.roof.group.visible = false;
+    ghostHouse(root, hvac);
+    for (const p of cfg.hvac) if (p.label) label(root, p.label, ...p.labelAt, `heat ${p.kind}`);
+    return { root, walls: [], ...ceilings, labels, level: 'hvac', framing: null, views: { overview: { pos: [700, 330, 640], target: [250, 78, 128] } }, plumbing, wiring, hvac, ground,
+      bounds: { W: bbox.x1 - bbox.x0, D: bbox.z1 - bbox.z0, H: Y + U.height, floor: bbox, y0: 0 } };
+  }
   if (focus === 'level:0') {
     // the crawl space: cut just under the first floor's subfloor, looking down on the floor
     // framing, the slab and the drains, each drain labelled (its `label`, at `labelAt`)
     if (up?.roof) up.roof.group.visible = false;
     for (const r of cfg.plumbing || []) if (r.label) label(root, r.label, ...r.labelAt, 'crawl');
     const y0 = cfg.crawl.slab;
-    return { root, walls, ...ceilings, labels, clip: { x0: -far, x1: far, z0: -far, z1: far, y1: -cfg.crawl.deck + 0.05 }, level: 'crawl', floor: 1, framing: null, plumbing, wiring, ground,
+    return { root, walls, ...ceilings, labels, clip: { x0: -far, x1: far, z0: -far, z1: far, y1: -cfg.crawl.deck + 0.05 }, level: 'crawl', floor: 1, framing: null, plumbing, wiring, hvac, ground,
       bounds: { W: bbox.x1 - bbox.x0, D: bbox.z1 - bbox.z0, H: -y0, floor: bbox, y0 } };
   }
   if (focus === 'level:1' || focus === 'level:2') {
@@ -1005,23 +1020,23 @@ export function buildHouse(cfg, focus) {
     const two = focus === 'level:2';
     if (up?.roof) up.roof.group.visible = false;
     const clip = { x0: -far, x1: far, z0: -far, z1: far, ...(two ? { y0: Y - 3 } : { y1: CH + 2 }) };
-    return { root, walls: two ? up.walls.map(lift) : walls, ...ceilings, labels, clip, level: two ? 2 : 1, floor: two ? 2 : 1, framing, plumbing, wiring, ground,
+    return { root, walls: two ? up.walls.map(lift) : walls, ...ceilings, labels, clip, level: two ? 2 : 1, floor: two ? 2 : 1, framing, plumbing, wiring, hvac, ground,
       views: two ? undefined : cfg.views, bounds: { W: bbox.x1 - bbox.x0, D: bbox.z1 - bbox.z0, H: two ? U.height : CH, floor: bbox, y0: two ? Y : 0 } };
   }
   if (upperRoom) {
     // a room upstairs: the upper level's own cut-down view, lifted into place
     if (up?.roof) up.roof.group.visible = false;
-    return { root, walls: up.walls.map(lift), ...ceilings, labels, clip: { ...up.clip, y0: Y - 3 }, floor: 2, framing, plumbing, wiring,
+    return { root, walls: up.walls.map(lift), ...ceilings, labels, clip: { ...up.clip, y0: Y - 3 }, floor: 2, framing, plumbing, wiring, hvac,
       views: up.views, bounds: { ...up.bounds, y0: Y } }; // (the viewer lifts views to the level's floor)
   }
   if (focus) {
     if (roof) roof.group.visible = false; // single-room views have no roof
     if (up?.roof) up.roof.group.visible = false;
     const f = focusRoom(cfg, focus, { root, ceiling, labels, wallGroups, label, H: CH });
-    return { ...f, ...ceilings, clip: U ? { ...f.clip, y1: CH + 2 } : f.clip, floor: U ? 1 : undefined, plumbing, wiring, framing };
+    return { ...f, ...ceilings, clip: U ? { ...f.clip, y1: CH + 2 } : f.clip, floor: U ? 1 : undefined, plumbing, wiring, hvac, framing };
   }
   const top = up?.roof ? { group: up.roof.group, top: up.roof.top + Y, footprint: cfg.footprint } : roof && { group: roof.group, top: roof.top + 6, footprint: cfg.footprint };
-  const result = { root, walls: [...walls, ...(up ? up.walls.map(lift) : [])], ...ceilings, labels, framing, plumbing, wiring, ground, roof: top, views: cfg.views,
+  const result = { root, walls: [...walls, ...(up ? up.walls.map(lift) : [])], ...ceilings, labels, framing, plumbing, wiring, hvac, ground, roof: top, views: cfg.views,
     bounds: { W: bbox.x1 - bbox.x0, D: bbox.z1 - bbox.z0, H: U ? Y + U.height : H, floor: bbox, y0: 0 } };
 
   // ---------- more houses beside this one (cfg.twins: [{ config, gap }], or cfg.twin) ----------
@@ -1055,6 +1070,11 @@ export function buildHouse(cfg, focus) {
     adopt(dimensions, t.dimensions);
     adopt(plumbing, t.plumbing);
     adopt(wiring, t.wiring);
+    if (t.hvac) {
+      if (!result.hvac) { result.hvac = new THREE.Group(); result.hvac.visible = false; root.add(result.hvac); }
+      t.hvac.visible = true; // (the group it moves into is what the checkbox shows)
+      adopt(result.hvac, t.hvac);
+    }
     result.walls.push(...t.walls.map((w) => ({ ...w, center: w.center.clone().setX(w.center.x + off).setY(w.center.y + lift) })));
     labels.push(...t.labels);
     framingLayers.push(...t.framing.layers);

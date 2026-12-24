@@ -25,6 +25,7 @@ export const crawl = {
   girders: [IN_N + BAY, IN_N + 2 * BAY], girder: { width: 3.5, depth: JD },
   posts: { xs: Array.from({ length: N }, (_, i) => FIRST + ((LAST - FIRST) * i) / (N - 1)), size: 3.5, pier: 12, pierH: 8, extra: [[192.25, 190.75]] },
   hatch: { x0: 289.75, z0: 196, x1: 320.25, z1: 222 },
+  openings: [{ id: 'Return air', x0: 273.75, z0: 9.125, x1: 304.25, z1: 22 }], // (the heating system's floor grille, heat9.js)
   drop: { x: 240, z: 212, size: 24 },
   notes: {
     slab: 'The existing slab stays as the floor of the crawl space, 37″ below the finished floor. Clean it, seal cracks, and lay a 10-mil vapour barrier over it, turned up the walls. ⚠ Thickness not known: core it. The posts need at least 3½″ of sound concrete under them; where it is thinner, cracked or cut, pour a 16″ × 16″ × 12″ footing instead.',

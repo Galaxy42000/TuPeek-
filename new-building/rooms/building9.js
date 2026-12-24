@@ -1,6 +1,7 @@
 import v6 from './building6.js';
 import { siteLandscape } from './landscape.js';
 import { raiseFloor } from './crawl9.js';
+import { heat9 } from './heat9.js';
 import { flight } from './crawlShared.js';
 
 // ============================================================================
@@ -124,6 +125,9 @@ v9.guards = [
 ];
 
 // landscaping for the site (rooms/landscape.js), with the porch
-v9.environment = siteLandscape({ porch: true, porchDepth: PORCH, trees: false }); // (no trees: an open site)
+v9.environment = siteLandscape({ porch: true, porchDepth: PORCH, trees: false, tanks: true }); // (no trees: an open site)
+
+// heating, cooling and hot water
+heat9(v9, { veneer: v9.palette.wainscot.depth, coverColor: '#77787a' });
 
 export default v9;

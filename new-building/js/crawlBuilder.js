@@ -13,7 +13,7 @@ import { fmtIn, fmtFtIn } from './units.js';
 //    joist: { depth, spacing, first (centreline of the first common joist), extra: [x, …] },
 //    girders: [z, …] (centrelines, flush with the joists), girder: { width, depth },
 //    posts: { xs: [x, …], size, pier (square), pierH, extra: [[x, z], …] (single posts under point loads) },
-//    hatch: { x0, z0, x1, z1 } (clear opening in the floor framing),
+//    hatch: { x0, z0, x1, z1 } (clear opening in the floor framing), openings: [the same, …] (more of them),
 //    drop: { x, z, size } (opening cut in the slab for the sewer connection),
 //    notes: { slab, joists, girders, posts, ledger, drop } }
 // Joists run north–south, girders east–west.
@@ -42,15 +42,16 @@ export function buildCrawl(root, c, tag) {
   const bays = [[L, c.girders[0] - gw], ...c.girders.map((z, i) => [z + gw, (c.girders[i + 1] ?? R + gw) - gw])];
   const xs = [c.x0 + T / 2, ...(c.joist.extra || []), c.x1 - T / 2];
   for (let x = c.joist.first; x < c.x1 - 3; x += c.joist.spacing) xs.push(x);
-  const H = c.hatch, list = [];
+  const holes = [c.hatch, ...(c.openings || [])].filter(Boolean), list = [];
   const joist = (x, za, zb) => zb - za > 1 && list.push([[x, yc, za], [x, yc, zb], X, T, d]);
   for (const x of xs) for (const [za, zb] of bays) {
-    if (H && x > H.x0 && x < H.x1 && H.z0 < zb && H.z1 > za) { joist(x, za, H.z0 - 2 * T); joist(x, H.z1 + 2 * T, zb); } else joist(x, za, zb);
+    const H = holes.find((h) => x > h.x0 && x < h.x1 && h.z0 < zb && h.z1 > za);
+    if (H) { joist(x, za, H.z0 - 2 * T); joist(x, H.z1 + 2 * T, zb); } else joist(x, za, zb);
   }
-  if (H) {
+  for (const H of holes) {
     const [za, zb] = bays.find(([a, b]) => H.z0 >= a && H.z1 <= b);
     for (const x of [H.x0 - 1.5 * T, H.x1 + 1.5 * T]) joist(x, za, zb); // doubled trimmers
-    for (const z of [H.z0 - T / 2, H.z0 - 1.5 * T, H.z1 + T / 2, H.z1 + 1.5 * T]) list.push([[H.x0, yc, z], [H.x1, yc, z], Z, T, d]); // doubled headers
+    for (const z of [...(H.z0 - 2 * T > za ? [H.z0 - T / 2, H.z0 - 1.5 * T] : []), H.z1 + T / 2, H.z1 + 1.5 * T]) list.push([[H.x0, yc, z], [H.x1, yc, z], Z, T, d]); // doubled headers
   }
   const jm = memberMesh(wood, list, 'crawl joists');
   g.add(jm);

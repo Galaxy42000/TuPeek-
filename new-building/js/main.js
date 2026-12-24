@@ -83,7 +83,7 @@ scene.add(highlight);
 // ---------- state ----------
 let room = null; // result of buildRoom + config
 let selected = null;
-const opts = { real: !matchMedia('(pointer: coarse)').matches, awnings: true, dimensions: false, roomNames: true, cutaway: true, ceiling: true, dims: false, framing: false, roof: true, plumbing: false, wiring: false, env: false, blueprint: false };
+const opts = { real: !matchMedia('(pointer: coarse)').matches, awnings: true, dimensions: false, roomNames: true, cutaway: true, ceiling: true, dims: false, framing: false, roof: true, plumbing: false, wiring: false, hvac: false, env: false, blueprint: false };
 let viewName = 'overview'; // last camera preset, for the blueprint title block ('custom' once the camera is moved)
 
 // ---------- room loading ----------
@@ -140,7 +140,7 @@ async function loadRoom(id) {
   if (sheet === 'plan2' && (!cfg.upper || built.floor === 1)) sheet = 'plan';
   if (sheet === 'plan' && built.floor === 2) sheet = 'plan2';
   $('#outside-btn').hidden = !viewPresets().outside;
-  $('#photo-btn').hidden = !!built.clip; // (the path tracer can't clip the model to one room or floor)
+  $('#photo-btn').hidden = !!built.clip || built.level === 'hvac'; // (the path tracer can't clip the model to one room or floor)
   showFraming();
   // the crawl space view opens with the drains on, and puts the box back when you leave it
   const crawl = room.level === 'crawl';
@@ -150,11 +150,19 @@ async function loadRoom(id) {
   document.querySelector('[data-sheet="plan"]').textContent = crawl ? 'Crawl space' : '1st floor';
   $('#plumbing-toggle').hidden = !room.plumbing;
   if (room.plumbing) room.plumbing.visible = opts.plumbing;
+  // the Heating view opens with the system on, in the same way
+  const heat = room.level === 'hvac';
+  if (heat && !opts.hvac) { opts.hvac = opts.hvacAuto = true; } else if (!heat && opts.hvacAuto) opts.hvac = opts.hvacAuto = false;
+  $('#t-hvac').checked = opts.hvac;
+  if (heat) applyLabelVisibility();
+  $('#hvac-toggle').hidden = !room.hvac;
+  if (room.hvac) room.hvac.visible = opts.hvac;
   $('#wiring-toggle').hidden = !room.wiring;
   if (room.wiring) room.wiring.visible = opts.wiring;
-  $('#env-toggle').hidden = !(cfg.environment && !built.clip);
+  const site = cfg.environment && !built.clip && !heat;
+  $('#env-toggle').hidden = !site;
   // a site with landscaping drawn (environment.show) opens with Surroundings on, until the box is used
-  if (cfg.environment?.show && !built.clip && !opts.envTouched) { opts.env = true; $('#t-env').checked = true; }
+  if (site && cfg.environment.show && !opts.envTouched) { opts.env = true; $('#t-env').checked = true; }
   showEnvironment();
   room.awnings = [];
   built.root.traverse((o) => { if (o.name === 'awning') room.awnings.push(o); });
@@ -199,7 +207,7 @@ function applyLook() {
 // The surroundings (whole-house model only) are built the first time they are shown,
 // outside the room's own group so the overlap fixer and click-to-inspect leave them alone.
 function showEnvironment() {
-  if (opts.env && room && !room.env && room.cfg.environment && !room.clip) {
+  if (opts.env && room && !room.env && room.cfg.environment && !room.clip && room.level !== 'hvac') {
     room.env = buildEnvironment(room.cfg.environment, room.cfg.grade);
     room.env.scale.setScalar(IN);
     scene.add(room.env);
@@ -404,7 +412,7 @@ function pick(cx, cy) {
   const p = new THREE.Vector3();
   const shown = (h) => !room.clip || insideClip(room.clip, p.copy(h.point).divideScalar(IN), 0);
   // x-ray layers (plumbing, wiring) are drawn through walls, so they win the click when shown
-  const layers = [room.plumbing, room.wiring].filter((l) => l?.visible);
+  const layers = [room.plumbing, room.wiring, room.hvac].filter((l) => l?.visible);
   const xray = layers.length ? raycaster.intersectObjects(layers, true).find((h) => shown(h)) : null;
   const hit = xray || raycaster.intersectObject(room.root, true).find((h) => visibleInScene(h.object) && !h.object.material?.transparent && shown(h));
   let o = hit?.object;
@@ -540,7 +548,7 @@ function applyLabelVisibility() {
   // "Dimensions" off hides the dimension lines and their figures (not the stair's UP / DN)
   const hidden = (c) => (!opts.roomNames && c.contains('room')) || (!opts.dimensions && c.contains('dimension') && !c.contains('stair'));
   // version labels (side by side) always show
-  for (const l of room.labels) l.visible = !l.userData.outside && (l.element.classList.contains('version') || (l.element.classList.contains('crawl') && opts.plumbing)
+  for (const l of room.labels) l.visible = !l.userData.outside && (l.element.classList.contains('version') || (l.element.classList.contains('crawl') && opts.plumbing) || (l.element.classList.contains('heat') && opts.hvac)
     || (!hidden(l.element.classList) && (opts.dims || onSheet(l) || (selected !== null && labelOwner(l) === selected))));
 }
 
@@ -597,7 +605,7 @@ function setCut(plane) {
   for (const m of bp.cutMats) { m.clippingPlanes = bp.planes; m.needsUpdate = true; }
 }
 const roomOnly = () => !!(room.clip && !room.level); // a single room, not a whole floor
-const blueprintSkip = () => [room.plumbing, room.wiring, room.plan?.group, room.plan2?.group, room.gradeLine].filter(Boolean);
+const blueprintSkip = () => [room.plumbing, room.wiring, room.hvac, room.plan?.group, room.plan2?.group, room.gradeLine].filter(Boolean);
 
 function applyBlueprint() {
   const on = opts.blueprint;
@@ -819,6 +827,7 @@ $('#t-cutaway').addEventListener('change', (e) => (opts.cutaway = e.target.check
 $('#t-roof').addEventListener('change', (e) => (opts.roof = e.target.checked));
 $('#t-ceiling').addEventListener('change', (e) => (opts.ceiling = e.target.checked));
 $('#t-plumbing').addEventListener('change', (e) => { opts.plumbing = e.target.checked; opts.plumbingAuto = false; applyLabelVisibility(); if (room?.plumbing) room.plumbing.visible = opts.plumbing; });
+$('#t-hvac').addEventListener('change', (e) => { opts.hvac = e.target.checked; opts.hvacAuto = false; applyLabelVisibility(); if (room?.hvac) room.hvac.visible = opts.hvac; });
 $('#t-wiring').addEventListener('change', (e) => { opts.wiring = e.target.checked; if (room?.wiring) room.wiring.visible = opts.wiring; });
 $('#t-env').addEventListener('change', (e) => { opts.env = e.target.checked; opts.envTouched = true; showEnvironment(); });
 $('#t-framing').addEventListener('change', (e) => { opts.framing = e.target.checked; showFraming(); });

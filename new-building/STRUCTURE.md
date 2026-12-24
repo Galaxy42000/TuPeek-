@@ -85,7 +85,7 @@ These changes were needed to make the stairs pass:
 
 ## Version 11: raised first floor
 
-The existing building is a slab on grade. Version 11 raises the finished first floor **30″ above the slab** on a post-and-beam floor, for a crawl space with the drains in it. The numbers are in `rooms/crawl11.js`; printable sheets are in `drawings/v11-raised-floor-and-drains.pdf`.
+The existing building is a slab on grade. Version 11 raises the finished first floor **37″ above the slab** on a post-and-beam floor, for a crawl space with the drains in it. The numbers are in `rooms/crawl11.js`; printable sheets are in `drawings/v11-raised-floor-and-drains.pdf`.
 
 | Part | Size | Check (40 psf live, 20 psf dead, DF-L No. 2) |
 |---|---|---|
@@ -95,11 +95,11 @@ The existing building is a slab on grade. Version 11 raises the finished first f
 | Slab under a pier | 3½″ minimum, sound | about 810 psf on the soil, load spread at 45° through the slab |
 | Ledgers | 2×6 pressure-treated on the north and south walls | about 190 lb per foot |
 
-- **Depth:** ¾″ oak, ¾″ subfloor and 5½″ framing: 7″ in all, leaving 23″ clear.
+- **Depth:** ¾″ oak, ¾″ subfloor and 5½″ framing: 7″ in all, leaving 30″ clear, the height code asks for to reach an air handler.
 - **Alternatives tried:** one beam line puts 2×6 joists at 104% of their bending strength; 2×4 joists on two beam lines come to 99%, at L/350.
 - **Second floor:** its joists span wall to wall, so only the foot of the stair bears on this floor. Its open-side stringer brings about 615 lb down in the middle of a joist span, which would put a single 2×6 at 170%. The joist there is doubled and stands on a post of its own.
-- **Block walls:** raised 30″ to keep the 9′-0″ ceilings. The raised floor's ledgers brace the walls 30″ up. ⚠ The new courses, the bond beam, the join to the old block and the existing footings under the added weight need an engineer.
-- **Porch:** 7″ below the sills and 27″ above the ground (a guard is required above 30″), with four 6¾″ risers and handrails.
+- **Block walls:** raised about 37″ to keep the 9′-0″ ceilings. The raised floor's ledgers brace the walls about 37″ up. ⚠ The new courses, the bond beam, the join to the old block and the existing footings under the added weight need an engineer.
+- **Porch:** 7″ below the sills and 34″ above the ground, over the 30″ at which a guard is required, so it has 36″ railings, five 6¾″ risers and handrails. The north stoop is the same.
 
 ### Drains
 
@@ -112,11 +112,11 @@ All pipe falls ¼″ per foot. ⚠ Only the sewer's position (south wall, midpoi
 
 ## Versions 9 and 10: raised first floor
 
-The same post-and-beam floor as version 11, with **30″ clear** under the framing instead of 23″. The finished floor is **37″ above the slab**. Both versions have version 6's plans, so they share one design (`rooms/crawl9.js`; printable sheets in `drawings/v9-v10-raised-floor-and-drains.pdf`).
+The same post-and-beam floor as version 11, with the same **30″ clear** under the framing. The finished floor is **37″ above the slab**. Both versions have version 6's plans, so they share one design (`rooms/crawl9.js`; printable sheets in `drawings/v9-v10-raised-floor-and-drains.pdf`).
 
-- **Members:** as version 11's table: the spans and loads are the same, only the posts are 7″ longer (22″ above the piers). The joist layout is shifted to miss these versions' drains.
+- **Members:** as version 11's table: the spans, loads and heights are the same. The joist layout is shifted to miss these versions' drains.
 - **Stair foot:** doubled joist on a post of its own, as version 11.
-- **Block walls:** raised about 37″. ⚠ Same engineering questions as version 11, with 7″ more wall.
+- **Block walls:** raised about 37″. ⚠ Same engineering questions as version 11.
 - **Porch and stoops:** 34″ above the ground, over the 30″ at which a guard is required, so they have 36″ railings, five 6¾″ risers and handrails. Version 9's porch roof now has four posts about 12′-5″ apart instead of five, to keep a footing off the sewer. ⚠ Its front beam needs sizing for the longer span.
 
 ### Drains
@@ -125,3 +125,16 @@ The same post-and-beam floor as version 11, with **30″ clear** under the frami
 - **Bath 2:** the toilet and vanity moved to the west wall. Its 3″ stack is in the living room's north-west corner. One second-floor joist has a 2½″ hole at mid-depth for the vanity's drain (3¾″ allowed).
 - **Laundry and kitchen:** the washer's 2″ stack comes down in the kitchen's south-east corner. It and the sink share a 3″ line along the south wall, clear of the floor hatch.
 - **Version 10:** ⚠ the bath vent ends within 10′ of the clerestory, so those windows have to be fixed.
+
+## Heating, cooling and hot water (versions 9, 10 and 11)
+
+A concept layout, drawn in the "Heating and cooling" view and by the Heating checkbox. The numbers are in `rooms/heat9.js`, `rooms/heat11.js` and `rooms/heatShared.js`. ⚠ The installer has to size it with Manual J, S and D.
+
+- **Heat loss, rough:** about 17,300 BTU/h for versions 9 and 10 and about 20,200 for version 11, at 70 °F inside and 9 °F outside, assuming a tight, well-insulated house.
+- **Heat pump:** one two-zone cold-climate outdoor unit, 24,000 BTU/h (2 tons), on the north wall, 18″ above the ground.
+- **First floor:** a slim ducted air handler hung in the crawl space beside the outside door, with floor and toe-kick registers. About 420 cfm in versions 9 and 10, 565 cfm in version 11. Its return grille cuts one floor joist, which is headered off between doubled joists.
+- **Second floor:** a slim ducted air handler in a dropped ceiling over the hall, 8′-0″ above the floor. About 300 cfm in versions 9 and 10, 220 cfm in version 11.
+- **Ducts and pipes** pass under the first-floor joists and between the second-floor ones. The only joist cut is the one at the return grille.
+- **Backup heat:** a direct-vent propane stove, about 20,000 BTU/h, that lights without mains power.
+- **Hot water:** a condensing propane tankless heater on the laundry's east wall. Version 11's vents through the roof, because that wall is inside the house.
+- **Propane:** two 120-gallon cylinders at the east wall. ⚠ The supplier confirms the place and size.

@@ -33,7 +33,7 @@ const DRIVE = (() => {
   });
   return [...side(1), ...side(-1).reverse()];
 })();
-export function siteLandscape({ porch = true, porchDepth = 72, trees = true, walkZ = 300 } = {}) { // (walkZ: the north edge of the front walk where there is no porch)
+export function siteLandscape({ porch = true, porchDepth = 72, trees = true, walkZ = 300, tanks = false } = {}) { // (walkZ: the north edge of the front walk where there is no porch; tanks: leave out the junipers where the propane tanks stand)
   // the plantings and step along a porch were laid out for a 6′ porch: a shallower one
   // brings them in toward the house by the difference
   const pz = 72 - porchDepth, inP = (pts) => pts.map(([x, z]) => [x, z - pz]);
@@ -103,7 +103,7 @@ export function siteLandscape({ porch = true, porchDepth = 72, trees = true, wal
       { kind: 'flowers', row: [[425, 266], [455, 266]], every: 30, color: '#b0569a' },
     ]),
     // east, under the storefront: low junipers, kept below the sill
-    { kind: 'shrub', row: [[505, 40], [505, 200]], every: 40, size: 40, height: 22, color: '#466e50' },
+    ...(tanks ? [[[505, 40], [505, 70]], [[505, 196], [505, 212]]] : [[[505, 40], [505, 200]]]).map((row) => ({ kind: 'shrub', row, every: 40, size: 40, height: 22, color: '#466e50' })),
     // rain garden: ferns, blue flag iris, switchgrass
     { kind: 'flowers', x: 580, z: 310, color: '#5b6fc4', size: 26 }, { kind: 'flowers', x: 630, z: 350, color: '#5b6fc4', size: 22 },
     { kind: 'fern', x: 550, z: 360, size: 34 }, { kind: 'fern', x: 660, z: 300, size: 30 },

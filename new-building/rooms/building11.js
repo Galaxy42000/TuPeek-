@@ -1,5 +1,7 @@
 import v1 from './building.js';
-import { crawl, drains, RAISE } from './crawl11.js';
+import { crawl, drains, layout, RAISE } from './crawl11.js';
+import { flight } from './crawlShared.js';
+import { heat11 } from './heat11.js';
 
 // ============================================================================
 //  3088 DELPS — VERSION 11: a fresh layout inside the existing block shell. Only the
@@ -15,9 +17,9 @@ import { crawl, drains, RAISE } from './crawl11.js';
 //  • an open-riser stair along the north wall of the great room, climbing west;
 //  • second floor (about 400 sq ft, over the west end): bedrooms 2 and 3, bath 2 and the
 //    laundry, off a hall at the top of the stair;
-//  • the first floor is raised 30″ over the existing slab on a post-and-beam floor, for a
-//    crawl space with every drain in it (rooms/crawl11.js). The block walls go up 30″ too,
-//    so the ceilings stay 9′-0″; porches and steps bring the doors down to the ground;
+//  • the first floor is raised 37″ over the existing slab on a post-and-beam floor, for a
+//    crawl space 30″ high in the clear with every drain in it (rooms/crawl11.js) and the
+//    first floor's air handler (rooms/heat11.js). The block walls go up 37″ too, so the ceilings stay 9′-0″; porches and steps bring the doors down to the ground;
 //  • outside: white board-and-batten over the block and up the second floor, a black
 //    standing-seam roof, black windows, cedar soffits; canopies over the doors.
 //  Inches, plan directions (x east from the west outside face, z south from the north
@@ -78,14 +80,14 @@ v11.dimensions = [
 v11.walls = [
   // the outside block walls, with new openings (the old ones filled with block)
   { id: 'North wall', exterior: true, inside: 'south', x0: 0, z0: 0, x1: W, z1: EXT,
-    notes: 'Existing concrete block, raised 30″ with new block to keep the 9′ ceiling over the raised floor; all openings new. ⚠ Lintels and the join to the new courses to be designed.',
+    notes: 'Existing concrete block, raised 37″ with new block to keep the 9′ ceiling over the raised floor; all openings new. ⚠ Lintels and the join to the new courses to be designed.',
     openings: [
       win('N1', 118, 30, 'Bath 1: high window, obscure glass, over the shower.', { bottom: 60, height: 28 }),
       win('N2', 340, 48, 'Great room, between the stair and the back door.'),
       door('D2', 400, 'east', 'Back door, from the kitchen to the drive: full-lite glass in a fiberglass border.'),
     ] },
   { id: 'South wall', exterior: true, inside: 'north', x0: 0, z0: D - EXT, x1: W, z1: D,
-    notes: 'Existing concrete block, raised 30″ with new block; all openings new. ⚠ Lintels and the join to the new courses to be designed.',
+    notes: 'Existing concrete block, raised 37″ with new block; all openings new. ⚠ Lintels and the join to the new courses to be designed.',
     openings: [
       win('S1', 30, 48, 'Primary bedroom.'),
       win('S2', 100, 48, 'Primary bedroom.'),
@@ -150,8 +152,8 @@ v11.fixtures = [
     notes: 'Drywall chase on the south wall between the front door and the slider, 10″ × 7⅜″, for the 3″ stack from bath 2 and the laundry; mineral wool round the pipe for noise.' },
   { id: 'Crawl space hatch', type: 'Floor access hatch', kind: 'box', x: crawl.hatch.x0, z: crawl.hatch.z0, width: crawl.hatch.x1 - crawl.hatch.x0, depth: crawl.hatch.z1 - crawl.hatch.z0, height: 0.2, bottom: 0, color: '#a98757', label: false,
     notes: 'Insulated, gasketed lift-out hatch in the walk-in closet floor, 30½″ × 26″ clear (18″ × 24″ is the least allowed).' },
-  { id: 'Crawl space door', type: 'Exterior crawl space access door', kind: 'box', x: 222, z: -1.6, width: 36, depth: 1.6, height: 22, bottom: -30, color: '#1d1f1e', label: false,
-    notes: 'Insulated, weathertight door through the block on the north side, 3′-0″ × 1′-10″, for bringing in pipe and working on the drains. ⚠ Needs a lintel.' },
+  { id: 'Crawl space door', type: 'Exterior crawl space access door', kind: 'box', x: 222, z: -1.6, width: 36, depth: 1.6, height: 28, bottom: -RAISE + 0.5, color: '#1d1f1e', label: false,
+    notes: 'Insulated, weathertight door through the block on the north side, 3′-0″ × 2′-4″, for bringing in the air handler and pipe and working on them. ⚠ Needs a lintel.' },
   // ---- dining, by the sliding door ----
   { id: 'Dining table', type: 'Dining table', kind: 'diningTable', x: 264, z: 116, width: 66, depth: 38, facing: 'south', chairs: 6, label: false },
   { id: 'Dining pendant', type: 'LED pendant light', kind: 'pendants', x: 267, z: 128, width: 60, depth: 14, count: 1, bottom: 70, ceiling: 268, linear: true, label: false },
@@ -176,21 +178,25 @@ v11.stairs = [
   { id: 'Stair', along: 'x', z0: ST.z0, z1: ST.z1, bottom: ST.bottom, top: ST.top, rise: UP, risers: 16, rail: 'south',
     notes: 'Along the north wall of the great room, climbing west from the dining area to the hall upstairs: open risers, white oak treads, black steel stringers and handrail on the open side, LED strip under each tread. Open to the roof over most of its length.' },
 ];
-// ---------- porch and steps: the floor is 34″ above the ground ----------
-// each platform is 7″ below the door sill and 27″ above the ground (under the 30″ at which a
-// guard is required), with four 6¾″ risers down to the ground and 11″ treads
-const PF = -7, RISE = 6.75, TREAD = 11;
-const steps = (id, x0, x1, z, dir) => [1, 2, 3].map((k) => ({ id: `${id} step ${k}`, type: 'Step', material: 'deck', materials: ['raisedPorch'],
-  box: dir > 0 ? [x0, z + (k - 1) * TREAD, x1, z + k * TREAD] : [x0, z - k * TREAD, x1, z - (k - 1) * TREAD], top: PF - k * RISE }));
+// ---------- porch and steps: the floor is 41″ above the ground ----------
+// each platform is 7″ below the door sill and 34″ above the ground, so its open edges need a
+// railing; five 6¾″ risers down to the ground (the south steps run the porch's full width)
+const PF = -7, GR = v11.grade;
+const south = flight({ id: 'South', at: [258, D + 54], dir: [0, 1], width: 188, top: PF, grade: GR, n: 5 });
+const north = flight({ id: 'North', at: [418, -42], dir: [0, -1], width: 60, top: PF, grade: GR, n: 5 });
 v11.stoneSteps = [
   { id: 'South porch', type: 'Porch platform', material: 'deck', materials: ['raisedPorch'], box: [164, D, 352, D + 54], top: PF,
     notes: 'One platform for the front door and the slider, 15′-8″ × 4′-6″, 7″ below the sills. The sewer runs under it at x = 20′-0″: a framed platform, its footings kept 3′ either side of the pipe, so the line can still be dug up. ⚠ Assumed ground level.' },
-  ...steps('South', 164, 352, D + 54, 1),
+  ...south.steps,
   { id: 'North stoop', type: 'Stoop', material: 'deck', materials: ['raisedPorch'], box: [388, -42, 448, 0], top: PF, notes: 'At the back door, 5′-0″ × 3′-6″, 7″ below the sill.' },
-  ...steps('North', 388, 448, -42, -1),
+  ...north.steps,
 ];
-const rail = (id, x, z, dir) => ({ id, path: [[x, PF + 36, z - dir * 3], [x, PF - 3 * RISE + 36, z + dir * 3 * TREAD], [x, PF - 3 * RISE + 36, z + dir * (3 * TREAD + 11)]], foot: [PF, undefined, v11.grade], notes: 'Graspable handrail, 36″ above the nosings (needed where there are four or more risers).' });
-v11.handrails = [rail('Handrail (south, west end)', 166, D + 54, 1), rail('Handrail (south, east end)', 350, D + 54, 1), rail('Handrail (north)', 446, -42, -1)];
+v11.handrails = [...south.rails, ...north.rails];
+const railing = (id, from, to) => ({ id, style: 'rail', from, to, base: PF, height: 36, notes: 'Black steel railing, 36″ high: the platform is more than 30″ above the ground.' });
+v11.guards = [
+  railing('Porch railing (west)', [166, D + 4], [166, D + 54]), railing('Porch railing (east)', [350, D + 4], [350, D + 54]),
+  railing('Stoop railing (west)', [390, -42], [390, -4]), railing('Stoop railing (east)', [446, -42], [446, -4]),
+];
 v11.beams = []; v11.vaults = []; v11.ceilings = []; v11.slopes = []; v11.decks = [];
 
 // ---------- second floor ----------
@@ -285,5 +291,8 @@ U.fixtures = [
 ];
 U.guards = [];
 U.stairLabel = { text: 'DN →', at: [180, 28] };
+
+// heating, cooling and hot water
+heat11(v11, { roofAt: layout.roofAt, coverColor: '#e2e0da' });
 
 export default v11;

@@ -36,9 +36,11 @@ export function S1(C, o) {
   const RAISE = o.raise, G = -RAISE - 4;
   const P = plan(120, 130, k1), H = C.hatch, T = 1.5; let s = text(120, 62, 'RAISED FIRST FLOOR: FRAMING PLAN', 'big') + shell(P);
   for (const z of [C.z0, C.z1 - T]) s += P.R(C.x0, z, C.x1, z + T, 'led');
-  for (const x of joistXs(C)) { if (x > H.x0 && x < H.x1) { s += P.R(x - 0.75, C.z0 + T, x + 0.75, H.z0 - 3, 'j') + P.R(x - 0.75, H.z1 + 3, x + 0.75, C.z1 - T, 'j'); } else s += P.R(x - 0.75, C.z0 + T, x + 0.75, C.z1 - T, 'j'); }
+  const more = C.openings || [];
+  for (const x of joistXs(C)) { const q = more.find((h) => x > h.x0 && x < h.x1); if (q) s += P.R(x - 0.75, q.z1 + 3, x + 0.75, C.z1 - T, 'j'); else if (x > H.x0 && x < H.x1) { s += P.R(x - 0.75, C.z0 + T, x + 0.75, H.z0 - 3, 'j') + P.R(x - 0.75, H.z1 + 3, x + 0.75, C.z1 - T, 'j'); } else s += P.R(x - 0.75, C.z0 + T, x + 0.75, C.z1 - T, 'j'); }
   s += P.R(H.x0, H.z0 - 3, H.x1, H.z0, 'j') + P.R(H.x0, H.z1, H.x1, H.z1 + 3, 'j') + [H.x0 - 3, H.x1 + 1.5].map((x) => (H.z0 < C.girders[0] ? P.R(x, C.z0 + T, x + 1.5, C.girders[0], 'j') : P.R(x, C.girders[1], x + 1.5, C.z1 - T, 'j'))).join('');
   s += P.R(H.x0, H.z0, H.x1, H.z1, 'hatch') + text(P.X((H.x0 + H.x1) / 2), P.Z(H.z0 + 11), 'ACCESS', 'xs', 'middle') + text(P.X((H.x0 + H.x1) / 2), P.Z(H.z0 + 16), 'HATCH', 'xs', 'middle') + text(P.X((H.x0 + H.x1) / 2), P.Z(H.z0 + 21), '30½″ × 26″', 'xs', 'middle');
+  for (const q of more) s += P.R(q.x0, q.z1, q.x1, q.z1 + 3, 'j') + [q.x0 - 3, q.x1 + 1.5].map((x) => P.R(x, C.z0 + T, x + 1.5, C.girders[0], 'j')).join('') + P.R(q.x0, q.z0, q.x1, q.z1, 'hatch') + text(P.X((q.x0 + q.x1) / 2), P.Z(q.z0 + 8.5), 'RETURN AIR', 'xs', 'middle');
   C.girders.forEach((z, i) => { s += P.R(C.x0, z - 1.75, C.x1, z + 1.75, 'g'); for (const x of C.posts.xs) s += P.R(x - 6, z - 6, x + 6, z + 6, 'pier') + P.R(x - 1.75, z - 1.75, x + 1.75, z + 1.75, 'post'); s += text(P.X(W) + 34, P.Z(z) + 4, `BEAM ${'AB'[i]}`, 'h'); });
   for (const [x, z] of C.posts.extra || []) s += P.R(x - 6, z - 6, x + 6, z + 6, 'pier') + P.R(x - 1.75, z - 1.75, x + 1.75, z + 1.75, 'post') + leader(P.X(x + 5), P.Z(z), P.X(x + 5 + o.stairPost[0]), P.Z(z + o.stairPost[1]), 'Post under stair foot; joist doubled', 'lb');
   const d = C.drop; s += P.R(d.x - 12, d.z - 12, d.x + 12, d.z + 12, 'cut') + leader(P.X(d.x + 8), P.Z(d.z + 8), P.X(d.x + 30), P.Z(D + 18), '24″ × 24″ opening in slab for sewer tie-in, centred 20′-0″ from the west end');
