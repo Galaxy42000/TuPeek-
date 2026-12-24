@@ -8,6 +8,7 @@
 //  midpoint, 20′ from either end. Everything else about the existing pipe (its depth,
 //  size, material and slope) is assumed and has to be found by opening the slab.
 // ============================================================================
+import { roofRaise } from './roofFoam.js';
 import { EXT, W, D, FLOOR2, JOIST2_TOP, OLD, COLD, S, fall, last, run } from './crawlShared.js';
 export { FLOOR2, JOIST2_TOP };
 export const RAISE = 37; // finished first floor above the existing slab: 30″ clear + 7″ of floor
@@ -38,7 +39,7 @@ export const crawl = {
 };
 
 // ---------- drains ----------
-const roofAt = (z) => FLOOR2 + 108 + 12 - (5 / 12) * 6.5 + (5 / 12) * Math.min(z, D - z); // roof surface
+const roofAt = (z) => FLOOR2 + 108 + 12 + roofRaise(5 / 12) - (5 / 12) * 6.5 + (5 / 12) * Math.min(z, D - z); // roof surface
 
 // Bath 1 (first floor): everything drops into one 3″ line under its wet wall (x 100–104½)
 const WET1 = 102.25, T1 = 100;

@@ -2,6 +2,7 @@ import v8 from './building8.js';
 import { siteLandscape } from './landscape.js';
 import { raiseFloor } from './crawl9.js';
 import { heat9 } from './heat9.js';
+import { insulateRoof } from './roofFoam.js';
 import { flight } from './crawlShared.js';
 import { wrapOutside, insulationView, OUT_SIDING, OUT_STONE as OUT } from './exteriorFoam.js';
 
@@ -25,6 +26,7 @@ v10.name = '3088 Delps · Version 10';
 v10.versionLabel = 'Version 10<br><small>half screened, half open porch</small>';
 
 const D = 240.5, EXTU = 6.5, PX = 150, U = v10.upper, UH = U.height;
+insulateRoof(v10);
 const ZD = 120; // the dividing wall's north face, under the ridge line
 const screens = (L, from = 0, to = L) => { // screen bays between posts, `from`–`to` along the wall
   const post = 5.5, n = Math.max(1, Math.round((to - from - post) / 50)), bay = (to - from - (n + 1) * post) / n;

@@ -226,7 +226,7 @@ export function buildInsulation(root, cfg, { tag, label, M, Y, detail }) {
   const wallMat = new THREE.MeshStandardMaterial({ color: COLORS.wall, roughness: 1 });
   for (const w of U.walls.filter((q) => q.exterior && !q.bothOut)) {
     const ns = w.z1 - w.z0 < 20, a0 = ns ? w.x0 : w.z0, a1 = ns ? w.x1 : w.z1, n = ns ? w.z0 : w.x0;
-    const topAt = (a) => (ns ? Y + U.height - 3 : Math.max(Y + U.height - 3, gg.h(a) - 11.5));
+    const topAt = (a) => (ns ? Y + U.height - 3 + (R.foam?.raise ?? 0) : Math.max(Y + U.height - 3 + (R.foam?.raise ?? 0), gg.h(a) - 11.5));
     const holes = (w.openings || []).map((o) => [a0 + o.at - 3, a0 + o.at + o.width + 3, Y + (o.bottom ? o.bottom - 1.5 : 0), Y + (o.bottom ?? 0) + o.height + HEAD]);
     for (let a = a0 + 1.5; a < a1 - 2; a += 16) {
       const e = Math.min(a + 14.5, a1 - 1.5), low = Math.min(topAt(a), topAt(e)), mid = ns ? low : Math.max(topAt(a), topAt(e));
@@ -243,19 +243,37 @@ export function buildInsulation(root, cfg, { tag, label, M, Y, detail }) {
   }
   add(batts, { id: 'Second floor walls', type: 'Batts between the studs, R-21', depth: 5.5, materials: ['wallBatts'], notes: `5½″ batts filling the 2×6 walls${gg.split ? ', and the solid parts of the clerestory wall' : ''}, with an airtight layer on the room side. ⚠ An assumption: the code may also ask for 1″ or more of foam over the studs; ask the inspector.` });
 
-  // ---------- the roof: batts between the 2×10 rafters ----------
+  // ---------- the roof: batts between the 2×10 rafters, foam under them ----------
+  // (three bays of the north slope are left without batts, to show the rafters and the foam)
   const u0 = Math.min(...U.walls.filter((q) => q.exterior && !q.bothOut).map((q) => (q.z1 - q.z0 < 20 ? 1e4 : q.x0))), list = [], c = 0.6 + 0.75 + (R.rafterDepth - 4.125);
+  const bare = u0 + 48, sec = Math.hypot(1, R.pitch), n3 = [gg.along[0], 0, gg.along[1]], foam = [], rafters = [], cR = 0.6 + 0.75 + R.rafterDepth / 2;
   for (let u = gg.u0 + 0.75; u < gg.u1 - 4; u += R.rafterSpacing) {
     const a = Math.max(u + 0.75, u0), b = Math.min(u + R.rafterSpacing - 0.75, gg.u1 - 1.5);
     if (b - a < 2) continue;
     for (const q of gg.slopes) {
+      if (R.foam && q.out < 0 && b <= bare) { rafters.push([gg.P(b + 0.75, q.h(q.wall) - cR, q.wall), gg.P(b + 0.75, q.h(gg.vm) - cR, gg.vm), n3, 1.5, R.rafterDepth]); continue; }
       const ends = [Math.min(q.wall, gg.vm - q.out * -2.75), Math.max(q.wall, gg.vm - q.out * -2.75)];
       let runs = [ends];
       for (const [x0, z0, x1, z1] of U.skylights || []) if (x0 < b && x1 > a) runs = runs.flatMap(([p, r]) => (z1 <= p || z0 >= r ? [[p, r]] : [[p, z0 - 1.5], [z1 + 1.5, r]]));
       for (const [p, r] of runs) if (r - p > 2) list.push([gg.P((a + b) / 2, q.h(p) - c, p), gg.P((a + b) / 2, q.h(r) - c, r), [gg.along[0], 0, gg.along[1]], b - a, 8.25]);
     }
   }
-  add(memberMesh(new THREE.MeshStandardMaterial({ color: COLORS.roof, roughness: 1 }), list, 'roof batts'), { id: 'Roof', type: 'High-density batts between the rafters, R-30', depth: 8.25, materials: ['roofBatts'], notes: '8¼″ batts in the 2×10 rafters, with a 1″ vent gap over them from the eaves to the ridge, cut round the skylights. ⚠ The code allows R-30 only for a limited area of sloped ceiling; elsewhere it asks for about R-49 or more, which would need foam over or under the rafters. Ask the inspector.' });
+  if (R.foam) {
+    let d = cR + (R.rafterDepth / 2) * sec; // the rafters' undersides, measured plumb from the roof surface
+    R.foam.layers.forEach((t, i) => {
+      const boards = [], mid = d + (t / 2) * sec;
+      for (const q of gg.slopes) {
+        const [p, r] = [q.wall - q.out * 6.5, gg.vm].sort((x, y) => x - y), rects = [];
+        for (let a = u0 + 6.5 - (i ? 24 : 0); a < gg.u1 - 6.5; a += 48) for (let z = p - (i ? 48 : 0); z < r; z += 88) rects.push([Math.max(a, u0 + 6.5), Math.min(a + 47.8, gg.u1 - 6.5), Math.max(z, p), Math.min(z + 87.8, r)]);
+        for (const [x0, x1, z0, z1] of cutAll(rects.filter((s) => s[1] > s[0] && s[3] > s[2]), (U.skylights || []).map(([x0, z0, x1, z1]) => [x0 - 1, x1 + 1, z0 - 1, z1 + 1]))) boards.push([gg.P((x0 + x1) / 2, q.h(z0) - mid, z0), gg.P((x0 + x1) / 2, q.h(z1) - mid, z1), n3, x1 - x0, t]);
+      }
+      add(memberMesh(new THREE.MeshStandardMaterial({ color: i ? COLORS.foam2 : COLORS.foam1, roughness: 0.85 }), boards, 'roof foam'), { id: `Roof foam, layer ${i + 1}`, type: `Rigid foam under the rafters, ${t === 2 ? '2″' : '1½″'} layer`, depth: t, materials: ['roofFoam'], notes: `Foil-faced polyiso, 3½″ in two layers (about R-20), seams staggered; the inside layer's seams are taped, which makes it the airtight layer. It runs unbroken under the rafters, which the batts can't cover, and laps the ridge beam and the tops of the walls. 1×3 strapping at 16″ and the drywall screw through it into the rafters. ⚠ It must be covered by the drywall for fire safety.` });
+      d += t * sec;
+    });
+    add(memberMesh(new THREE.MeshStandardMaterial({ color: '#d9b98a', roughness: 0.85 }), rafters, 'rafters'), { id: 'Rafters', type: '2×10 rafters at 16″', materials: ['roofFraming'], notes: 'Shown bare here, without the batts between them, so the foam under them can be seen.' });
+    text('Batts left out here: foam under the rafters', u0 + 26, gg.slopes[0].h(28), 28);
+  }
+  add(memberMesh(new THREE.MeshStandardMaterial({ color: COLORS.roof, roughness: 1 }), list, 'roof batts'), { id: 'Roof', type: 'High-density batts between the rafters, R-30', depth: 8.25, materials: ['roofBatts'], notes: '8¼″ batts in the 2×10 rafters, with a 1″ vent gap over them from the eaves to the ridge, cut round the skylights. With the 3½″ of foam under the rafters the roof comes to about R-50. ⚠ The skylights\' wells need foam round them too. Confirm the amount with the inspector.' });
 
   // ---------- the porch floor over the heated rooms below ----------
   const J = U.floorFraming, porch = [];
@@ -266,6 +284,6 @@ export function buildInsulation(root, cfg, { tag, label, M, Y, detail }) {
   }
   text('Crawl space is inside the insulation', -8, -20, 130);
   text('Second floor walls: R-21 batts', (u0 + W) / 2 - 20, Y + 50, -2);
-  text('Roof: R-30 batts, 1″ vent gap', (u0 + W) / 2, gg.slopes[0].h(70), 70);
+  text(`Roof: R-30 batts${R.foam ? ' + R-20 foam, about R-50' : ''}`, (u0 + W) / 2 + 40, gg.slopes[0].h(90), 90);
   return layer;
 }

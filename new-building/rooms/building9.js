@@ -2,6 +2,7 @@ import v6 from './building6.js';
 import { siteLandscape } from './landscape.js';
 import { raiseFloor } from './crawl9.js';
 import { heat9 } from './heat9.js';
+import { insulateRoof } from './roofFoam.js';
 import { flight } from './crawlShared.js';
 import { wrapOutside, insulationView, OUT_STONE as OUT } from './exteriorFoam.js';
 
@@ -57,6 +58,7 @@ Object.assign(v9.roof, {
   notes: 'Gable roof, 8-in-12, black standing-seam metal: sheds snow and leaves, no valleys. 2′ eaves and 1′-6″ rakes with cedar soffits. ⚠ Snow load for the site to be confirmed; gutters with leaf guards.',
 });
 U.ceilingNotes = 'Vaulted: 9′-0″ at the north and south walls, rising with the 8-in-12 roof to about 15′-0″ under the ridge.';
+insulateRoof(v9);
 
 // covered front porch along the south side, and a canopy over the north door
 const awnings = v9.fixtures.filter((f) => f.kind === 'awning');

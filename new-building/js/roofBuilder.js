@@ -156,7 +156,7 @@ export function buildRoof(cfg, M) {
     const gl = R.split.glass ?? 36, g0 = yLow + 2, g1 = g0 + gl;
     const lowOut = lo.out; // the outside face of the clerestory looks over the lower slope
     const sideMats = (inMat, outMat) => { // box faces +x −x +y −y +z −z (ridge along x: z faces are the wall's faces)
-      const zOut = lowOut < 0 ? 5 : 4, m = [outMat, outMat, outMat, outMat, inMat, inMat];
+      const zOut = lowOut < 0 ? 5 : 4, m = [outMat, outMat, outMat, inMat, inMat, inMat]; // (the underside shows in the rooms)
       m[zOut] = outMat; m[zOut === 5 ? 4 : 5] = inMat;
       return m;
     };

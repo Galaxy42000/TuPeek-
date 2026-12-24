@@ -58,7 +58,7 @@ The upstairs walls start on the block. The vaulted ceilings upstairs still start
 
 **Spec: 2×10 Douglas fir-larch at 16″ on centre**, for R-30 insulation.
 
-- **Insulation:** 2×10s are 9¼″ deep. That takes R-30 high-density batts (8¼″) and leaves a 1″ vent space under the sheathing.
+- **Insulation:** 2×10s are 9¼″ deep. That takes R-30 high-density batts (8¼″) and leaves a 1″ vent space under the sheathing. Versions 9, 10 and 11 add foam under the rafters (see "Insulation outside the block").
 - **Span:** the horizontal span from the wall plate to the ridge is about 9′-6″, well within a 2×10.
 - **Ridge:** the ceilings are vaulted, so there are no ceiling joists to tie the rafters together. The ridge must therefore be a **structural ridge beam**, modelled as a 5⅛″ × 11⅞″ glulam, carried down to the foundation on posts. ⚠ The ridge beam, its posts and the rafter hangers need an engineer.
 - **Upstairs ceiling:** from the roof surface down to the ceiling is now 12″ instead of 13½″. The ceilings still start at 9′-0″ at the walls.
@@ -134,7 +134,8 @@ Drawn on the first floor's walls (the foam and furring show under the Framing ch
 - **Foam:** 3″ rigid in two layers, seams staggered and taped, about R-17. Polyiso, with XPS from 12″ above the ground down. It runs from 2′ below the ground, or the footing, up past the second floor's edge, so it also insulates the crawl space.
 - **Furring:** vertical 1×4 at 16″, screwed through the foam into the block; the ¾″ gap drains. Vertical siding also gets level 1×4 strips at 24″ over these, to nail to.
 - **Facing:** thin stone (15 lb per sq ft or less) on cement board, 5¾″ out from the block in all (version 9, and version 10's base); siding, 5¼″ out (version 11, and version 10 above its base).
-- **Rest of the shell:** R-21 batts in the second floor's 2×6 walls, R-30 in the rafters, R-38 in the porch floor over heated rooms (versions 9 and 10). ⚠ Recent codes ask for more in this climate: about R-49 or more in the roof (R-30 only for a limited area of sloped ceiling), and foam over the second floor's studs. Confirm with the inspector.
+- **Roof:** the R-30 batts and their 1″ vent gap stay, with 3½″ of foil-faced polyiso (about R-20, two layers) under the rafters, 1×3 strapping and drywall: about R-50, or a U-factor near 0.021 with the rafters counted. It lowers the ceiling by 4¼″ square to the slope, so the second floor's outside studs are longer by that much, plumb, and the 9′-0″ ceilings stay: the roof is 5⅛″ higher in version 9 and 4⅝″ in versions 10 and 11 (version 10's upper slope 9¼″, to keep its clerestory clear). The numbers are in `rooms/roofFoam.js`; drawn on sheet A3.
+- **Rest of the shell:** R-21 batts in the second floor's 2×6 walls, R-38 in the porch floor over heated rooms (versions 9 and 10). ⚠ Recent codes may also ask for foam over the second floor's studs. Confirm with the inspector.
 - **Views:** "Insulation" and "Exterior insulation, layer by layer" (`js/insulationBuilder.js`).
 - **Termites:** the 6″ of foam above the ground is a removable strip behind a metal cover.
 - ⚠ The screws through the foam, any steel angle under the stone, the footing's depth and the insulation level need an engineer, the stone supplier and the inspector.
@@ -143,7 +144,7 @@ Drawn on the first floor's walls (the foam and furring show under the Framing ch
 
 A concept layout, drawn in the "Heating and cooling" view and by the Heating checkbox. The numbers are in `rooms/heat9.js`, `rooms/heat11.js` and `rooms/heatShared.js`. ⚠ The installer has to size it with Manual J, S and D.
 
-- **Heat loss, rough:** about 17,300 BTU/h for versions 9 and 10 and about 20,200 for version 11, at 70 °F inside and 9 °F outside, assuming a tight, well-insulated house.
+- **Heat loss, rough (before the roof's extra foam, which saves about 500 to 700 BTU/h; the equipment stays the same size):** about 17,300 BTU/h for versions 9 and 10 and about 20,200 for version 11, at 70 °F inside and 9 °F outside, assuming a tight, well-insulated house.
 - **Heat pump:** one two-zone cold-climate outdoor unit, 24,000 BTU/h (2 tons), on the north wall, 18″ above the ground.
 - **First floor:** a slim ducted air handler hung in the crawl space beside the outside door, with floor and toe-kick registers. About 420 cfm in versions 9 and 10, 565 cfm in version 11. Its return grille cuts one floor joist, which is headered off between doubled joists.
 - **Second floor:** a slim ducted air handler in a dropped ceiling over the hall, 8′-0″ above the floor. About 300 cfm in versions 9 and 10, 220 cfm in version 11.

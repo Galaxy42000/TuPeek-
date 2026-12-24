@@ -1,5 +1,6 @@
 import v1 from './building.js';
 import { crawl, drains, layout, RAISE } from './crawl11.js';
+import { insulateRoof } from './roofFoam.js';
 import { flight } from './crawlShared.js';
 import { wrapOutside, insulationView, OUT_SIDING as OUT } from './exteriorFoam.js';
 import { heat11 } from './heat11.js';
@@ -214,6 +215,7 @@ U.floorHoles = [
 ];
 U.roofCeilings = [{ x0: 0, z0: 0, x1: W, z1: D, id: 'Vaulted ceiling', materials: ['drywallCeiling'] }];
 U.ceilingNotes = `Vaulted throughout: 9′-0″ at the north and south walls upstairs, rising with the ${PITCH * 12}-in-12 roof to about 12′-11″ under the ridge; over the great room that is about 23′ above the first floor.`;
+insulateRoof(v11);
 U.skylights = [[50, 30, 74, 70], [50, 170, 74, 210], [196, 62, 220, 102]]; // bedrooms 2 and 3, bath 2
 U.walls = [
   // outside walls, the full length (over the great room they are its upper walls)
