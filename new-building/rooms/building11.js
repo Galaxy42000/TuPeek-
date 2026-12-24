@@ -1,4 +1,5 @@
 import v1 from './building.js';
+import { makeGrading, bankSteps, WALL } from './grading.js';
 import { crawl, drains, layout, RAISE } from './crawl11.js';
 import { insulateRoof } from './roofFoam.js';
 import { flight } from './crawlShared.js';
@@ -65,7 +66,8 @@ Object.assign(v11.palette, {
   roofUnder: '#b98654',
   floor: '#c9a97c', floorType: 'wood', floorPlankWidth: 7, // wide-plank white oak on the new framed floor
 });
-v11.grade = v1.grade - RAISE; // the ground, below the raised floor
+v11.grade = v1.grade - RAISE; // the existing ground, below the raised floor
+v11.grading = makeGrading(v11.grade, OUT, [222, 258]); // filled up against the house
 v11.crawl = crawl;
 v11.plumbing = drains;
 v11.surfaces = { ...v11.surfaces, siding: ['boardBattenWhite'], masonry: ['cmuCladWhite'], floor: ['raisedOakFloor'] };
@@ -132,7 +134,7 @@ v11.rooms = [
 ];
 
 // the existing service, meter and outlets stay where they are (from version 1)
-const keep = v1.fixtures.filter((f) => f.id === 'METER' || f.id.startsWith('⌽')).map((f) => ({ ...f, bottom: f.bottom - RAISE })); // (heights from the raised floor)
+const keep = v1.fixtures.filter((f) => f.id === 'METER' || f.id.startsWith('⌽')).map((f) => ({ ...f, bottom: f.bottom - RAISE + WALL - v11.grade })); // (heights from the raised floor)
 v11.fixtures = [
   ...keep,
   // canopies: one along the south side over the front door and the slider, one over the back door
@@ -180,25 +182,19 @@ v11.stairs = [
   { id: 'Stair', along: 'x', z0: ST.z0, z1: ST.z1, bottom: ST.bottom, top: ST.top, rise: UP, risers: 16, rail: 'south',
     notes: 'Along the north wall of the great room, climbing west from the dining area to the hall upstairs: open risers, white oak treads, black steel stringers and handrail on the open side, LED strip under each tread. Open to the roof over most of its length.' },
 ];
-// ---------- porch and steps: the floor is 41″ above the ground ----------
-// each platform is 7″ below the door sill and 34″ above the ground, so its open edges need a
-// railing; five 6¾″ risers down to the ground (the south steps run the porch's full width)
-const PF = -7, GR = v11.grade;
-const south = flight({ id: 'South', at: [258, D + 54], dir: [0, 1], width: 188, top: PF, grade: GR, n: 5 });
-const north = flight({ id: 'North', at: [418, -42], dir: [0, -1], width: 60, top: PF, grade: GR, n: 5 });
+// ---------- porch and steps ----------
+// the ground comes up to 12″ below the subfloor, so each door has a paved platform 7″ below
+// its sill and one step of about 7″ down to the ground; stone steps go on down the bank
+const PF = -7;
 v11.stoneSteps = [
-  { id: 'South porch', type: 'Porch platform', material: 'deck', materials: ['raisedPorch'], box: [164, D + OUT, 352, D + 54], top: PF,
-    notes: 'One platform for the front door and the slider, 15′-8″ × 4′-0¾″, 7″ below the sills. The sewer runs under it at x = 20′-0″: a framed platform, its footings kept 3′ either side of the pipe, so the line can still be dug up. ⚠ Assumed ground level.' },
-  ...south.steps,
-  { id: 'North stoop', type: 'Stoop', material: 'deck', materials: ['raisedPorch'], box: [388, -42, 448, -OUT], top: PF, notes: 'At the back door, 5′-0″ × 3′-0¾″, 7″ below the sill.' },
-  ...north.steps,
+  { id: 'South porch', type: 'Paved porch', materials: ['pavedPorch'], box: [164, D + OUT, 352, D + 54], top: PF,
+    notes: 'One platform for the front door and the slider, 15′-8″ × 4′-0¾″, 7″ below the sills and one step above the ground. Stone pavers on compacted gravel: they lift out if the sewer, which runs under it at x = 20′-0″, ever has to be dug up.' },
+  { id: 'North stoop', type: 'Paved stoop', materials: ['pavedPorch'], box: [388, -42, 448, -OUT], top: PF, notes: 'At the back door, 5′-0″ × 3′-0¾″, 7″ below the sill and one step above the ground.' },
 ];
-v11.handrails = [...south.rails, ...north.rails];
-const railing = (id, from, to) => ({ id, style: 'rail', from, to, base: PF, height: 36, notes: 'Black steel railing, 36″ high: the platform is more than 30″ above the ground.' });
-v11.guards = [
-  railing('Porch railing (west)', [166, D + OUT + 2], [166, D + 54]), railing('Porch railing (east)', [350, D + OUT + 2], [350, D + 54]),
-  railing('Stoop railing (west)', [390, -42], [390, -OUT - 2]), railing('Stoop railing (east)', [446, -42], [446, -OUT - 2]),
-];
+v11.handrails = [];
+v11.guards = []; // (no railings: nothing here is more than 8″ above the ground)
+bankSteps(v11, 'South steps', 's', 194, 60);
+bankSteps(v11, 'North steps', 'n', 418, 48);
 v11.beams = []; v11.vaults = []; v11.ceilings = []; v11.slopes = []; v11.decks = [];
 
 // ---------- second floor ----------
@@ -216,6 +212,7 @@ U.floorHoles = [
 U.roofCeilings = [{ x0: 0, z0: 0, x1: W, z1: D, id: 'Vaulted ceiling', materials: ['drywallCeiling'] }];
 U.ceilingNotes = `Vaulted throughout: 9′-0″ at the north and south walls upstairs, rising with the ${PITCH * 12}-in-12 roof to about 12′-11″ under the ridge; over the great room that is about 23′ above the first floor.`;
 insulateRoof(v11);
+v11.roof.ladder = 24; // ladder framing at the gable ends: 2×4s at 24″ out to the outside rafters
 U.skylights = [[50, 30, 74, 70], [50, 170, 74, 210], [196, 62, 220, 102]]; // bedrooms 2 and 3, bath 2
 U.walls = [
   // outside walls, the full length (over the great room they are its upper walls)

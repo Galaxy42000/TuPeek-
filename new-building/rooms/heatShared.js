@@ -30,14 +30,15 @@ export function register(room, at, cfm, { up = false, ret = false, note = '' } =
 }
 
 // the outdoor unit on the north wall, tight to the house and so inside the eave line
+// (grade: the ground where it stands)
 export const outdoorUnit = (x, z, grade) => [
   { id: 'Heat pump stand', type: 'Equipment stand', kind: 'box', x: x + 1, z: z + 1, width: 35, depth: 11, height: 18, bottom: grade, color: '#5a5f63', label: false, hvac: true, notes: 'Holds the outdoor unit 18″ above the ground, over the snow and its own defrost ice.' },
   { id: 'Heat pump', type: 'Outdoor unit, cold-climate heat pump, 2 tons', kind: 'box', x, z, width: 37, depth: 13, height: 38, bottom: grade + 18, color: '#e3e3df', grille: 'north', label: false, hvac: true,
     notes: 'Two-zone cold-climate inverter heat pump, 24,000 BTU/h class: heats and cools. Choose a model rated for about 24,000 BTU/h or more at 5 °F. Set close to the wall, inside the eave line. ⚠ Put snow guards on the roof above it, and keep 3′ clear in front. Needs its own 240 V circuit with a disconnect in sight.' },
 ];
-// two 120-gallon upright propane cylinders against the east wall
+// two 120-gallon upright propane cylinders at the foot of the bank east of the house
 export const propane = (x, zs, grade) => zs.map((z, i) => ({ id: `Propane tank ${i + 1}`, type: '120-gallon propane cylinder', kind: 'tank', x, z, width: 30, height: 56, bottom: grade, color: '#e9e8e2', label: false, hvac: true,
-  notes: 'One of two 120-gallon upright cylinders on a concrete pad, feeding the water heater and the backup stove. Cylinders under 125 gallons may stand beside the house, at least 5′ from openings below their relief valve and 10′ from the heat pump and any vent or air intake. ⚠ The supplier confirms the place, and the size for the coldest days.' }));
+  notes: 'One of two 120-gallon upright cylinders on a concrete pad, feeding the water heater and the backup stove. They stand on the existing ground at the foot of the bank, about 11′ from the house, so they stay below the windows and clear of every opening and vent; a buried line runs to a riser at the wall. ⚠ The supplier confirms the place, and the size for the coldest days.' }));
 // a line-set cover on the outside of the house: [x0, y0, z0, x1, y1, z1]
 export const cover = (id, [x0, y0, z0, x1, y1, z1], color) => ({ id, type: 'Line set cover', kind: 'box', x: x0, z: z0, width: x1 - x0, depth: z1 - z0, height: y1 - y0, bottom: y0, color, label: false, hvac: true, notes: 'Painted metal cover over the insulated refrigerant lines to the second-floor air handler. The hole through the wall is sealed and flashed.' });
 

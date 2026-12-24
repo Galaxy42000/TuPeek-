@@ -63,7 +63,7 @@ export const drains = [
   // ---- the way out ----
   run('Sewer connection', 4, [...main, [240, SEWER, 212]], 'drain', '4″ building drain: turns down through a 24″ × 24″ opening cut in the slab, 20″ inside the south wall (clear of the wall footing), and joins the existing sewer. Cleanout at the turn. 16 fixture units counted one by one; a 4″ drain at ¼″ per foot takes 216.', { label: '4″ down to existing sewer', labelAt: [252, -14, 222] }),
   { ...run('Existing sewer', 4, [[240, SEWER, 212], [240, SEWER - 1.8, D + 122]], 'drain', 'Out through the south wall at its midpoint, 20′-0″ from either end (from the owner). ⚠ Depth, size, material and slope not known: drawn 4″, 18″ below the slab. Locate and camera it before setting any drain heights.'), color: OLD, label: 'Existing sewer, 20′ from each end', labelAt: [240, -47, 262] },
-  run('Exterior cleanout', 4, [[240, SEWER - 1.6, D + 110], [240, -RAISE - 3, D + 110]], 'drain', 'Two-way cleanout at grade, clear of the new porch and steps.'),
+  run('Exterior cleanout', 4, [[240, SEWER - 1.6, D + 110], [240, -15.3, D + 110]], 'drain', 'Two-way cleanout at grade, clear of the new porch and steps.'),
   // ---- bath 1 ----
   run('Bath 1 main', 3, trunkA, 'drain', 'Under bath 1\'s wet wall, south under both beams, then east along the south side of the crawl space, all at ¼″ per foot. Cleanouts at its north end and at the turn.', { label: '3″ · bath 1 · ¼″/ft', labelAt: [T1, -10, 170] }),
   run('Bath 1 main (head)', 2, [last(showerArm), [T1, -8.93, 30]], 'drain', 'From the shower into the 3″ main.'),

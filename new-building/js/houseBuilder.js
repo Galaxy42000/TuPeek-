@@ -11,6 +11,8 @@ import { buildWiring } from './wiringBuilder.js';
 import { buildHvac, ghostHouse } from './hvacBuilder.js';
 import { buildInsulation } from './insulationBuilder.js';
 import { buildCrawl, buildHandrails } from './crawlBuilder.js';
+import { gradedGround, gradingWalls } from './groundBuilder.js';
+import { groundAt } from '../rooms/grading.js';
 import { usePhoto, normalFromTexture, sidingTexture, shingleTexture, stoneTexture, tileTexture, speckleTexture, cmuTexture, brickTexture, riverStoneTexture, woodTexture, standingSeamTexture, grainTexture } from './materials.js';
 import { buildRoof, gableGeometry } from './roofBuilder.js';
 import { framingMaterial, wallFraming, blockFraming, roofFraming, gableFraming, floorFraming } from './framingBuilder.js';
@@ -167,6 +169,13 @@ export function buildHouse(cfg, focus) {
     ground.position.set((bbox.x0 + bbox.x1) / 2, grade - 0.6, (bbox.z0 + bbox.z1) / 2);
     ground.receiveShadow = true;
     root.add(ground);
+  }
+  // ground raised against the house (cfg.grading, rooms/grading.js), and the walls that hold it
+  const hills = [];
+  if (cfg.grading && !cfg.isUpper) {
+    hills.push(gradedGround(cfg, M.ground));
+    root.add(hills[0]);
+    gradingWalls(root, cfg, M.bankStone ??= usePhoto(new THREE.MeshStandardMaterial(), 'stone', { tint: '#c9ced3' }), tag);
   }
 
   const ceiling = new THREE.Group();
@@ -495,7 +504,7 @@ export function buildHouse(cfg, focus) {
       // block, furring, then siding (or the stone below) out to `out` from the block; a metal
       // cover over a removable strip `base` high at the ground, and a sloped flashing on top
       const foam = spec.exterior ? cfg.palette.exteriorFoam : null, behind = foam ? foam.depth + foam.furring : 0;
-      const clad0 = foam ? grade + foam.base : gb;
+      const clad0 = foam ? (cfg.grading?.wall ?? grade) + foam.base : gb;
       fin.add(masonryWall(spec.exterior ? [M.cmuOut, M.cmuIn, M.cmuOut] : [M.cmuIn, M.cmuIn, M.cmuIn], L, t, gb, H, ops, topAt)); // (outside walls' ends and top match their outside face)
       // stone wainscot on an outside wall (palette.wainscot: { height, cap, depth, color }):
       // stacked stone veneer from the ground up to `height` above the floor, broken at doors,
@@ -740,7 +749,9 @@ export function buildHouse(cfg, focus) {
       continue;
     }
     const [x0, z0, x1, z1] = s.box;
-    tag(addBox(root, M.stoneStep, x0, grade - 0.6, z0, x1 - x0, s.top - grade + 0.6, z1 - z0), { id: s.id, type: s.type || 'Stone step', width: z1 - z0, depth: x1 - x0, height: s.top - grade, materials: s.materials, notes: s.notes });
+    // (where the ground is raised, down to just below it)
+    const y0 = cfg.grading ? Math.max(grade - 0.6, Math.min(s.top - 8, ...[[x0, z0], [x1, z0], [x0, z1], [x1, z1]].map(([x, z]) => groundAt(cfg, x, z, { cut: false }) - 5))) : grade - 0.6;
+    tag(addBox(root, M.stoneStep, x0, y0, z0, x1 - x0, s.top - y0, z1 - z0), { id: s.id, type: s.type || 'Stone step', width: z1 - z0, depth: x1 - x0, height: s.top - y0, materials: s.materials, notes: s.notes });
   }
 
   // fireplaces: a masonry mass x0–x1 × z0–z1 (z1 = the face toward the room, `facing`
@@ -998,7 +1009,8 @@ export function buildHouse(cfg, focus) {
     root.add(rf);
     framingLayers.push(rf);
     tag(rf, { id: 'Roof framing', type: 'Rafters and ceiling joists', materials: ['roofFraming'],
-      notes: '2×6 common rafters 24″ on centre from the eaves up to a ridge board, a barge rafter under each rake overhang, and 2×6 ceiling joists across the top plates. ⚠ Spacing and sizes drawn to a typical layout, not designed.' });
+      notes: cfg.roof?.ladder ? `2×10 rafters ${cfg.roof.rafterSpacing}″ on centre. At each gable end, ladder framing holds the overhang: 2×4s on edge at ${cfg.roof.ladder}″ up the slope, running from the first rafter inside, over the gable wall's rafter (set 3½″ lower for them), out to the outside rafter. Hang each one at its inner end and strap it down at the wall, so the wind cannot lift the overhang. ⚠ Hangers, straps and the ${cfg.roof.rake}″ reach to be confirmed by the engineer.`
+        : '2×6 common rafters 24″ on centre from the eaves up to a ridge board, a barge rafter under each rake overhang, and 2×6 ceiling joists across the top plates. ⚠ Spacing and sizes drawn to a typical layout, not designed.' });
   }
   // vault ends standing on a beam rather than a wall: a plate on the beam and studs up to
   // the last truss (over BEAM-2 in the photo)
@@ -1063,7 +1075,7 @@ export function buildHouse(cfg, focus) {
     if (up?.roof) up.roof.group.visible = false;
     ghostHouse(root, hvac);
     for (const p of cfg.hvac) { const [t, at] = supports ? [p.near.label, p.near.at] : [p.label, p.labelAt]; if (t) label(root, t, ...at, `heat ${p.kind}`); }
-    return { root, walls: [], ...ceilings, labels, level: 'hvac', framing: null, views: { overview: supports ? cfg.supportView : { pos: [700, 330, 640], target: [250, 78, 128] } }, plumbing, wiring, hvac, ground,
+    return { root, walls: [], ...ceilings, labels, level: 'hvac', framing: null, views: { overview: supports ? cfg.supportView : { pos: [700, 330, 640], target: [250, 78, 128] } }, plumbing, wiring, hvac, ground, hills,
       bounds: { W: bbox.x1 - bbox.x0, D: bbox.z1 - bbox.z0, H: Y + U.height, floor: bbox, y0: 0 } };
   }
   if (focus === 'level:0') {
@@ -1072,7 +1084,7 @@ export function buildHouse(cfg, focus) {
     if (up?.roof) up.roof.group.visible = false;
     for (const r of cfg.plumbing || []) if (r.label) label(root, r.label, ...r.labelAt, 'crawl');
     const y0 = cfg.crawl.slab;
-    return { root, walls, ...ceilings, labels, clip: { x0: -far, x1: far, z0: -far, z1: far, y1: -cfg.crawl.deck + 0.05 }, level: 'crawl', floor: 1, framing: null, plumbing, wiring, hvac, ground,
+    return { root, walls, ...ceilings, labels, clip: { x0: -far, x1: far, z0: -far, z1: far, y1: -cfg.crawl.deck + 0.05 }, level: 'crawl', floor: 1, framing: null, plumbing, wiring, hvac, ground, hills,
       bounds: { W: bbox.x1 - bbox.x0, D: bbox.z1 - bbox.z0, H: -y0, floor: bbox, y0 } };
   }
   if (focus === 'level:1' || focus === 'level:2') {
@@ -1080,7 +1092,7 @@ export function buildHouse(cfg, focus) {
     const two = focus === 'level:2';
     if (up?.roof) up.roof.group.visible = false;
     const clip = { x0: -far, x1: far, z0: -far, z1: far, ...(two ? { y0: Y - 3 } : { y1: CH + 2 }) };
-    return { root, walls: two ? up.walls.map(lift) : walls, ...ceilings, labels, clip, level: two ? 2 : 1, floor: two ? 2 : 1, framing, plumbing, wiring, hvac, ground,
+    return { root, walls: two ? up.walls.map(lift) : walls, ...ceilings, labels, clip, level: two ? 2 : 1, floor: two ? 2 : 1, framing, plumbing, wiring, hvac, ground, hills,
       views: two ? undefined : cfg.views, bounds: { W: bbox.x1 - bbox.x0, D: bbox.z1 - bbox.z0, H: two ? U.height : CH, floor: bbox, y0: two ? Y : 0 } };
   }
   if (upperRoom) {
@@ -1096,7 +1108,7 @@ export function buildHouse(cfg, focus) {
     return { ...f, ...ceilings, clip: U ? { ...f.clip, y1: CH + 2 } : f.clip, floor: U ? 1 : undefined, plumbing, wiring, hvac, framing };
   }
   const top = up?.roof ? { group: up.roof.group, top: up.roof.top + Y, footprint: cfg.footprint } : roof && { group: roof.group, top: roof.top + 6, footprint: cfg.footprint };
-  const result = { root, walls: [...walls, ...(up ? up.walls.map(lift) : [])], ...ceilings, labels, framing, plumbing, wiring, hvac, ground, roof: top, views: cfg.views,
+  const result = { root, walls: [...walls, ...(up ? up.walls.map(lift) : [])], ...ceilings, labels, framing, plumbing, wiring, hvac, ground, hills, roof: top, views: cfg.views,
     bounds: { W: bbox.x1 - bbox.x0, D: bbox.z1 - bbox.z0, H: U ? Y + U.height : H, floor: bbox, y0: 0 } };
 
   // ---------- more houses beside this one (cfg.twins: [{ config, gap }], or cfg.twin) ----------
@@ -1142,6 +1154,7 @@ export function buildHouse(cfg, focus) {
     if (result.roof && t.roof) result.roof.footprint = [...result.roof.footprint, ...t.roof.footprint.map(([a, b, c, d]) => [a + off, b, c + off, d])];
     const tb = t.bounds.floor, all = { ...result.bounds.floor, x1: Math.max(result.bounds.floor.x1, tb.x1 + off) };
     result.bounds = { ...result.bounds, W: all.x1 - all.x0, floor: all };
+    hills.push(...(t.hills || []));
     if (ground) {
       ground.geometry.dispose();
       ground.geometry = new THREE.PlaneGeometry(all.x1 - all.x0 + 2 * gm, all.z1 - all.z0 + 2 * gm).rotateX(-Math.PI / 2);

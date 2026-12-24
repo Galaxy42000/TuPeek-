@@ -1,6 +1,7 @@
 // Shared by the drawing scripts (make.mjs: version 11, make9.mjs: versions 9 and 10): the
 // drafting helpers, the framing sheet S1, and the PDF writer (needs Playwright).
 import { createRequire } from 'node:module';
+import { WALL, BENCH } from '../rooms/grading.js';
 
 
 export const W = 480, D = 240.5, EXT = 7.625;
@@ -30,7 +31,7 @@ export const co = (x, y) => `<circle cx="${x}" cy="${y}" r="7" class="co"/>${tex
 // ---------- S1: floor framing ----------
 const k1 = 25 / 12;
 // C: the crawl config; o: { raise, drain: [[z, y], [z, y]] (the pipe shown in the section),
-// stairPost: [dx, dz] to its label, door: [x0, x1, size], porch: { depth, risers, text },
+// stairPost: [dx, dz] to its label, door: [x0, x1, size], porch: { depth, text },
 // crawlNote, wallNote, name }
 export function S1(C, o) {
   const RAISE = o.raise, G = -RAISE - 4;
@@ -60,15 +61,18 @@ export function S1(C, o) {
   const k = 50 / 12, ox = 150, oy = 986 - (RAISE + 4) * k, X = (z) => ox + z * k, Y = (y) => oy - y * k; // z across, y up
   const R = (z0, y0, z1, y1, c) => rect(X(z0), Y(y1), (z1 - z0) * k, (y1 - y0) * k, c);
   let q = text(120, 772, 'SECTION THROUGH THE CRAWL SPACE, LOOKING EAST', 'big2') + text(560, 772, '½″ = 1′-0″', 't');
-  q += line(X(-20), Y(G), X(0), Y(G), 'e') + line(X(D), Y(G), X(D + 116), Y(G), 'e');
+  q += [[-20, 0], [D, D + 116]].map(([a, b]) => line(X(a), Y(G), X(b), Y(G), 'e').replace('/>', ' stroke-dasharray="6 4" opacity=".6"/>')).join('');
   q += R(0, G - 8, EXT, 6, 'wall') + R(D - EXT, G - 8, D, 6, 'wall') + R(EXT, G, D - EXT, -RAISE, 'conc');
   q += R(EXT, -0.75, D - EXT, 0, 'oak') + R(EXT, -1.5, D - EXT, -0.75, 'ply') + R(EXT, -7, D - EXT, -1.5, 'jside') + R(EXT, -7, EXT + 1.5, -1.5, 'led') + R(D - EXT - 1.5, -7, D - EXT, -1.5, 'led');
   for (const z of C.girders) q += R(z - 1.75, -7, z + 1.75, -1.5, 'g') + R(z - 1.75, 8 - RAISE, z + 1.75, -7, 'post') + R(z - 6, -RAISE, z + 6, 8 - RAISE, 'pier');
-  q += R(-3, G - 8, 0, 6, 'foam') + R(D, G - 8, D + 3, 6, 'foam') + R(-o.out, G + 6, -3, 6, 'step') + R(D + 3, G + 6, D + o.out, 6, 'step'); // rigid insulation and its facing
-  q += Array.from({ length: o.porch.risers }, (_, i) => R(D + (i ? o.porch.depth + 11 * (i - 1) : o.out), G, D + o.porch.depth + 11 * i, -7 - ((RAISE - 3) / o.porch.risers) * i, 'step')).join('');
+  q += R(-3, G - 8, 0, 6, 'foam') + R(D, G - 8, D + 3, 6, 'foam') + R(-o.out, WALL + 7.75, -3, 6, 'step') + R(D + 3, WALL + 7.75, D + o.out, 6, 'step'); // rigid insulation and its facing
+  // the ground, raised to 12″ below the subfloor and falling away; the paved porch on it
+  const GW = WALL, end = o.out + BENCH.s, py = GW - 3 * (o.porch.depth - o.out) / BENCH.s;
+  q += `<polyline points="${[[-20, GW - 0.6], [-o.out, GW]].map(([z, y]) => `${X(z)},${Y(y)}`).join(' ')}" class="e"/><polyline points="${[[D + o.out, GW], [D + 116, GW - 3 * (116 - o.out) / BENCH.s]].map(([z, y]) => `${X(z)},${Y(y)}`).join(' ')}" class="e"/>`;
+  q += R(D + o.out, py - 5, D + o.porch.depth, -7, 'step');
   const [t0, t1] = o.drain; q += `<polyline points="${X(t0[0])},${Y(t0[1])} ${X(t1[0])},${Y(t1[1])}" class="waste" stroke-width="${3.5 * k}" opacity=".55"/><polyline points="${X(212)},${Y(-15.6)} ${X(212)},${Y(G - 7)}" class="waste" stroke-width="${4.5 * k}" opacity=".55"/>`;
-  q += dim(X(120), Y(-RAISE), X(120), Y(0), `${RAISE}″`, -6) + dim(X(140), Y(-RAISE), X(140), Y(-7), `${RAISE - 7}″ clear`, -6) + dim(X(-12), Y(G), X(-12), Y(0), `${RAISE + 4}″ ±`, -6);
-  q += text(X(48), Y(-21), '3″ drain, ¼″ per foot', 'lb') + text(X(EXT + 50), Y(3), 'FINISHED FIRST FLOOR 0′-0″', 'lb') + text(X(56), Y(-RAISE - 3.2), `EXISTING SLAB −${RAISE}″`, 'xs') + text(X(D + 10), Y(-4), o.porch.text, 't') + text(X(D + 4), Y(G - 3.5), 'Ground (assumed)', 'xs');
+  q += dim(X(120), Y(-RAISE), X(120), Y(0), `${RAISE}″`, -6) + dim(X(140), Y(-RAISE), X(140), Y(-7), `${RAISE - 7}″ clear`, -6) + dim(X(-12), Y(WALL), X(-12), Y(0), '12¾″', -6);
+  q += text(X(48), Y(-21), '3″ drain, ¼″ per foot', 'lb') + text(X(EXT + 50), Y(3), 'FINISHED FIRST FLOOR 0′-0″', 'lb') + text(X(56), Y(-RAISE - 3.2), `EXISTING SLAB −${RAISE}″`, 'xs') + text(X(D + 10), Y(-4), o.porch.text, 't') + text(X(D + o.porch.depth + 4), Y(-19.5), 'New ground (see sheet A4)', 'xs') + text(X(D + 4), Y(G - 3.5), 'Existing ground', 'xs');
   return sheet('S1', 'Raised floor framing', 'Plan ¼″ = 1′-0″ on 17 × 11 paper', s + q, o.name);
 }
 

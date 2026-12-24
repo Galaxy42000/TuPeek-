@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildRoom } from './roomBuilder.js';
 import { buildHouse } from './houseBuilder.js';
 import { buildEnvironment } from './environmentBuilder.js';
+import { groundAt } from '../rooms/grading.js';
 import { ROOMS } from '../rooms/index.js';
 import { IN, fmtIn, fmtFtIn, fmtFt } from './units.js';
 import { trueVec, POINTS, capDir } from './compass.js';
@@ -257,7 +258,7 @@ function applyLook() {
 // outside the room's own group so the overlap fixer and click-to-inspect leave them alone.
 function showEnvironment() {
   if (opts.env && room && !room.env && room.cfg.environment && !room.clip && room.level !== 'hvac' && room.level !== 'insulation') {
-    room.env = buildEnvironment(room.cfg.environment, room.cfg.grade);
+    room.env = buildEnvironment(room.cfg.environment, room.cfg);
     room.env.scale.setScalar(IN);
     scene.add(room.env);
     if (opts.blueprint) applyBlueprint();
@@ -742,8 +743,7 @@ function ensurePlan(name = 'plan') {
 // A ground line for the elevations, set across the view in front of the building by setSheet.
 function ensureGradeLine() {
   if (room.gradeLine) return room.gradeLine;
-  const pts = [new THREE.Vector3(-3000, 0, 0), new THREE.Vector3(3000, 0, 0)];
-  room.gradeLine = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), blueprintMaterials(room).section);
+  room.gradeLine = new THREE.LineSegments(new THREE.BufferGeometry(), blueprintMaterials(room).section);
   room.gradeLine.raycast = () => {};
   room.root.add(room.gradeLine);
   return room.gradeLine;
@@ -792,8 +792,15 @@ function setSheet(name) {
     if (roomOnly()) cut = new THREE.Plane(new THREE.Vector3(-d[0], 0, -d[1]), (d[0] * cx + d[1] * cz) * IN);
     else {
       const gl = ensureGradeLine();
-      gl.position.set(cx + d[0] * (deep / 2 + 60), grade, cz + d[1] * (deep / 2 + 60));
-      gl.rotation.y = d[0] ? Math.PI / 2 : 0;
+      // the ground along the wall that faces us, for each house: level, or up and over its bank
+      const at = d[0] || d[1] > 0 ? (d[0] < 0 || d[1] < 0 ? 0 : d[0] ? f.x1 : f.z1) : f.z0, out = (d[0] ? cx : cz) + (d[0] || d[1]) * (deep / 2 + 230), pts = [];
+      const homes = d[0] ? [[room.cfg, 0]] : [[room.cfg, 0], ...(room.twinOffsets || []).map((o, i) => [(room.cfg.twins || [room.cfg.twin])[i].config, o])];
+      const hills = homes.filter(([c]) => c.grading), us = new Set([-3000, 3000]);
+      for (const [c, o] of hills) { const g = c.grading, L = d[0] ? g.D : g.W; for (const [k, b] of d[0] ? [[-1, 'n'], [1, 's']] : [[-1, 'w'], [1, 'e']]) for (const q of [0, g.bench[b], g.toe[b]]) us.add(o + (k < 0 ? -g.out - q : L + g.out + q)); if (d[1] < 0) for (const x of [g.door[0], g.door[1]]) us.add(o + x - 0.01).add(o + x + 0.01); }
+      const y = (u) => Math.max(grade, ...hills.map(([c, o]) => groundAt(c, d[0] ? at + d[0] * (c.grading.out + 0.1) : u - o, d[0] ? u : at + d[1] * (c.grading.out + 0.1)) - c.grade + grade));
+      for (const u of [...us].sort((a, b) => a - b)) pts.push(d[0] ? new THREE.Vector3(out, y(u), u) : new THREE.Vector3(u, y(u), out));
+      gl.geometry.dispose();
+      gl.geometry = new THREE.BufferGeometry().setFromPoints(pts.slice(1).flatMap((p, i) => [pts[i], p]));
     }
   }
   ortho.position.set(...pos).multiplyScalar(IN);
@@ -811,6 +818,7 @@ const PLAIN_SKY = new THREE.Color('#e4e9ee'), SKY = new THREE.Color('#c9dced');
 function applyBackdrop() {
   const env = !!(opts.env && room?.env);
   if (room?.ground) room.ground.visible = !env && !opts.blueprint;
+  for (const g of room?.hills || []) g.visible = !env && !opts.blueprint;
   const real = realOn();
   // (single-room views keep the plain backdrop: from above, the sky photo is all distant land)
   scene.background = opts.blueprint ? null : real && !room?.clip ? realism.backdrop : env ? SKY : PLAIN_SKY;

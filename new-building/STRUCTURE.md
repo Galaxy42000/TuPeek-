@@ -99,7 +99,7 @@ The existing building is a slab on grade. Version 11 raises the finished first f
 - **Alternatives tried:** one beam line puts 2×6 joists at 104% of their bending strength; 2×4 joists on two beam lines come to 99%, at L/350.
 - **Second floor:** its joists span wall to wall, so only the foot of the stair bears on this floor. Its open-side stringer brings about 615 lb down in the middle of a joist span, which would put a single 2×6 at 170%. The joist there is doubled and stands on a post of its own.
 - **Block walls:** raised about 37″ to keep the 9′-0″ ceilings. The raised floor's ledgers brace the walls about 37″ up. ⚠ The new courses, the bond beam, the join to the old block and the existing footings under the added weight need an engineer.
-- **Porch:** 7″ below the sills and 34″ above the ground, over the 30″ at which a guard is required, so it has 36″ railings, five 6¾″ risers and handrails. The north stoop is the same.
+- **Porch and stoop:** paved, 7″ below the sills and one step of about 7″ above the raised ground (see "Ground and waterproofing"), so no railings are needed.
 
 ### Drains
 
@@ -117,7 +117,7 @@ The same post-and-beam floor as version 11, with the same **30″ clear** under 
 - **Members:** as version 11's table: the spans, loads and heights are the same. The joist layout is shifted to miss these versions' drains.
 - **Stair foot:** doubled joist on a post of its own, as version 11.
 - **Block walls:** raised about 37″. ⚠ Same engineering questions as version 11.
-- **Porch and stoops:** 34″ above the ground, over the 30″ at which a guard is required, so they have 36″ railings, five 6¾″ risers and handrails. Version 9's porch roof now has four posts about 12′-5″ apart instead of five, to keep a footing off the sewer. ⚠ Its front beam needs sizing for the longer span.
+- **Porch and stoops:** paved, 7″ below the sills and one step (6¾″ to 7¾″) above the raised ground, so no railings are needed. Version 9's porch roof now has four posts about 12′-5″ apart instead of five, to keep a footing off the sewer. ⚠ Its front beam needs sizing for the longer span.
 
 ### Drains
 
@@ -131,13 +131,13 @@ The same post-and-beam floor as version 11, with the same **30″ clear** under 
 Drawn on the first floor's walls (the foam and furring show under the Framing checkbox) and in `drawings/exterior-insulation.pdf` (made by `node drawings/makeInsulation.mjs`); the numbers are in `rooms/exteriorFoam.js`. From the block out:
 
 - **Coating:** fluid-applied, waterproof and airtight, on the block.
-- **Foam:** 3″ rigid in two layers, seams staggered and taped, about R-17. Polyiso, with XPS from 12″ above the ground down. It runs from 2′ below the ground, or the footing, up past the second floor's edge, so it also insulates the crawl space.
+- **Foam:** 3″ rigid in two layers, seams staggered and taped, about R-17. Polyiso, with XPS from 12″ above the ground down. It runs from the footing up past the second floor's edge, so it also insulates the crawl space.
 - **Furring:** vertical 1×4 at 16″, screwed through the foam into the block; the ¾″ gap drains. Vertical siding also gets level 1×4 strips at 24″ over these, to nail to.
 - **Facing:** thin stone (15 lb per sq ft or less) on cement board, 5¾″ out from the block in all (version 9, and version 10's base); siding, 5¼″ out (version 11, and version 10 above its base).
 - **Roof:** the R-30 batts and their 1″ vent gap stay, with 3½″ of foil-faced polyiso (about R-20, two layers) under the rafters, 1×3 strapping and drywall: about R-50, or a U-factor near 0.021 with the rafters counted. It lowers the ceiling by 4¼″ square to the slope, so the second floor's outside studs are longer by that much, plumb, and the 9′-0″ ceilings stay: the roof is 5⅛″ higher in version 9 and 4⅝″ in versions 10 and 11 (version 10's upper slope 9¼″, to keep its clerestory clear). The numbers are in `rooms/roofFoam.js`; drawn on sheet A3.
 - **Rest of the shell:** R-21 batts in the second floor's 2×6 walls, R-38 in the porch floor over heated rooms (versions 9 and 10). ⚠ Recent codes may also ask for foam over the second floor's studs. Confirm with the inspector.
 - **Views:** "Insulation" and "Exterior insulation, layer by layer" (`js/insulationBuilder.js`).
-- **Termites:** the 6″ of foam above the ground is a removable strip behind a metal cover.
+- **Termites:** the 7¾″ of foam above the ground is a removable strip behind a metal cover.
 - ⚠ The screws through the foam, any steel angle under the stone, the footing's depth and the insulation level need an engineer, the stone supplier and the inspector.
 
 ## Heating, cooling and hot water (versions 9, 10 and 11)
@@ -161,3 +161,19 @@ Drawn in the "Air handler supports" view and in `drawings/second-floor-air-handl
 - **Versions 9 and 10:** the joists run from a ledger on the hall's north wall to a 1¾″ × 11⅞″ LVL along the open south edge, 19′-11½″ clear. About 25 lb per foot; at 40 lb per foot f_b is 580 of 2,600 psi and the sag is 0.29″ (L/800). End reactions up to about 430 lb. ⚠ The engineer confirms the beam, its hangers and the header over the porch door.
 - **Version 11:** the joists span 3′-6½″ between the hall's two walls.
 - **Ducts:** 1″ straps about every 4′. The drywall below hangs on its own furring, with a 26″-wide access panel under the unit.
+
+## Ground and waterproofing (versions 9, 10 and 11)
+
+Drawn from `rooms/grading.js`; sheet A4 of `drawings/exterior-insulation.pdf`.
+
+- **Height:** the ground is filled to 12″ below the top of the subfloor (−12¾″ from the finished floor), about 28″ above the existing ground, which is assumed to be 4″ below the slab.
+- **Slope:** it falls 3″ over the first 4′ to 9′, then drops 1 in 3 to the existing ground 10½′ (east and west), 12¼′ (north) and 15½′ (south) from the house. That is well over the 6″ in 10′ the code asks for. About 120 cubic yards once packed. ⚠ Existing levels to be surveyed.
+- **Crawl space door:** a cut 5′ wide stays at the existing ground, between two stone walls that follow the bank. The drop beside it is about 28″, under the 30″ at which a guard is needed. ⚠ Wall footings and the drain in the cut to be designed.
+- **Below the ground, from the block out:** 60-mil waterproof membrane from 3″ above the ground, over the footing and down its side; the 3″ of XPS; dimpled drainage board with filter fabric; 4″ perforated drain in washed stone at the footing, to daylight or a sump. ⚠ The footing is drawn 16″ × 8″ with its top 28″ below the existing ground: find it by digging.
+- **Block wall:** about 24″ more soil outside than inside. Put the raised floor in before the fill: it braces the wall. ⚠ Engineer to check.
+- **Bank steps:** four 6¼″ risers with 25″ treads and one handrail.
+
+## Roof overhangs at the gables (versions 9, 10 and 11)
+
+- **Ladder framing:** 2×4s on edge at 24″ up the slope, from the first rafter inside, over the gable wall's rafter (set 3½″ lower), out to the outside rafter: 18″ (version 9), 24″ (version 10) and 12″ (version 11).
+- **Load:** at 40 psf snow and 10 psf dead, plus the outside rafter, the 24″ reach puts about 2,900 in-lb on each 2×4, about 940 psi against roughly 1,550 psi allowed for Douglas fir No. 2 (snow, repetitive). The inner end pulls up with about 180 lb. ⚠ Hangers and uplift straps to be sized by the engineer.

@@ -33,9 +33,10 @@ const DRIVE = (() => {
   });
   return [...side(1), ...side(-1).reverse()];
 })();
-export function siteLandscape({ porch = true, porchDepth = 72, trees = true, walkZ = 300, tanks = false } = {}) { // (walkZ: the north edge of the front walk where there is no porch; tanks: leave out the junipers where the propane tanks stand)
+export function siteLandscape({ porch = true, porchDepth = 72, trees = true, walkZ = 300, bank = null } = {}) { // (walkZ: the north edge of the front walk where there is no porch; bank: the raised ground round the house, a `grading` from grading.js: the parking spur, walks and rain garden move out to the foot of it)
   // the plantings and step along a porch were laid out for a 6′ porch: a shallower one
   // brings them in toward the house by the difference
+  const rg = bank ? 110 : 0; // (the rain garden, at the foot of the bank)
   const pz = 72 - porchDepth, inP = (pts) => pts.map(([x, z]) => [x, z - pz]);
   return {
   show: true,
@@ -49,18 +50,26 @@ export function siteLandscape({ porch = true, porchDepth = 72, trees = true, wal
     // gravel drive: from the road up the west side of the house (a parking spur by the
     // front), round the north side past the north door, then north-east to the garage
     { kind: 'gravel', shape: DRIVE, feather: 12 },
-    { kind: 'gravel', shape: [[-140, 250], [-30, 250], [-30, 390], [-140, 390]], feather: 10 }, // parking spur by the porch
+    { kind: 'gravel', shape: bank ? [[-140, 445], [-30, 445], [-30, 585], [-140, 585]] : [[-140, 250], [-30, 250], [-30, 390], [-140, 390]], feather: 10 }, // parking spur by the porch
     { kind: 'gravel', shape: [[GX0, GZ1], [GX0 + 276, GZ1], [GX0 + 276, GZ1 + 174], [GX0, GZ1 + 174]], feather: 12 }, // apron at the garage doors
     // bluestone: a step from the parking spur onto the west end of the porch, and from the
     // north door across the planting to the drive
-    ...(porch ? [{ kind: 'flagstone', shape: [[-30, 262], [14, 262], [14, 306 - pz], [-30, 306 - pz]], feather: 3 }]
+    ...(bank ? [
+      // from the steps in the west bank to the front of the house; a landing at the foot of the steps
+      { kind: 'flagstone', shape: [[-150, (porch ? 280 : walkZ + 20) - 24], [-131, (porch ? 280 : walkZ + 20) - 24], [-131, (porch ? 280 : walkZ + 20) + 24], [-150, (porch ? 280 : walkZ + 20) + 24]], feather: 2 },
+      ...(porch ? [{ kind: 'flagstone', shape: [[-56, 258], [12, 258], [12, 303], [-56, 303]], feather: 2 }]
+        : [{ kind: 'flagstone', shape: [[-56, walkZ], [414, walkZ], [414, walkZ + 40], [-56, walkZ + 40]], feather: 2 },
+          ...[115.25, 354.1].map((x) => ({ kind: 'flagstone', shape: [[x, 288], [x + 60, 288], [x + 60, walkZ + 2], [x, walkZ + 2]], feather: 2 }))]),
+      // gravel in the cut in front of the crawl space door
+      { kind: 'gravel', shape: [[bank.door[0], -6], [bank.door[1], -6], [bank.door[1], -170], [bank.door[0], -170]], feather: 2 },
+    ] : porch ? [{ kind: 'flagstone', shape: [[-30, 262], [14, 262], [14, 306 - pz], [-30, 306 - pz]], feather: 3 }]
       // no porch: a bluestone walk from the parking spur along the front, with a step to each door
       : [{ kind: 'flagstone', shape: [[-30, walkZ], [410, walkZ], [410, walkZ + 40], [-30, walkZ + 40]], feather: 3 },
         ...[127, 366].map((x) => ({ kind: 'flagstone', shape: [[x, 244], [x + 36, 244], [x + 36, walkZ], [x, walkZ]], feather: 3 }))]),
-    { kind: 'flagstone', shape: [[312, -8], [352, -8], [352, -346], [312, -346]], feather: 3 },
+    ...(bank ? [[[300, -42], [361, -42], [361, -78], [300, -78]], [[310, -153], [351, -153], [351, -346], [310, -346]]] : [[[312, -8], [352, -8], [352, -346], [312, -346]]]).map((shape) => ({ kind: 'flagstone', shape, feather: 3 })),
     // bluestone patio and fire pit on the east side (the old drive), and the path to it from the north door
     { kind: 'flagstone', shape: [790, 30, 140, 100, 0.15], feather: 6, wobble: 0.08 },
-    { kind: 'flagstone', shape: [[352, -112], [730, -112], [730, -40], [700, -40], [700, -82], [352, -82]], feather: 3 },
+    { kind: 'flagstone', shape: bank ? [[348, -200], [730, -200], [730, -40], [700, -40], [700, -170], [348, -170]] : [[352, -112], [730, -112], [730, -40], [700, -40], [700, -82], [352, -82]], feather: 3 }, // (round the foot of the bank)
     // mulched planting beds round the foundation (none on the north side: lawn up to the wall)
     { kind: 'mulch', shape: [-34, 115, 26, 115, 0.85], feather: 8, wobble: 0.08 }, // west
     ...(porch ? [
@@ -74,7 +83,7 @@ export function siteLandscape({ porch = true, porchDepth = 72, trees = true, wal
     ]),
     { kind: 'mulch', shape: [508, 120, 24, 95, 0.85], feather: 8, wobble: 0.08 }, // east, under the storefront
     // rain garden where the downspouts empty, south-east
-    { kind: 'mulch', shape: [600, 330, 80, 55, 0.3], feather: 14, wobble: 0.15 },
+    { kind: 'mulch', shape: [600 + rg, 330 + rg, 80, 55, 0.3], feather: 14, wobble: 0.15 },
   ],
   trees: !trees ? [] : [
     // thinned to a third: the existing oak, maple and white pine, and a new dogwood
@@ -103,11 +112,11 @@ export function siteLandscape({ porch = true, porchDepth = 72, trees = true, wal
       { kind: 'flowers', row: [[425, 266], [455, 266]], every: 30, color: '#b0569a' },
     ]),
     // east, under the storefront: low junipers, kept below the sill
-    ...(tanks ? [[[505, 40], [505, 70]], [[505, 196], [505, 212]]] : [[[505, 40], [505, 200]]]).map((row) => ({ kind: 'shrub', row, every: 40, size: 40, height: 22, color: '#466e50' })),
+    { kind: 'shrub', row: [[505, 40], [505, 200]], every: 40, size: 40, height: 22, color: '#466e50' },
     // rain garden: ferns, blue flag iris, switchgrass
-    { kind: 'flowers', x: 580, z: 310, color: '#5b6fc4', size: 26 }, { kind: 'flowers', x: 630, z: 350, color: '#5b6fc4', size: 22 },
-    { kind: 'fern', x: 550, z: 360, size: 34 }, { kind: 'fern', x: 660, z: 300, size: 30 },
-    { kind: 'shrub', x: 600, z: 370, size: 34, height: 40, color: '#7f9156' },
+    { kind: 'flowers', x: 580 + rg, z: 310 + rg, color: '#5b6fc4', size: 26 }, { kind: 'flowers', x: 630 + rg, z: 350 + rg, color: '#5b6fc4', size: 22 },
+    { kind: 'fern', x: 550 + rg, z: 360 + rg, size: 34 }, { kind: 'fern', x: 660 + rg, z: 300 + rg, size: 30 },
+    { kind: 'shrub', x: 600 + rg, z: 370 + rg, size: 34, height: 40, color: '#7f9156' },
     // the woodland edge: native shrubs (spicebush, witch hazel)
     { kind: 'shrub', x: -520, z: 260, size: 90, height: 80 }, { kind: 'shrub', x: -460, z: -320, size: 80, height: 70 },
     { kind: 'shrub', x: 1000, z: -760, size: 90, height: 80 }, { kind: 'shrub', x: 1740, z: -1300, size: 90, height: 80 }, { kind: 'shrub', x: 2280, z: -1560, size: 80, height: 70 }, { kind: 'shrub', x: 300, z: -760, size: 90, height: 80 },

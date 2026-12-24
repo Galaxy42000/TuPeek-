@@ -343,6 +343,7 @@ function rakeNormal(xa, ya, xb, yb) {
 // Rafters, ridge board and ceiling joists for the gable roof (see roofBuilder for its
 // shape): 2×6 common rafters 24″ on centre from the eaves up to the ridge board, a barge
 // rafter under each rake overhang, and 2×6 ceiling joists across the top plates.
+const LD = 3.5; // a 2×4 on edge
 export function roofFraming(cfg, mat) {
   const R = cfg.roof, H = cfg.height;
   const fm = new Members();
@@ -353,6 +354,8 @@ export function roofFraming(cfg, mat) {
   const us = [];
   for (let u = g.u0 + T / 2; u < g.u1 - T / 2; u += R.rafterSpacing ?? 24) us.push(u);
   us.push(g.u1 - T / 2);
+  // (with ladder framing the rafters on the gable walls sit 3½″ lower, for the 2×4s to cross)
+  const low = (u, sec) => (R.ladder && (Math.abs(u - g.u0 - T / 2) < 0.01 || Math.abs(u - g.u1 + T / 2) < 0.01) ? [c + (LD / 2) * sec, rd - LD] : [c, rd]);
   const rafters = (u) => {
     if (g.split) {
       // split gable: each slope's rafters run from its eave to its own high edge (the lower
@@ -361,11 +364,12 @@ export function roofFraming(cfg, mat) {
         const open = (R.open || []).find((o) => o.side === (q.out < 0 ? (R.ridge === 'z' ? 'west' : 'north') : R.ridge === 'z' ? 'east' : 'south'));
         if (open && u < open.to) continue; // (no roof there: a pergola)
         const ve = q.wall + q.out * (q.out < 0 ? R.overhangNorth ?? O : R.overhangSouth ?? O), vt = q.high ? q.top : g.vm + q.out * 2.75;
-        fm.add(g.P(u, q.h(ve) - c, ve), g.P(u, q.h(vt) - c, vt), n, T, rd);
+        const [cc, dd] = low(u, Math.hypot(1, (q.h(vt) - q.h(ve)) / (vt - ve)));
+        fm.add(g.P(u, q.h(ve) - cc, ve), g.P(u, q.h(vt) - cc, vt), n, T, dd);
       }
       return;
     }
-    for (const [ve, s] of [[g.v0 - O, -1], [g.v1 + O, 1]]) fm.add(g.P(u, g.h(ve) - c, ve), g.P(u, g.ridgeY - c, g.vm + (s * T) / 2), n, T, rd);
+    for (const [ve, s] of [[g.v0 - O, -1], [g.v1 + O, 1]]) { const [cc, dd] = low(u, Math.hypot(1, (g.ridgeY - g.h(ve)) / (g.vm - ve))); fm.add(g.P(u, g.h(ve) - cc, ve), g.P(u, g.ridgeY - cc, g.vm + (s * T) / 2), n, T, dd); }
   };
   for (const u of us) {
     rafters(u);
@@ -373,6 +377,19 @@ export function roofFraming(cfg, mat) {
   }
   rafters(g.u0 - K + T / 2); // barge rafters under the rakes
   rafters(g.u1 + K - T / 2);
+  // ladder framing (R.ladder: its spacing up the slope): 2×4s on edge from the first rafter
+  // inside, over the lowered rafter on the gable wall, out to the barge rafter
+  if (R.ladder) for (const q of g.slopes) {
+    const open = (R.open || []).find((o) => o.side === (q.out < 0 ? (R.ridge === 'z' ? 'west' : 'north') : R.ridge === 'z' ? 'east' : 'south'));
+    const ve = q.wall + q.out * (q.out < 0 ? R.overhangNorth ?? O : R.overhangSouth ?? O), vt = g.split && q.high ? q.top : g.vm + q.out * 2.75;
+    const dir = Math.sign(vt - ve), pl = Math.abs(q.h(vt) - q.h(ve)) / Math.abs(vt - ve), sec = Math.hypot(1, pl), off = c - (rd / 2) * sec + (LD / 2) * sec;
+    const p0 = g.P(0, q.h(ve), ve), p1 = g.P(0, q.h(vt), vt), up = [0, 1, 2].map((i) => p1[i] - p0[i]);
+    const inner = us.filter((u) => u < g.u1 - T / 2 - 8);
+    for (const [a, b, west] of [[g.u0 - K + T, us[1] - T / 2, true], [inner[inner.length - 1] + T / 2, g.u1 + K - T, false]]) {
+      if (open && west && g.u0 < open.to) continue;
+      for (let s = T / 2; s < Math.abs(vt - ve) * sec - T / 2; s += R.ladder) { const v = ve + (dir * s) / sec; fm.add(g.P(a, q.h(v) - off, v), g.P(b, q.h(v) - off, v), up, T, LD); }
+    }
+  }
   // split gable: a beam under the clerestory wall (carrying it, the top of the lower slope
   // and the upper slope's rafters, which rest on the wall's top plate)
   if (g.split) {

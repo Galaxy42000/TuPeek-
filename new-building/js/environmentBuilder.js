@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { usePhoto } from './materials.js';
+import { groundAt } from '../rooms/grading.js';
+import { gradedGround } from './groundBuilder.js';
 
 // Surroundings outside the house (see `environment` in rooms/house.js), in plan inches
 // with y up from the floor: a lawn, beds of pine needles / bare dirt with soft edges,
@@ -309,7 +311,9 @@ function firepit(f, base, out, r) {
 
 // ---------- ground ----------
 // a filled outline whose edge fades out over `feather` inches, so beds blend into the lawn
-function bed(outline, feather, mat, y) {
+// (hill: the height above y of the ground at (x, z), and the box round the part that is not
+// level: triangles there are split small enough to lie on it)
+function bed(outline, feather, mat, y, hill) {
   const ctr = outline.reduce((s, [x, z]) => [s[0] + x / outline.length, s[1] + z / outline.length], [0, 0]);
   const inner = outline.map(([x, z]) => {
     const dx = x - ctr[0], dz = z - ctr[1], d = Math.hypot(dx, dz) || 1, k = Math.max(0, d - feather) / d;
@@ -318,8 +322,15 @@ function bed(outline, feather, mat, y) {
   const pos = [], col = [], uv = [];
   // one triangle of [[x, z], alpha] corners, wound to face up (+y)
   const tri = (p, q, s) => {
+    if (hill) {
+      const xs = [p, q, s].map((v) => v[0][0]), zs = [p, q, s].map((v) => v[0][1]), B = hill.box;
+      if (Math.max(...xs) > B[0] && Math.min(...xs) < B[2] && Math.max(...zs) > B[1] && Math.min(...zs) < B[3]) {
+        const e = [[p, q, s], [q, s, p], [s, p, q]].map(([a, b, c]) => [Math.hypot(a[0][0] - b[0][0], a[0][1] - b[0][1]), a, b, c]).sort((a, b) => b[0] - a[0])[0];
+        if (e[0] > 9) { const [, a, b, c] = e, m = [[(a[0][0] + b[0][0]) / 2, (a[0][1] + b[0][1]) / 2], (a[1] + b[1]) / 2]; tri(a, m, c); tri(m, b, c); return; }
+      }
+    }
     if ((q[0][1] - p[0][1]) * (s[0][0] - p[0][0]) - (q[0][0] - p[0][0]) * (s[0][1] - p[0][1]) < 0) [q, s] = [s, q];
-    for (const [[x, z], a] of [p, q, s]) { pos.push(x, y, z); uv.push(x, -z); col.push(1, 1, 1, a); }
+    for (const [[x, z], a] of [p, q, s]) { pos.push(x, y + (hill ? hill.at(x, z) : 0), z); uv.push(x, -z); col.push(1, 1, 1, a); }
   };
   for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(inner.map(([x, z]) => new THREE.Vector2(x, z)), [])) tri([inner[i], 1], [inner[j], 1], [inner[k], 1]);
   // the feathered edge, fading from opaque (inner outline) to clear (outline)
@@ -355,7 +366,9 @@ function wobble(shape, seed, amount = 0.12, steps = 40) {
   return out;
 }
 
-export function buildEnvironment(env, grade = 0) {
+export function buildEnvironment(env, cfg = {}) {
+  const grade = cfg.grade ?? 0, gd = cfg.grading; // (gd: ground raised round the house, rooms/grading.js)
+  const hill = gd && { at: (x, z) => groundAt(cfg, x, z) - grade, box: [-gd.out - gd.toe.w, -gd.out - gd.toe.n, gd.W + gd.out + gd.toe.e, gd.D + gd.out + gd.toe.s] };
   const group = new THREE.Group();
   group.name = 'environment';
   const base = grade - 0.6; // the lawn, level with the plain ground plate it replaces
@@ -367,12 +380,15 @@ export function buildEnvironment(env, grade = 0) {
   const lawnGeo = new THREE.RingGeometry(0.01, lawnR, 96, 48).rotateX(-Math.PI / 2);
   const nz = noise2(3), nz2 = noise2(4), lp = lawnGeo.attributes.position, lc = [];
   const lawnUv = lawnGeo.attributes.uv;
+  const tint = (x, z) => { // (from the lawn's centre)
+    const v = nz(x / 420, z / 420) * 0.6 + nz2(x / 130, z / 130) * 0.4; // -1..1
+    const dry = Math.max(0, v) * 0.35; // yellower, drier patches
+    return [1 + dry * 0.25 - Math.max(0, -v) * 0.18, 1 - Math.max(0, -v) * 0.12, 1 - dry * 0.6 - Math.max(0, -v) * 0.15];
+  };
   for (let i = 0; i < lp.count; i++) {
     const x = lp.getX(i), z = lp.getZ(i);
     lawnUv.setXY(i, x + cx, -(z + cz));
-    const v = nz(x / 420, z / 420) * 0.6 + nz2(x / 130, z / 130) * 0.4; // -1..1
-    const dry = Math.max(0, v) * 0.35; // yellower, drier patches
-    lc.push(1 + dry * 0.25 - Math.max(0, -v) * 0.18, 1 - Math.max(0, -v) * 0.12, 1 - dry * 0.6 - Math.max(0, -v) * 0.15);
+    lc.push(...tint(x, z));
   }
   lawnGeo.setAttribute('color', new THREE.Float32BufferAttribute(lc, 3));
   // (the lawn, gravel and flagstone are photo materials: see usePhoto in materials.js)
@@ -380,6 +396,7 @@ export function buildEnvironment(env, grade = 0) {
   lawn.position.set(cx, base, cz);
   lawn.receiveShadow = true;
   group.add(lawn);
+  if (gd) group.add(gradedGround(cfg, lawn.material, (x, z) => tint(x - cx, z - cz)));
 
   const bedMat = (tex) => new THREE.MeshStandardMaterial({
     map: tex, vertexColors: true, transparent: true, depthWrite: false, roughness: 1,
@@ -388,13 +405,13 @@ export function buildEnvironment(env, grade = 0) {
   const beds = {};
   (env.beds || []).forEach((b, i) => {
     const mat = (beds[b.kind] ??= ['gravel', 'flagstone'].includes(b.kind) ? usePhoto(bedMat(null), b.kind) : bedMat(TEXTURES[b.kind]()));
-    const m = bed(wobble(b.shape, 20 + i, b.wobble ?? 0.12), b.feather ?? 40, mat, base + 0.2 * (i + 1));
+    const m = bed(wobble(b.shape, 20 + i, b.wobble ?? 0.12), b.feather ?? 40, mat, base + 0.2 * (i + 1), hill);
     m.renderOrder = 1 + i;
     group.add(m);
   });
 
   // plants and fence, merged into one mesh of leaves and one of bark/wood
-  const leaves = new Bucket(), bark = new Bucket();
+  const leaves = new Bucket(), bark = new Bucket(), on = (t) => base + (hill ? hill.at(t.x, t.z) : 0);
   const r = rng(env.seed ?? 42);
   const trees = [...(env.trees || [])];
   if (env.woods) {
@@ -414,16 +431,17 @@ export function buildEnvironment(env, grade = 0) {
       made++;
     }
   }
-  for (const t of trees) (t.kind === 'pine' ? pine : broadleaf)(t, base, leaves, bark, r);
+  for (const t of trees) (t.kind === 'pine' ? pine : broadleaf)(t, on(t), leaves, bark, r);
   for (const s of env.shrubs || []) {
     if (s.row) {
       // a row of plants from `from` to `to`, `every` inches apart with some jitter
       const [a, b] = s.row, len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(len / (s.every ?? 50)));
       for (let i = 0; i <= n; i++) {
         if (s.skip && r() < s.skip) continue;
-        shrub({ ...s, x: a[0] + ((b[0] - a[0]) * i) / n + (r() - 0.5) * 10, z: a[1] + ((b[1] - a[1]) * i) / n + (r() - 0.5) * 10 }, base, leaves, r);
+        const q = { ...s, x: a[0] + ((b[0] - a[0]) * i) / n + (r() - 0.5) * 10, z: a[1] + ((b[1] - a[1]) * i) / n + (r() - 0.5) * 10 };
+        shrub(q, on(q), leaves, r);
       }
-    } else shrub(s, base, leaves, r);
+    } else shrub(s, on(s), leaves, r);
   }
   for (const f of env.fences || []) fence(f, base, bark, r);
   for (const b of env.buildings || []) building(b, base, bark);

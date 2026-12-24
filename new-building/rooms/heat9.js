@@ -1,11 +1,12 @@
 // Versions 9 and 10: the heating, cooling and hot water layout (one plan, two houses).
 // See heatShared.js for the system and the units.
+import { groundAt } from './grading.js';
 import { EXT, W, D, FLOOR2 } from './crawlShared.js';
 import { DUCT, GAS, WATER, SOFFIT, NOTES, duct, trunk, line, unit, plenum, register, outdoorUnit, propane, cover, installHeat, hallSupports } from './heatShared.js';
 
 const F2 = FLOOR2, SY = F2 + SOFFIT.bottom, DY = F2 + SOFFIT.duct;
 export function heat9(v, { veneer, coverColor }) {
-  const G = v.grade, zN = -veneer, xE = W + veneer; // the outside faces the equipment stands against
+  const G = v.grade, zN = -veneer, xE = W + veneer, GH = groundAt(v, 404, zN - 14); // the outside faces the equipment stands against
   const parts = [
     // ---------- first floor: the air handler in the crawl space ----------
     unit('Air handler 1', [271, -18.5, 26, 307, -8.5, 54], `${NOTES.ahCrawl} 12,000 BTU/h size, about 420 cfm. The bath 2 drain is about 8′ west of it, and no drain crosses the space between it and the door.`, { label: 'Air handler 1 (crawl space)', labelAt: [289, -24, 40] }),
@@ -26,12 +27,12 @@ export function heat9(v, { veneer, coverColor }) {
     trunk('Hall trunk', [[203, DY - 4, 165, 330, DY + 4, 177], [330, DY - 4, 167, 396, DY + 4, 175]], '12″ × 8″, then 8″ × 8″ past bedroom 2, inside the soffit.'),
     trunk('Hall takeoffs', [[205, DY - 3, 150, 213, DY + 3, 165], [296, DY - 3, 150, 316, DY + 3, 165], [354, DY - 3, 150, 382, DY + 3, 167], [298, SY, 179, 318, DY + 3, 187], [298, DY - 3, 177, 318, DY + 3, 179], [396, DY - 3, 166, 400.5, DY + 3, 176]], 'Short boots through the walls to the high registers.'),
     // ---------- refrigerant and condensate ----------
-    line('Line set 1', 'line', [[404, G + 26, zN - 10], [404, -14, zN - 3], [404, -14, 14], [316, -14, 14], [316, -14, 40], [307, -14, 40]], `${NOTES.outside} Through the wall under the kitchen and along the crawl space to air handler 1.`),
-    line('Line set 2', 'line', [[398, G + 28, zN - 10], [398, -10, zN - 1.6], [398, F2 - 7.2, zN - 1.6], [398, F2 - 7.2, 194], [398, F2 + 99.2, 194], [398, F2 + 99.2, 187.1], [392, F2 + 99.2, 187.1], [389, F2 + 107.4, 187.1], [193.5, F2 + 107.4, 187.1], [193.5, F2 + 105, 186]], `${NOTES.outside} Up the north wall in a cover, between two second-floor joists over the kitchen, up in the laundry's west wall and along the soffit to air handler 2. No joist is cut.`),
+    line('Line set 1', 'line', [[404, GH + 26, zN - 10], [404, -9.6, zN - 3], [404, -9.6, 11], [404, -14, 14], [316, -14, 14], [316, -14, 40], [307, -14, 40]], `${NOTES.outside} Through the wall under the kitchen and along the crawl space to air handler 1.`),
+    line('Line set 2', 'line', [[398, GH + 28, zN - 10], [398, GH + 28, zN - 1.6], [398, F2 - 7.2, zN - 1.6], [398, F2 - 7.2, 194], [398, F2 + 99.2, 194], [398, F2 + 99.2, 187.1], [392, F2 + 99.2, 187.1], [389, F2 + 107.4, 187.1], [193.5, F2 + 107.4, 187.1], [193.5, F2 + 105, 186]], `${NOTES.outside} Up the north wall in a cover, between two second-floor joists over the kitchen, up in the laundry's west wall and along the soffit to air handler 2. No joist is cut.`),
     line('Condensate 1', 'condensate', [[271, -18.2, 44], [267, -18.4, 44], [267, -19, zN - 3]], 'Cooling season only: falls to the outside, clear of the crawl space door.'),
     line('Condensate 2', 'condensate', [[181, SY + 2.7, 158], [181, SY + 2.6, 157.25], [158.5, SY + 2.35, 157.25], [158.5, SY + 2.25, 152.25], [158.5, 111.3, 152.25], [158.5, 109.8, 13], [158.5, -16.5, 13], [158.5, -17, zN - 3]], 'Cooling season only: down in the wall, north between two joists over the living room, down in the chase beside the bath 2 stack and out. Gravity all the way, no pump.'),
     // ---------- propane ----------
-    line('Propane main', 'gas', [[507, G + 54, 132], [xE + 2.3, G + 54, 132], [xE + 2.3, -14, 132], [470.2, -14, 132], [470.2, -14, 226.2], [470.2, F2 + 1.8, 226.2], [472.4, F2 + 1.8, 226.2], [472.4, F2 + 1.8, 165], [472.4, F2 + 48.5, 165]], 'From the regulator on the tanks into the crawl space, then up the corner chase to the water heater. ⚠ Sized by the gas fitter; bonded; a shut-off at each appliance.'),
+    line('Propane main', 'gas', [[631, G + 54, 222], [611, G + 54, 222], [611, G - 18, 222], [611, G - 18, 132], [xE + 2.3, G - 18, 132], [xE + 2.3, -9.6, 132], [470.2, -9.6, 132], [470.2, -14, 132], [470.2, -14, 226.2], [470.2, F2 + 1.8, 226.2], [472.4, F2 + 1.8, 226.2], [472.4, F2 + 1.8, 165], [472.4, F2 + 48.5, 165]], 'From the regulator on the tanks, 18″ below ground to a riser at the house, in through the wall just above the ground, then up the corner chase to the water heater. ⚠ Sized by the gas fitter; bonded; a shut-off at each appliance.'),
     line('Propane to stove', 'gas', [[470.2, -14, 132], [440, -14, 132], [440, GAS, 132], [186, GAS, 132], [186, GAS, 16], [186, 6, 16]], 'Under the joists, over the ducts, to the stove.'),
     // ---------- hot water ----------
     line('Cold water', 'cold', [[286, WATER, 219], [286, WATER, 184], [296, WATER, 184]], 'From the existing service to the manifold.'),
@@ -65,8 +66,8 @@ export function heat9(v, { veneer, coverColor }) {
     register('Second floor return', [158, 95.7, 159, 169.5, 96, 185], 300, { up: true, ret: true, note: 'In the underside of the soffit; the filter lifts out.' }),
   ];
   const fixtures = [
-    ...outdoorUnit(396, zN - 18.5, G), ...propane(492, [100, 134], G),
-    cover('Line set cover', [395.5, -12, zN - 2.8, 400.5, F2 - 5, zN + 1.5], coverColor),
+    ...outdoorUnit(396, zN - 18.5, GH), ...propane(616, [190, 224], G),
+    cover('Line set cover', [395.5, GH + 24, zN - 2.8, 400.5, F2 - 5, zN + 1.5], coverColor),
     { id: 'Backup stove', type: 'Direct-vent propane stove', kind: 'stove', x: 179, z: 10, width: 24, depth: 16, facing: 'south', height: 29, label: false, hvac: true, notes: NOTES.stove },
     { id: 'Stove vent cap', type: 'Direct-vent terminal', kind: 'box', x: 186, z: zN - 5, width: 10, depth: 6.5, height: 10, bottom: 17, color: '#26282a', label: false, hvac: true, notes: 'More than 12″ from window N2. ⚠ Shield it where it can be touched.' },
     { id: 'Water heater vent cap', type: 'Direct-vent terminal', kind: 'box', x: W, z: 166, width: 8, depth: 6.5, height: 6.5, bottom: F2 + 76.75, color: '#e6e5df', label: false, hvac: true, notes: 'For the tankless water heater, high on the east gable wall.' },

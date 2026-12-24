@@ -1,4 +1,5 @@
 import v8 from './building8.js';
+import { bankSteps } from './grading.js';
 import { siteLandscape } from './landscape.js';
 import { raiseFloor } from './crawl9.js';
 import { heat9 } from './heat9.js';
@@ -16,7 +17,7 @@ import { wrapOutside, insulationView, OUT_SIDING, OUT_STONE as OUT } from './ext
 //    (posts, a flat top rail and horizontal bars) along its open north and west sides;
 //  • the first floor raised 37″ over the existing slab on a post-and-beam floor, for a crawl
 //    space 30″ clear with every drain in it (rooms/crawl9.js, shared with version 9), with a
-//    stoop, railings and steps at each outside door.
+//    paved stoop at each outside door, and the ground raised to meet it.
 //  Inches, plan directions, as in building.js.
 // ============================================================================
 
@@ -27,6 +28,7 @@ v10.versionLabel = 'Version 10<br><small>half screened, half open porch</small>'
 
 const D = 240.5, EXTU = 6.5, PX = 150, U = v10.upper, UH = U.height;
 insulateRoof(v10);
+v10.roof.ladder = 24; // ladder framing at the gable ends: 2×4s at 24″ out to the outside rafters
 const ZD = 120; // the dividing wall's north face, under the ridge line
 const screens = (L, from = 0, to = L) => { // screen bays between posts, `from`–`to` along the wall
   const post = 5.5, n = Math.max(1, Math.round((to - from - post) / 50)), bay = (to - from - (n + 1) * post) / n;
@@ -87,27 +89,25 @@ U.rooms = [
 U.fixtures = U.fixtures.map((f) => (f.id === 'Lounge chair' ? { ...f, z: 140 } : f));
 
 // the first floor raised over the crawl space. The roof over the vents is the high south
-// slope. The stone base keeps its height above the ground, which now brings its cap to just
-// under the door sills: it covers the crawl space.
+// slope. The stone base keeps its height above the ground, which comes up to 12″ below the
+// subfloor again.
 raiseFloor(v10, { veneer: OUT, roofAt: (z) => v10.roof.plate + v10.roof.pitch * Math.min(z, D - z) + (z > D / 2 ? v10.roof.split.step : 0),
   roofVent: '⚠ Keep the clerestory windows within 10′ of it fixed shut (a vent may not end that close to a window that opens).' });
-v10.palette.wainscot = { ...v10.palette.wainscot, height: v10.palette.wainscot.height - 37, depth: 2 };
+v10.palette.wainscot = { ...v10.palette.wainscot, height: v10.palette.wainscot.height - 9, depth: 2 };
 // rigid insulation outside the block, behind the siding and the stone base
 wrapOutside(v10, { high: OUT_SIDING, low: OUT });
 v10.insulationView = insulationView({ coat: 38, foam1: 86, foam2: 146, strips: 190, cross: 268, board: 268, face: 356 }, [104, 308], { coat: 122, foam1: 142, foam2: 164, strips: 186, cross: 246, board: 246, face: 276 });
 v10.surfaces = { ...v10.surfaces, masonry: ['cmuCladFoam'] };
-const PF = -7, G = v10.grade;
+const PF = -7;
 const DOORS = [['South-west stoop', 145.25, 1, 48], ['South-east stoop', 384.1, 1, 48], ['North stoop', 330.5, -1, 48]]; // D3, D4, D1
-v10.stoneSteps = [...(v10.stoneSteps || [])]; v10.handrails = []; v10.guards = [];
+v10.stoneSteps = [...(v10.stoneSteps || [])]; v10.handrails = []; v10.guards = []; // (no railings: nothing here is more than 8″ above the ground)
 for (const [id, x, s, depth] of DOORS) {
   const wall = s > 0 ? D + OUT : -OUT, edge = (s > 0 ? D : 0) + s * depth;
-  const f = flight({ id, at: [x, edge], dir: [0, s], width: 60, top: PF, grade: G, n: 5 });
-  v10.stoneSteps.push({ id, type: 'Stoop', material: 'deck', materials: ['raisedPorch'], box: [x - 30, Math.min(wall, edge), x + 30, Math.max(wall, edge)], top: PF, notes: '5′-0″ × 3′-6″ under the awning, 7″ below the door sill, five 6¾″ risers down to the ground. ⚠ Assumed ground level.' }, ...f.steps);
-  v10.handrails.push(...f.rails);
-  for (const q of [-28, 28]) v10.guards.push({ id: `${id} railing (${q < 0 ? 'west' : 'east'})`, style: 'rail', base: PF, height: 36, from: [x + q, Math.min(wall + s * 2, edge)], to: [x + q, Math.max(wall + s * 2, edge)],
-    notes: 'Black steel railing to match the porch upstairs, 36″ high: the stoop is more than 30″ above the ground.' });
+  v10.stoneSteps.push({ id, type: 'Paved stoop', materials: ['pavedPorch'], box: [x - 30, Math.min(wall, edge), x + 30, Math.max(wall, edge)], top: PF, notes: '5′-0″ × 3′-6″ under the awning, 7″ below the door sill and one step of about 7″ above the ground. Stone pavers on compacted gravel.' });
 }
-v10.environment = siteLandscape({ porch: false, walkZ: 336, tanks: true }); // (the front walk moved out past the steps)
+bankSteps(v10, 'West steps', 'w', 332, 40);
+bankSteps(v10, 'North steps', 'n', 330.5, 48);
+v10.environment = siteLandscape({ porch: false, walkZ: 312, bank: v10.grading }); // (the front walk moved out past the stoops)
 
 // heating, cooling and hot water
 heat9(v10, { veneer: OUT, coverColor: '#2b2d2e' });

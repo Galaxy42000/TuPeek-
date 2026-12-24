@@ -3,7 +3,7 @@
 // thin stone veneer on cement board, or vertical siding on a second, level layer of strips. Drawn by js/houseBuilder.js from
 // palette.exteriorFoam. Inches.
 import { D } from './crawlShared.js';
-export const FOAM = { depth: 3, furring: 0.75, facing: 0.75 /* siding */, base: 6 /* the inspection strip over the ground */ };
+export const FOAM = { depth: 3, furring: 0.75, facing: 0.75 /* siding */, base: 7.75 /* the inspection strip over the ground: the facing starts 2″ over the porch floors */ };
 const S = FOAM.depth + FOAM.furring;
 export const OUT_SIDING = S + FOAM.furring + FOAM.facing; // 5¼″: how far siding now stands out from the block
 export const OUT_STONE = S + 2; // 5¾″: ½″ cement board and 1½″ of mortar and thin stone (palette.wainscot.depth: 2)
@@ -13,8 +13,8 @@ export const FOAM_NOTE = 'Insulated outside: 3″ of rigid foam in two layers wi
 // the Insulation views (js/insulationBuilder.js): where each layer of the north wall starts as it
 // is peeled back from the west; and the piece of that wall shown pulled apart (from x to x,
 // inches), with the same steps for it
-const VIEW = { pos: [-175, 265, -430], target: [215, 66, 80] };
-const close = ([a, b]) => ({ pos: [(a + b) / 2 - 170, 120, -345], target: [(a + b) / 2 - 4, 46, -20] });
+const VIEW = { pos: [-175, 265, -430], target: [215, 52, 80] };
+const close = ([a, b]) => ({ pos: [(a + b) / 2 - 180, 112, -385], target: [(a + b) / 2 - 4, 26, -20] });
 export const insulationView = (peel, sample, steps) => ({ peel, sample, steps, view: VIEW, close: close(sample) });
 
 // put the insulation on version `v` and move what hangs on the walls out to the new face.

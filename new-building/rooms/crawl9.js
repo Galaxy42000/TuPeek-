@@ -9,6 +9,7 @@
 //  ⚠ Known from the owner: slab on grade; the sewer leaves through the south wall at its
 //  midpoint, 20′ from either end. Everything else about the existing pipe is assumed.
 // ============================================================================
+import { makeGrading, WALL } from './grading.js';
 import { EXT, W, D, FLOOR2, JOIST2_TOP, OLD, COLD, S, fall, last, run } from './crawlShared.js';
 export { FLOOR2, JOIST2_TOP };
 export const RAISE = 37; // finished first floor above the existing slab: 30″ clear + 7″ of floor
@@ -61,7 +62,7 @@ export const makeDrains = (roofAt, o = {}) => [
   // ---- the way out ----
   run('Sewer connection', 4, [...main, [240, SEWER, 212]], 'drain', '4″ building drain from both baths: turns down through a 24″ × 24″ opening cut in the slab, about 20″ inside the south wall (clear of the wall footing), and joins the existing sewer. Cleanout at the turn. 16 fixture units counted one by one; a 4″ drain at ¼″ per foot takes 216.', { label: '4″ down to existing sewer', labelAt: [252, -14, 200] }),
   { ...run('Existing sewer', 4, [[240, SEWER, 212], [240, SEWER - 1.8, D + 108]], 'drain', 'Out through the south wall at its midpoint, 20′-0″ from either end (from the owner). ⚠ Depth, size, material and slope not known: drawn 4″, 18″ below the slab. Locate and camera it before setting any drain heights.'), color: OLD, label: 'Existing sewer, 20′ from each end', labelAt: [240, -45, 262] },
-  run('Exterior cleanout', 4, [[240, SEWER - 1.6, D + 84], [240, -RAISE - 3, D + 84]], 'drain', 'Two-way cleanout at grade, clear of the porch and steps.'),
+  run('Exterior cleanout', 4, [[240, SEWER - 1.6, D + 84], [240, -15, D + 84]], 'drain', 'Two-way cleanout at grade, clear of the porch and steps.'),
   // ---- bath 1 ----
   run('Bath 1 vanity', 2, [[V1X, 18, 156], [V1X, 17.9, WZ], ...lav1], 'drain', '1½″ trap at the wall, 2″ down in the wall between bath 1 and bedroom 1 and south in the crawl space. It carries only the vanity, so it also vents the shower and the toilet that join it (a horizontal wet vent). Cleanout at its north end.', { label: 'Vanity 2″', labelAt: [38, -8, 160] }),
   run('Bath 1 shower', 2, [[25, 0, 221], [25, -13.4, 221], [25, -13.4, 219], [25, -10.2, 217.5], [V1X, lav1[1][1], 212]], 'drain', '2″ trap, about 8″ from the line that vents it.', { label: 'Shower 2″', labelAt: [24, -8, 230] }),
@@ -91,6 +92,7 @@ export const layout = { V1X, WZ, BX, WET2, SZ, LX, LZ, SEWER, tie1, tie2, lav1, 
 // hatch and crawl space door. veneer: how far the stone stands out from the block.
 export function raiseFloor(v, { roofAt, veneer, roofVent }) {
   v.grade -= RAISE;
+  v.grading = makeGrading(v.grade, veneer, [224, 260]); // the ground filled up against the house again
   v.crawl = crawl;
   v.plumbing = makeDrains(roofAt, { roofVent });
   v.slabJoints = [];
@@ -99,8 +101,8 @@ export function raiseFloor(v, { roofAt, veneer, roofVent }) {
   v.rooms.find((r) => r.name === 'Bath 1').floor = 'tile';
   for (const w of v.walls) if (w.exterior) w.notes = `${w.notes ? w.notes + ' ' : ''}Raised about 37″ (four courses, a 4″ course and a sill) to keep the 9′-0″ ceilings over the raised floor; the openings move up with it. ⚠ New bond beam, reinforcing and the footing to be engineered.`;
   const F = v.fixtures, U = v.upper.fixtures, up = (id) => U.find((f) => f.id === id);
-  // the meter and outdoor outlets stay where they are on the wall
-  for (const f of F) if (f.id === 'METER' || f.id.startsWith('⌽')) f.bottom -= RAISE;
+  // the meter and outdoor outlets keep their height above the ground, which comes up again
+  for (const f of F) if (f.id === 'METER' || f.id.startsWith('⌽')) f.bottom -= RAISE - (WALL - v.grade);
   F.push(
     { id: 'Plumbing chase (living)', type: 'Plumbing chase', kind: 'box', x: 156.125, z: EXT, width: 17.5, depth: 7.375, height: 108, bottom: 0, label: false, notes: 'Drywall box in the corner beside the TV wall, for the 3″ stack from bath 2; mineral wool round the pipe for noise, insulation behind it.' },
     { id: 'Plumbing chase (kitchen)', type: 'Plumbing chase', kind: 'box', x: 464.375, z: 224.875, width: 8, depth: 8, height: 71, bottom: 37, label: false, notes: 'Drywall box in the corner over the counter for the 2″ laundry drain, which carries on down behind the corner cabinet.' },
