@@ -9,6 +9,7 @@ import { ROOMS } from '../rooms/index.js';
 import { IN, fmtIn, fmtFtIn, fmtFt } from './units.js';
 import { trueVec, POINTS, capDir } from './compass.js';
 import MATERIALS from '../rooms/materials.js';
+import { INSULATION_PARTS } from './insulationBuilder.js';
 import { overlapReport, resolveOverlaps } from './overlapCheck.js';
 import { addBlueprintLines, addSectionLines, planDrawing } from './blueprint.js';
 import { gableGeometry } from './roofBuilder.js';
@@ -157,6 +158,7 @@ async function loadRoom(id) {
   if (heat) applyLabelVisibility();
   $('#hvac-toggle').hidden = !room.hvac;
   if (room.hvac) room.hvac.visible = opts.hvac;
+  showInsulation(entry);
   $('#wiring-toggle').hidden = !room.wiring;
   if (room.wiring) room.wiring.visible = opts.wiring;
   const site = cfg.environment && !built.clip && !heat && room.level !== 'insulation';
@@ -169,7 +171,54 @@ async function loadRoom(id) {
   $('#awnings-toggle').hidden = !room.awnings.length;
   showAwnings();
   applyBlueprint(); // in blueprint mode this also shows the current sheet
-  if (!opts.blueprint) setView('overview', false);
+  if (!opts.blueprint) {
+    setView('overview', false);
+    if (backTo?.id === entry.id) { // (unticking Insulation: where the camera was before)
+      camera.position.copy(backTo.pos);
+      controls.target.copy(backTo.target);
+      controls.update();
+    }
+  }
+  if (room.level !== 'insulation') backTo = null;
+}
+
+// The Insulation box: ticked, it opens the version's Insulation view (the house faded out);
+// unticked, it goes back to the view and the camera it was ticked from. In that view a second
+// row has a switch for each part of the insulation.
+let backTo = null; // { id, pos, target }
+const partsOff = new Set(); // parts switched off, kept from one version to the next
+const insulationOf = (id) => { const n = /^v\d+-/.exec(id)?.[0]; return n && ROOMS.find((r) => r.id === `${n}insulation`); };
+function showInsulation(entry) {
+  const on = room.level === 'insulation', row = $('#insulation-parts');
+  $('#insulation-toggle').hidden = !insulationOf(entry.id);
+  $('#t-insulation').checked = on;
+  // boxes that do nothing there
+  for (const id of ['t-roomnames', 't-dimensions', 't-cutaway', 't-ceiling']) $(`#${id}`).closest('label').hidden = on;
+  row.hidden = !on;
+  row.replaceChildren();
+  if (!on) return;
+  const has = new Set(room.insulation.children.map((o) => o.userData.part));
+  row.append(Object.assign(document.createElement('span'), { className: 'parts-title', textContent: 'Insulation parts' }));
+  for (const [key, name] of INSULATION_PARTS) {
+    if (key !== 'labels' && !has.has(key)) continue;
+    const l = document.createElement('label'), box = Object.assign(document.createElement('input'), { type: 'checkbox', id: `part-${key}`, checked: !partsOff.has(key) });
+    box.addEventListener('change', () => { if (box.checked) partsOff.delete(key); else partsOff.add(key); showParts(); });
+    l.append(box, ` ${name}`);
+    row.append(l);
+  }
+  showParts();
+}
+function showParts() {
+  for (const o of room.insulation.children) o.visible = !partsOff.has(o.userData.part) && !(o.userData.leader && partsOff.has('labels'));
+  if (selected && !visibleInScene(selected)) select(null);
+  applyLabelVisibility();
+}
+function toggleInsulation(on) {
+  const id = $('#room-select').value;
+  if (on) {
+    backTo = { id, pos: camera.position.clone(), target: controls.target.clone() };
+    location.hash = insulationOf(id).id;
+  } else location.hash = backTo?.id ?? id.replace(/^(v\d+-).*/, '$1building');
 }
 
 // the sun light: from the north-west in the plain look; in the Realistic look from where
@@ -548,7 +597,7 @@ function applyLabelVisibility() {
   // "Dimensions" off hides the dimension lines and their figures (not the stair's UP / DN)
   const hidden = (c) => (!opts.roomNames && c.contains('room')) || (!opts.dimensions && c.contains('dimension') && !c.contains('stair'));
   // version labels (side by side) always show
-  for (const l of room.labels) l.visible = !l.userData.outside && (l.element.classList.contains('version') || (l.element.classList.contains('ins') && !opts.blueprint) || (l.element.classList.contains('crawl') && opts.plumbing) || (l.element.classList.contains('heat') && opts.hvac)
+  for (const l of room.labels) l.visible = !l.userData.outside && (l.element.classList.contains('version') || (l.element.classList.contains('ins') && !opts.blueprint && !partsOff.has('labels') && !partsOff.has(l.userData.part)) || (l.element.classList.contains('crawl') && opts.plumbing) || (l.element.classList.contains('heat') && opts.hvac)
     || (!hidden(l.element.classList) && (opts.dims || onSheet(l) || (selected !== null && labelOwner(l) === selected))));
 }
 
@@ -828,6 +877,7 @@ $('#t-roof').addEventListener('change', (e) => (opts.roof = e.target.checked));
 $('#t-ceiling').addEventListener('change', (e) => (opts.ceiling = e.target.checked));
 $('#t-plumbing').addEventListener('change', (e) => { opts.plumbing = e.target.checked; opts.plumbingAuto = false; applyLabelVisibility(); if (room?.plumbing) room.plumbing.visible = opts.plumbing; });
 $('#t-hvac').addEventListener('change', (e) => { opts.hvac = e.target.checked; opts.hvacAuto = false; applyLabelVisibility(); if (room?.hvac) room.hvac.visible = opts.hvac; });
+$('#t-insulation').addEventListener('change', (e) => toggleInsulation(e.target.checked));
 $('#t-wiring').addEventListener('change', (e) => { opts.wiring = e.target.checked; if (room?.wiring) room.wiring.visible = opts.wiring; });
 $('#t-env').addEventListener('change', (e) => { opts.env = e.target.checked; opts.envTouched = true; showEnvironment(); });
 $('#t-framing').addEventListener('change', (e) => { opts.framing = e.target.checked; showFraming(); });

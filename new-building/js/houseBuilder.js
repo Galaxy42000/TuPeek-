@@ -1050,8 +1050,8 @@ export function buildHouse(cfg, focus) {
   if (insView) {
     if (up?.roof) up.roof.group.visible = false;
     ghostHouse(root, null);
-    buildInsulation(root, cfg, { tag, label, M, Y, detail: focus === 'insulation:detail' });
-    return { root, walls: [], ...ceilings, labels, level: 'insulation', framing: null, views: { overview: focus === 'insulation' ? cfg.insulationView.view : cfg.insulationView.close }, plumbing: null, wiring: null, hvac: null, ground,
+    const insulation = buildInsulation(root, cfg, { tag, label, M, Y, detail: focus === 'insulation:detail' });
+    return { root, walls: [], ...ceilings, labels, insulation, level: 'insulation', framing: null, views: { overview: focus === 'insulation' ? cfg.insulationView.view : cfg.insulationView.close }, plumbing: null, wiring: null, hvac: null, ground,
       bounds: { W: bbox.x1 - bbox.x0, D: bbox.z1 - bbox.z0, H: Y + U.height, floor: bbox, y0: 0 } };
   }
   if (heatView) {

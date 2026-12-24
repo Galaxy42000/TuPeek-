@@ -42,14 +42,18 @@ function boxes(list, color, { edges = true, opacity = 1 } = {}) {
   return g;
 }
 
+// The parts that have a switch of their own (the Insulation parts row, js/main.js): every piece
+// and label carries its part's key in userData.part.
+export const INSULATION_PARTS = [['block', 'Block'], ['coat', 'Coating'], ['foam', 'Wall foam'], ['strips', 'Furring strips'], ['face', 'Stone or siding'], ['walls', 'Upstairs walls'], ['roofBatts', 'Roof batts'], ['roofFoam', 'Roof foam'], ['porch', 'Porch floor'], ['labels', 'Labels']];
+
 export function buildInsulation(root, cfg, { tag, label, M, Y, detail }) {
   const layer = new THREE.Group(), V = cfg.insulationView, F = cfg.palette.exteriorFoam, ws = cfg.palette.wainscot;
   layer.name = 'insulation';
   root.add(layer);
   const G = cfg.grade, W = cfg.roof.x1, D = cfg.roof.z1, S = F.depth + F.furring, base = G + F.base, H = cfg.height;
   const stoneTop = ws ? ws.height : -1e3, top = Math.max(H, stoneTop), siding = stoneTop < H, crossFrom = ws ? stoneTop + ws.cap : base;
-  const add = (g, info) => { tag(g, info); layer.add(g); return g; };
-  const text = (t, x, y, z) => label(root, t, x, y, z, 'ins');
+  const add = (g, { part, ...info }) => { tag(g, info); g.userData.part = part; layer.add(g); return g; };
+  const text = (t, x, y, z, part) => { const l = label(root, t, x, y, z, 'ins'); l.userData.part = part; return l; };
 
   // ---------- the first floor's block walls ----------
   const sideOf = (w) => (w.z1 - w.z0 < 20 ? (w.z0 < D / 2 ? 'N' : 'S') : w.x0 < W / 2 ? 'W' : 'E');
@@ -72,11 +76,11 @@ export function buildInsulation(root, cfg, { tag, label, M, Y, detail }) {
       const b0 = Math.max(start, range[0]), b1 = Math.min(ns ? w.x1 : w.z1, range[1]);
       const m = blockFraming(M.cmuBlock, b1 - b0, t, H, ops.map((o) => ({ start: o[0] - b0, width: o[1] - o[0], bottom: o[2], height: o[3] - o[2] })), null, G - 24);
       m.position.set(b0, 0, side === 'N' ? t : D); // (peeled walls run east–west)
-      add(m, { id: id('block'), type: '1. Concrete block wall', depth: t, materials: ['cmuBlock'], notes: 'The existing 8 × 8 × 16 block and the new courses that raise it. Clean it, patch it and fill the cells at the ground line before the coating goes on.' });
+      add(m, { part: 'block', id: id('block'), type: '1. Concrete block wall', depth: t, materials: ['cmuBlock'], notes: 'The existing 8 × 8 × 16 block and the new courses that raise it. Clean it, patch it and fill the cells at the ground line before the coating goes on.' });
     }
     // the coating
     let [a0, a1] = span('coat', 0);
-    if (!all && a1 > a0) put(cutAll([[a0, a1, G - 24, H]], ops).map((r) => P(...r, off(1) - 0.02, off(1) + 0.12)), COLORS.coat, { id: id('coating'), type: '2. Waterproof, airtight coating', notes: 'Fluid-applied to the whole face of the block and turned into every opening, from the footing up. This is the wall\'s air and water barrier.' }, { edges: gap > 0 });
+    if (!all && a1 > a0) put(cutAll([[a0, a1, G - 24, H]], ops).map((r) => P(...r, off(1) - 0.02, off(1) + 0.12)), COLORS.coat, { part: 'coat', id: id('coating'), type: '2. Waterproof, airtight coating', notes: 'Fluid-applied to the whole face of the block and turned into every opening, from the footing up. This is the wall\'s air and water barrier.' }, { edges: gap > 0 });
 
     // the foam: two layers of 4 × 8 boards laid on their sides, seams staggered; XPS from
     // 12″ above the ground down, and a separate strip at the ground
@@ -97,14 +101,14 @@ export function buildInsulation(root, cfg, { tag, label, M, Y, detail }) {
       const f = courses(k, n, d0, line, top, first, shift, lap);
       if (f.f1 <= f.f0) continue;
       const num = n + 1, dd = [d0 + off(n), d0 + BOARD + off(n)];
-      put(f.rects, color, { id: id(`foam, ${ord} layer`), type: `${num}. Rigid foam, ${ord} 1½″ layer`, depth: BOARD, notes: `Foil-faced polyiso boards, 4′ × 8′, laid on their sides${n === 3 ? ', every seam at least 8″ from the seams of the layer behind it, and all its seams taped. The two layers come to about R-17' : ', tight to the coating, held by a few fasteners until the furring clamps it'}. The layers lap each other at the corners.` });
-      put(cutAll([[f.f0, f.f1, G - 24, G], [f.f0, f.f1, base, line]], ops).map((r) => P(...r, ...dd)), COLORS.xps, { id: id(`XPS, ${ord} layer`), type: 'XPS foam near and below the ground', notes: `From 12″ above the ground down 24″ below it, or to the footing. ${xps}` });
-      put(cutAll([[f.f0, f.f1, G, base]], ops).map(([p, q, y0, y1]) => P(p, q, y0 + 0.4, y1 - 0.4, ...dd)), '#f2c9d4', { id: id('inspection strip'), type: 'Removable strip for termite inspection', height: F.base, notes: 'The 6″ of foam above the ground is not fixed: take off the metal cover, lift the strip out and check the block.' });
+      put(f.rects, color, { part: 'foam', id: id(`foam, ${ord} layer`), type: `${num}. Rigid foam, ${ord} 1½″ layer`, depth: BOARD, notes: `Foil-faced polyiso boards, 4′ × 8′, laid on their sides${n === 3 ? ', every seam at least 8″ from the seams of the layer behind it, and all its seams taped. The two layers come to about R-17' : ', tight to the coating, held by a few fasteners until the furring clamps it'}. The layers lap each other at the corners.` });
+      put(cutAll([[f.f0, f.f1, G - 24, G], [f.f0, f.f1, base, line]], ops).map((r) => P(...r, ...dd)), COLORS.xps, { part: 'foam', id: id(`XPS, ${ord} layer`), type: 'XPS foam near and below the ground', notes: `From 12″ above the ground down 24″ below it, or to the footing. ${xps}` });
+      put(cutAll([[f.f0, f.f1, G, base]], ops).map(([p, q, y0, y1]) => P(p, q, y0 + 0.4, y1 - 0.4, ...dd)), '#f2c9d4', { part: 'foam', id: id('inspection strip'), type: 'Removable strip for termite inspection', height: F.base, notes: 'The 6″ of foam above the ground is not fixed: take off the metal cover, lift the strip out and check the block.' });
       if (n === 3) { // tape over the outer seams
         const tape = [], face = dd[1];
         const seen = new Set();
         for (const [l, r, y0, y1] of f.list) for (const s of [[l - 1.25, l + 1.25, y0, y1], [l, r, y0 - 1.25, y0 + 1.25]]) { const key = s.map((v) => v.toFixed(1)).join(); if (!seen.has(key) && s[0] >= f.f0 && s[2] > base) { seen.add(key); tape.push(...cutAll([s], ops)); } }
-        put(tape.map((r) => P(...r, face, face + 0.05)), COLORS.tape, { id: id('tape'), type: 'Foil tape', notes: 'Over every seam of the outer layer.' }, { edges: false });
+        put(tape.map((r) => P(...r, face, face + 0.05)), COLORS.tape, { part: 'foam', id: id('tape'), type: 'Foil tape', notes: 'Over every seam of the outer layer.' }, { edges: false });
       }
     }
 
@@ -123,9 +127,9 @@ export function buildInsulation(root, cfg, { tag, label, M, Y, detail }) {
       common.push([len + F.depth - STRIP, len + F.depth, base, top]);
       const keep = (r) => r[0] >= s0 - 0.01 && r[1] <= s1 + 0.01;
       const strips = [...cutAll(common.filter(keep), holes).filter((r) => r[1] - r[0] > 1.5), ...jamb.filter(keep)];
-      put(strips.map((r) => P(...r, d3, d4)), COLORS.strip, { id: id('furring'), type: '5. Vertical furring, 1×4 pressure-treated', width: STRIP, depth: F.furring, notes: `At 16″ on centre, with one down each side of every opening and one at each corner. Screwed through the foam into the block every ${siding && !ws ? 24 : 16}″, the ends within 3″. The ¾″ between the strips drains any water that gets behind the facing and lets it dry. ⚠ Screw size and spacing to be engineered.` });
-      put(cross.filter(keep).map((r) => P(...r, d3, d4)), COLORS.strip, { id: id('furring at openings'), type: 'Furring across the head and sill', notes: 'Held ½″ short of the side strips so the gap still drains and breathes.' });
-      put(cutAll([[s0, s1, base, base + 1], [s0, s1, top - 1, top]], [...ops, ...strips.map((r) => [r[0], r[1], base, top])]).map((r) => P(...r, d3 + 0.05, d4 - 0.05)), COLORS.screen, { id: id('insect screen'), type: 'Insect screen', notes: 'Closes the bottom and the top of the gap to insects and lets air and water through.' }, { edges: false });
+      put(strips.map((r) => P(...r, d3, d4)), COLORS.strip, { part: 'strips', id: id('furring'), type: '5. Vertical furring, 1×4 pressure-treated', width: STRIP, depth: F.furring, notes: `At 16″ on centre, with one down each side of every opening and one at each corner. Screwed through the foam into the block every ${siding && !ws ? 24 : 16}″, the ends within 3″. The ¾″ between the strips drains any water that gets behind the facing and lets it dry. ⚠ Screw size and spacing to be engineered.` });
+      put(cross.filter(keep).map((r) => P(...r, d3, d4)), COLORS.strip, { part: 'strips', id: id('furring at openings'), type: 'Furring across the head and sill', notes: 'Held ½″ short of the side strips so the gap still drains and breathes.' });
+      put(cutAll([[s0, s1, base, base + 1], [s0, s1, top - 1, top]], [...ops, ...strips.map((r) => [r[0], r[1], base, top])]).map((r) => P(...r, d3 + 0.05, d4 - 0.05)), COLORS.screen, { part: 'strips', id: id('insect screen'), type: 'Insect screen', notes: 'Closes the bottom and the top of the gap to insects and lets air and water through.' }, { edges: false });
       // the screws: heads on the strips (and, pulled apart, their whole length)
       const heads = [], shafts = [], every = siding && !ws ? 24 : 16;
       for (const [p, q, y0, y1] of strips) {
@@ -136,8 +140,8 @@ export function buildInsulation(root, cfg, { tag, label, M, Y, detail }) {
           if (rods) shafts.push(P(m - 0.13, m + 0.13, y - 0.13, y + 0.13, -1.5, d4));
         }
       }
-      put(heads, COLORS.screw, { id: id('screws'), type: 'Masonry screws', notes: '¼″ coated masonry screws, about 5½″ long: through ¾″ of strip and 3″ of foam, 1¼″ or more into the block. ⚠ Size, spacing and the block\'s holding strength to be engineered or pull-tested.' }, { edges: false });
-      put(shafts, '#7b848b', { id: id('screws'), type: 'Masonry screws', notes: 'Each one goes through the strip and both layers of foam into the block.' }, { edges: false });
+      put(heads, COLORS.screw, { part: 'strips', id: id('screws'), type: 'Masonry screws', notes: '¼″ coated masonry screws, about 5½″ long: through ¾″ of strip and 3″ of foam, 1¼″ or more into the block. ⚠ Size, spacing and the block\'s holding strength to be engineered or pull-tested.' }, { edges: false });
+      put(shafts, '#7b848b', { part: 'strips', id: id('screws'), type: 'Masonry screws', notes: 'Each one goes through the strip and both layers of foam into the block.' }, { edges: false });
     }
 
     // vertical siding needs something to nail to across the strips: a second layer, level
@@ -148,14 +152,14 @@ export function buildInsulation(root, cfg, { tag, label, M, Y, detail }) {
       for (let y = crossFrom; y < H - STRIP - 6; y += 24) place1(y);
       place1(H - STRIP);
       const around = ops.flatMap(([p, q, y0, y1]) => [[p - STRIP, q + STRIP, y1, y1 + STRIP], [p - STRIP, q + STRIP, y0 - STRIP, y0]]).filter((r) => r[0] >= c0 && r[2] > base);
-      put([...cutAll(rows, [...ops, ...around]), ...around].map((r) => P(...r, X0, X0 + F.furring)), COLORS.cross, { id: id('cross furring'), type: '6. Horizontal furring, 1×4', width: STRIP, depth: F.furring, notes: 'At 24″ on centre, screwed to the vertical strips. The siding\'s boards run up and down, so they need level strips to nail to; the vertical strips behind keep the gap open so water still drains.' });
+      put([...cutAll(rows, [...ops, ...around]), ...around].map((r) => P(...r, X0, X0 + F.furring)), COLORS.cross, { part: 'strips', id: id('cross furring'), type: '6. Horizontal furring, 1×4', width: STRIP, depth: F.furring, notes: 'At 24″ on centre, screwed to the vertical strips. The siding\'s boards run up and down, so they need level strips to nail to; the vertical strips behind keep the gap open so water still drains.' });
     }
     // cement board behind the stone
     const [b0, b1] = span('board', S);
     if (ws && b1 > b0) {
       const list = [];
       for (let y = base, r = 0; y < stoneTop - 0.1; y += 36, r++) for (let a = -60 + (r % 2) * 30; a < b1; a += 60) { const l = Math.max(a, b0), q = Math.min(a + 60, b1); if (q - l > 0.1) list.push(...cutAll([[l, q, y, Math.min(y + 36, stoneTop)]], ops)); }
-      put(list.map((r) => P(...r, S + off(5), S + 0.5 + off(5))), COLORS.board, { id: id('cement board'), type: '6. Cement board, ½″', notes: 'Screwed to the strips, joints staggered, taped and covered with a water barrier, lath and scratch coat as the stone maker asks.' });
+      put(list.map((r) => P(...r, S + off(5), S + 0.5 + off(5))), COLORS.board, { part: 'face', id: id('cement board'), type: '6. Cement board, ½″', notes: 'Screwed to the strips, joints staggered, taped and covered with a water barrier, lath and scratch coat as the stone maker asks.' });
     }
     // the facing
     const [f0, f1] = span('face', F.out), faced = f1 > f0, cap = [];
@@ -174,23 +178,23 @@ export function buildInsulation(root, cfg, { tag, label, M, Y, detail }) {
       };
       if (ws) {
         const d = S + 0.5 + off(6), d1 = S + 2 + off(6);
-        skin(cutAll([[Math.max(f0, -(S + 2)), f1, base, stoneTop]], ops), d, d1, M.wainscot, { id: id('stone'), type: '7. Thin stone veneer', materials: cfg.surfaces?.masonry, notes: 'Thin stacked stone, 15 lb per sq ft or less, set in mortar on the scratch coat.' });
+        skin(cutAll([[Math.max(f0, -(S + 2)), f1, base, stoneTop]], ops), d, d1, M.wainscot, { part: 'face', id: id('stone'), type: '7. Thin stone veneer', materials: cfg.surfaces?.masonry, notes: 'Thin stacked stone, 15 lb per sq ft or less, set in mortar on the scratch coat.' });
         cap.push(P(f0, f1, stoneTop, stoneTop + ws.cap, off(6), S + 3.5 + off(6)));
       }
       if (siding) {
-        skin(cutAll([[f0, f1, crossFrom, H]], ops), S + F.furring + off(6), F.out + off(6), M.cmuOut, { id: id('siding'), type: '7. Vertical siding', materials: cfg.surfaces?.masonry, notes: 'Nailed to the level strips.' });
+        skin(cutAll([[f0, f1, crossFrom, H]], ops), S + F.furring + off(6), F.out + off(6), M.cmuOut, { part: 'face', id: id('siding'), type: '7. Vertical siding', materials: cfg.surfaces?.masonry, notes: 'Nailed to the level strips.' });
         cap.push(P(f0, f1, H, H + 0.75, off(6), F.out + 0.75 + off(6)));
       }
-      put(cap, ws?.capColor || '#9a9d9f', { id: id('cap'), type: 'Sloped, flashed cap', notes: 'Covers the top of the layers where the wall steps back to the second floor. The flashing turns up behind the siding above.' });
+      put(cap, ws?.capColor || '#9a9d9f', { part: 'face', id: id('cap'), type: 'Sloped, flashed cap', notes: 'Covers the top of the layers where the wall steps back to the second floor. The flashing turns up behind the siding above.' });
     }
     // the metal cover over the inspection strip, and the lining of each opening
     const [m0, m1] = span('strips', F.depth);
-    if (m1 > m0) put([P(m0, m1, G - 2, base, F.depth + off(4), S + off(4))], COLORS.cover, { id: id('metal cover'), type: 'Metal cover, removable', notes: 'Screwed on over the inspection strip. It keeps out rodents and the string trimmer.' });
+    if (m1 > m0) put([P(m0, m1, G - 2, base, F.depth + off(4), S + off(4))], COLORS.cover, { part: 'strips', id: id('metal cover'), type: 'Metal cover, removable', notes: 'Screwed on over the inspection strip. It keeps out rodents and the string trimmer.' });
     const lined = ops.filter((o) => o[0] >= step('foam2') && o[0] > range[0] && o[1] < range[1]).flatMap(([p, q, y0, y1]) => {
       const e = gap ? off(3) + F.depth : faced && p >= f0 ? F.out : S;
       return [[p, p + 0.75, y0, y1], [q - 0.75, q, y0, y1], [p + 0.75, q - 0.75, y1 - 0.75, y1], ...(y0 > 0 ? [[p + 0.75, q - 0.75, y0, y0 + 0.75]] : [])].map((r) => P(...r, -t, e));
     });
-    if (!gap) put(lined, COLORS.buck, { id: id('opening linings'), type: 'Lining round each opening', notes: 'Treated wood or metal box from the block out to the finished face; the window sits at the block\'s outside edge and the foam laps its frame. Flash the head and the sill.' });
+    if (!gap) put(lined, COLORS.buck, { part: 'strips', id: id('opening linings'), type: 'Lining round each opening', notes: 'Treated wood or metal box from the block out to the finished face; the window sits at the block\'s outside edge and the foam laps its frame. Flash the head and the sill.' });
     if (soil) put([P(range[0] - 14, range[1] + 14, G - 24, G, -t, off(6) + 26)], COLORS.soil, { id: 'Ground', type: 'Ground (assumed level)', materials: undefined }, { opacity: 0.22 });
     return { off };
   }
@@ -199,27 +203,30 @@ export function buildInsulation(root, cfg, { tag, label, M, Y, detail }) {
   const faceName = ws ? (siding ? 'Siding, stone at the base' : 'Thin stone') : 'Siding';
   const sixth = ws ? (siding ? 'Level 1×4 strips; cement board behind the stone' : '½″ cement board') : 'Level 1×4 strips at 24″';
   // a label with a line to its layer, on one side of the line (side: 0 west, 1 east)
-  const callout = (t, x, y, z, from, side = 0) => {
-    text(t, x, y, z).center.set(side, 0.5);
-    layer.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, y, z), new THREE.Vector3(x, from, z)]), leadMat));
+  const callout = (t, x, y, z, from, part, side = 0) => {
+    text(t, x, y, z, part).center.set(side, 0.5);
+    const lead = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, y, z), new THREE.Vector3(x, from, z)]), leadMat);
+    Object.assign(lead.userData, { part, leader: true });
+    layer.add(lead);
   };
   const names = ['1. Block', '2. Waterproof, airtight coating', '3. Foam, first 1½″ layer', '4. Foam, second 1½″ layer, seams offset and taped', '5. 1×4 strips at 16″, screwed into the block', `6. ${sixth}`, `7. ${faceName}`];
+  const keys = ['block', 'coat', 'foam', 'foam', 'strips', siding ? 'strips' : 'face', 'face'];
   if (detail) {
     const [r0, r1] = V.sample, from = V.steps, gap = 11;
     root.children.forEach((c) => { if (c !== layer && !c.isCSS2DObject) c.visible = false; }); // (just the piece of wall)
     wall(north, { from, range: V.sample, gap, rods: true, soil: true });
     // each label over the part of its layer that shows, stepping up toward the finished face
     const starts = [r0, from.coat, from.foam1, from.foam2, from.strips, from.cross ?? from.board, from.face];
-    names.forEach((t, i) => callout(t, starts[i] + 7, top + 12 + i * 11, -(i * gap + 1), top - 3));
-    callout(`Screws through strip and foam, every ${ws ? 16 : 24}″`, from.strips + 5, G - 34, -(4 * gap + 5), base + 4);
-    callout('Removable strip, 6″, to check for termites', from.foam2 + 8, G - 46, -(3 * gap + 3), G + 3);
-    callout('XPS foam from 12″ above the ground down', from.foam1 + 8, G - 58, -(2 * gap + 2), G + 9);
+    names.forEach((t, i) => callout(t, starts[i] + 7, top + 12 + i * 11, -(i * gap + 1), top - 3, keys[i]));
+    callout(`Screws through strip and foam, every ${ws ? 16 : 24}″`, from.strips + 5, G - 34, -(4 * gap + 5), base + 4, 'strips');
+    callout('Removable strip, 6″, to check for termites', from.foam2 + 8, G - 46, -(3 * gap + 3), G + 3, 'foam');
+    callout('XPS foam from 12″ above the ground down', from.foam1 + 8, G - 58, -(2 * gap + 2), G + 9, 'foam');
     return layer;
   }
   const open = { foam1: -1e4, foam2: -1e4, strips: -1e4, ...(siding ? { cross: -1e4 } : {}) }; // the other walls: up to the strips
   for (const w of outside) wall(w, { from: w === north ? V.peel : open });
   const px = V.peel, starts = [0, px.coat, px.foam1, px.foam2, px.strips, Math.min(px.cross ?? 1e4, px.board ?? 1e4), px.face];
-  names.forEach((t, i) => callout(t, starts[i] + 14, G - 40 - (6 - i) * 5, -14, G + 16, 1));
+  names.forEach((t, i) => callout(t, starts[i] + 14, G - 40 - (6 - i) * 5, -14, G + 16, keys[i], 1));
 
   // ---------- the second floor: batts between the 2×6 studs ----------
   const U = cfg.upper, R = cfg.roof, gg = gableGeometry(R), batts = new THREE.Group();
@@ -241,7 +248,7 @@ export function buildInsulation(root, cfg, { tag, label, M, Y, detail }) {
       });
     }
   }
-  add(batts, { id: 'Second floor walls', type: 'Batts between the studs, R-21', depth: 5.5, materials: ['wallBatts'], notes: `5½″ batts filling the 2×6 walls${gg.split ? ', and the solid parts of the clerestory wall' : ''}, with an airtight layer on the room side. ⚠ An assumption: the code may also ask for 1″ or more of foam over the studs; ask the inspector.` });
+  add(batts, { part: 'walls', id: 'Second floor walls', type: 'Batts between the studs, R-21', depth: 5.5, materials: ['wallBatts'], notes: `5½″ batts filling the 2×6 walls${gg.split ? ', and the solid parts of the clerestory wall' : ''}, with an airtight layer on the room side. ⚠ An assumption: the code may also ask for 1″ or more of foam over the studs; ask the inspector.` });
 
   // ---------- the roof: batts between the 2×10 rafters, foam under them ----------
   // (three bays of the north slope are left without batts, to show the rafters and the foam)
@@ -267,23 +274,23 @@ export function buildInsulation(root, cfg, { tag, label, M, Y, detail }) {
         for (let a = u0 + 6.5 - (i ? 24 : 0); a < gg.u1 - 6.5; a += 48) for (let z = p - (i ? 48 : 0); z < r; z += 88) rects.push([Math.max(a, u0 + 6.5), Math.min(a + 47.8, gg.u1 - 6.5), Math.max(z, p), Math.min(z + 87.8, r)]);
         for (const [x0, x1, z0, z1] of cutAll(rects.filter((s) => s[1] > s[0] && s[3] > s[2]), (U.skylights || []).map(([x0, z0, x1, z1]) => [x0 - 1, x1 + 1, z0 - 1, z1 + 1]))) boards.push([gg.P((x0 + x1) / 2, q.h(z0) - mid, z0), gg.P((x0 + x1) / 2, q.h(z1) - mid, z1), n3, x1 - x0, t]);
       }
-      add(memberMesh(new THREE.MeshStandardMaterial({ color: i ? COLORS.foam2 : COLORS.foam1, roughness: 0.85 }), boards, 'roof foam'), { id: `Roof foam, layer ${i + 1}`, type: `Rigid foam under the rafters, ${t === 2 ? '2″' : '1½″'} layer`, depth: t, materials: ['roofFoam'], notes: `Foil-faced polyiso, 3½″ in two layers (about R-20), seams staggered; the inside layer's seams are taped, which makes it the airtight layer. It runs unbroken under the rafters, which the batts can't cover, and laps the ridge beam and the tops of the walls. 1×3 strapping at 16″ and the drywall screw through it into the rafters. ⚠ It must be covered by the drywall for fire safety.` });
+      add(memberMesh(new THREE.MeshStandardMaterial({ color: i ? COLORS.foam2 : COLORS.foam1, roughness: 0.85 }), boards, 'roof foam'), { part: 'roofFoam', id: `Roof foam, layer ${i + 1}`, type: `Rigid foam under the rafters, ${t === 2 ? '2″' : '1½″'} layer`, depth: t, materials: ['roofFoam'], notes: `Foil-faced polyiso, 3½″ in two layers (about R-20), seams staggered; the inside layer's seams are taped, which makes it the airtight layer. It runs unbroken under the rafters, which the batts can't cover, and laps the ridge beam and the tops of the walls. 1×3 strapping at 16″ and the drywall screw through it into the rafters. ⚠ It must be covered by the drywall for fire safety.` });
       d += t * sec;
     });
-    add(memberMesh(new THREE.MeshStandardMaterial({ color: '#d9b98a', roughness: 0.85 }), rafters, 'rafters'), { id: 'Rafters', type: '2×10 rafters at 16″', materials: ['roofFraming'], notes: 'Shown bare here, without the batts between them, so the foam under them can be seen.' });
-    text('Batts left out here: foam under the rafters', u0 + 26, gg.slopes[0].h(28), 28);
+    add(memberMesh(new THREE.MeshStandardMaterial({ color: '#d9b98a', roughness: 0.85 }), rafters, 'rafters'), { part: 'roofBatts', id: 'Rafters', type: '2×10 rafters at 16″', materials: ['roofFraming'], notes: 'Shown bare here, without the batts between them, so the foam under them can be seen.' });
+    text('Batts left out here to show what is under them', u0 + 26, gg.slopes[0].h(28), 28, 'roofBatts');
   }
-  add(memberMesh(new THREE.MeshStandardMaterial({ color: COLORS.roof, roughness: 1 }), list, 'roof batts'), { id: 'Roof', type: 'High-density batts between the rafters, R-30', depth: 8.25, materials: ['roofBatts'], notes: '8¼″ batts in the 2×10 rafters, with a 1″ vent gap over them from the eaves to the ridge, cut round the skylights. With the 3½″ of foam under the rafters the roof comes to about R-50. ⚠ The skylights\' wells need foam round them too. Confirm the amount with the inspector.' });
+  add(memberMesh(new THREE.MeshStandardMaterial({ color: COLORS.roof, roughness: 1 }), list, 'roof batts'), { part: 'roofBatts', id: 'Roof', type: 'High-density batts between the rafters, R-30', depth: 8.25, materials: ['roofBatts'], notes: '8¼″ batts in the 2×10 rafters, with a 1″ vent gap over them from the eaves to the ridge, cut round the skylights. With the 3½″ of foam under the rafters the roof comes to about R-50. ⚠ The skylights\' wells need foam round them too. Confirm the amount with the inspector.' });
 
   // ---------- the porch floor over the heated rooms below ----------
   const J = U.floorFraming, porch = [];
   if (u0 > 20 && J) for (let x = J.x0 + 0.75; x < u0 - 1; x += J.spacing) porch.push([x + 0.8, J.top - J.depth + 0.2, J.z0, Math.min(x + J.spacing - 0.8, u0 + 6), J.top - 0.9, J.z1]);
   if (porch.length) {
-    add(boxes(porch, COLORS.floor), { id: 'Porch floor', type: 'Batts between the joists, R-38', depth: 10.25, materials: ['floorBatts'], notes: '10¼″ batts between the 2×12 joists where the open porch is over heated rooms (bedroom 1 and bath 1), under a waterproof deck. ⚠ The porch floor acts as a roof here: its waterproofing and venting are still to be designed.' });
-    text('Porch floor: R-38 batts', 75, Y, 70);
+    add(boxes(porch, COLORS.floor), { part: 'porch', id: 'Porch floor', type: 'Batts between the joists, R-38', depth: 10.25, materials: ['floorBatts'], notes: '10¼″ batts between the 2×12 joists where the open porch is over heated rooms (bedroom 1 and bath 1), under a waterproof deck. ⚠ The porch floor acts as a roof here: its waterproofing and venting are still to be designed.' });
+    text('Porch floor: R-38 batts', 75, Y, 70, 'porch');
   }
   text('Crawl space is inside the insulation', -8, -20, 130);
-  text('Second floor walls: R-21 batts', (u0 + W) / 2 - 20, Y + 50, -2);
-  text(`Roof: R-30 batts${R.foam ? ' + R-20 foam, about R-50' : ''}`, (u0 + W) / 2 + 40, gg.slopes[0].h(90), 90);
+  text('Second floor walls: R-21 batts', (u0 + W) / 2 - 20, Y + 50, -2, 'walls');
+  text(`Roof: R-30 batts${R.foam ? ' + R-20 foam, about R-50' : ''}`, (u0 + W) / 2 + 40, gg.slopes[0].h(90), 90, 'roofBatts');
   return layer;
 }
