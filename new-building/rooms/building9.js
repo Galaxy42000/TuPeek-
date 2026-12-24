@@ -22,7 +22,7 @@ import { wrapOutside, insulationView, OUT_STONE as OUT } from './exteriorFoam.js
 //  • a covered front porch the full length of the south side, 6′ deep on cedar posts, keeping
 //    snow off both entry doors; a sloped canopy over the north door;
 //  • the first floor raised 37″ over the existing slab on a post-and-beam floor, for a crawl
-//    space 30″ clear with every drain in it (rooms/crawl9.js); the porch is a raised deck with
+//    space 30″ clear with every drain in it (rooms/crawl9.js); the porch is
 //    paved, one step above the raised ground;
 //  • the screened patio upstairs (worth having in the woods) kept from version 6.
 //  Inches, plan directions, as in building.js.
