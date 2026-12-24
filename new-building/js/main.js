@@ -16,6 +16,7 @@ import { addBlueprintLines, addSectionLines, planDrawing } from './blueprint.js'
 import { gableGeometry } from './roofBuilder.js';
 import { Realism, HAZE } from './realism.js';
 import { buildingHeights, floorHeights, roomHeights, drawDims, disposeDims, dimsWidth } from './elevationDims.js';
+import { createMaterials } from './materialsPanel.js';
 import { floorStrings, crawlStrings, roofStrings, roomStrings, drawPlan, planWords } from './planDims.js';
 
 const $ = (s) => document.querySelector(s);
@@ -163,6 +164,7 @@ async function loadRoom(id) {
   if (room.hvac) room.hvac.visible = opts.hvac;
   showInsulation(entry);
   $('#wiring-toggle').hidden = !room.wiring;
+  showMaterials();
   if (room.wiring) room.wiring.visible = opts.wiring;
   const site = cfg.environment && !built.clip && !heat && room.level !== 'insulation';
   $('#env-toggle').hidden = !site;
@@ -183,6 +185,25 @@ async function loadRoom(id) {
     }
   }
   if (room.level !== 'insulation') backTo = null;
+}
+
+// The Materials box: version 9's materials list, beside the model. Its brands also show in the
+// details of what you click (window N1, a skylight …), and follow the list when it is edited.
+const hasList = () => $('#room-select').value.startsWith('v9-');
+const materials = createMaterials({
+  onChange: () => { if (selected && hasList()) select(selected); },
+  onClose: () => { $('#t-materials').checked = false; showMaterials(); },
+});
+function showMaterials() {
+  const has = hasList();
+  $('#materials-toggle').hidden = !has;
+  materials.show(has && $('#t-materials').checked);
+  if (has) materials.start();
+}
+const NO_MAKER = new Set(['windowTbd', 'storefront', 'skylight', 'glassEntryDoor']);
+function withBrand(i) {
+  const l = hasList() && materials.lineFor(i.id);
+  return l ? [l, ...(i.materials || []).filter((m) => !NO_MAKER.has(m))] : i.materials;
 }
 
 // The Insulation box: ticked, it opens the version's Insulation view (the house faded out);
@@ -498,7 +519,7 @@ function select(obj) {
   row('Bottom at', i.bottom !== undefined ? `${fmtIn(i.bottom)} above floor` : undefined);
   row('Fronts', i.fronts);
   $('#info-title').textContent = i.id;
-  $('#info-body').innerHTML = `<dl>${rows.join('')}</dl>${i.notes ? `<p class="note">${i.notes}</p>` : ''}${materialsHtml(i.materials)}`;
+  $('#info-body').innerHTML = `<dl>${rows.join('')}</dl>${i.notes ? `<p class="note">${i.notes}</p>` : ''}${materialsHtml(withBrand(i))}`;
   panel.hidden = false;
 }
 $('#info-close').addEventListener('click', () => select(null));
@@ -1006,6 +1027,7 @@ $('#t-roof').addEventListener('change', (e) => (opts.roof = e.target.checked));
 $('#t-ceiling').addEventListener('change', (e) => (opts.ceiling = e.target.checked));
 $('#t-plumbing').addEventListener('change', (e) => { opts.plumbing = e.target.checked; opts.plumbingAuto = false; applyLabelVisibility(); if (room?.plumbing) room.plumbing.visible = opts.plumbing; if (opts.blueprint && room?.level === 'crawl') setSheet(sheet, zoomedIn()); });
 $('#t-hvac').addEventListener('change', (e) => { opts.hvac = e.target.checked; opts.hvacAuto = false; applyLabelVisibility(); if (room?.hvac) room.hvac.visible = opts.hvac; });
+$('#t-materials').addEventListener('change', showMaterials);
 $('#t-insulation').addEventListener('change', (e) => toggleInsulation(e.target.checked));
 $('#t-wiring').addEventListener('change', (e) => { opts.wiring = e.target.checked; if (room?.wiring) room.wiring.visible = opts.wiring; });
 $('#t-env').addEventListener('change', (e) => { opts.env = e.target.checked; opts.envTouched = true; showEnvironment(); });
@@ -1142,4 +1164,4 @@ loadRoom(location.hash.slice(1) || ROOMS[0].id)
 // handy for debugging from the browser console; checkOverlaps() lists coplanar faces
 // that would flicker (see js/overlapCheck.js)
 const checkOverlaps = (opts) => overlapReport(room.root, { scale: 1 / IN, ...opts });
-window.tupeek = { scene, controls, setView, setSheet, checkOverlaps, get camera() { return camera; }, get room() { return room; } };
+window.tupeek = { scene, controls, setView, setSheet, checkOverlaps, select, get camera() { return camera; }, get room() { return room; } };

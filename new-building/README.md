@@ -51,6 +51,7 @@ An interactive 3D model of a new building, using the same browser viewer as the 
   - second floor (about 400 sq ft, over the west end): bedrooms 2 and 3, bath 2 (tub, skylight) and the laundry off a hall at the top of the stair; skylights over the bedrooms;
   - outside: white board-and-batten over the block and the second floor, black standing-seam roof, black windows, cedar soffits; canopies over the front and sliding doors and the back door.
 - **Exterior insulation (versions 9–11):** 3″ of rigid foam and furring outside the first floor's block, behind the stone or siding, with its own Insulation views and an Insulation checkbox, with a switch for each part (`js/insulationBuilder.js`, `palette.exteriorFoam`, `rooms/exteriorFoam.js`); see `STRUCTURE.md`.
+- **Materials list (version 9):** a Materials checkbox opens an itemized cost list beside the model, with brands, a bar for each part of the house, and quantities and prices you can change (`js/materialsPanel.js`). The list is `rooms/estimate9.js`, made with the spreadsheet by `estimate/make_v9.py`; changes people make are kept apart from it, in the page's shared data on claude.ai or in the browser elsewhere;
 - **Roof insulation (versions 9–11):** 3½″ of rigid foam under the rafters, below the R-30 batts, about R-50 in all (`rooms/roofFoam.js`).
 - **Corner flashing (versions 7–10):** every outside corner of the dark siding (the clad block, and version 10's band) has a 4″ × 4″ formed metal corner in the siding's colour, from the stone cap up to the top of the dark siding.
 

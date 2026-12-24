@@ -116,7 +116,7 @@ The same post-and-beam floor as version 11, with the same **30″ clear** under 
 
 - **Members:** as version 11's table: the spans, loads and heights are the same. The joist layout is shifted to miss these versions' drains.
 - **Stair foot:** doubled joist on a post of its own, as version 11.
-- **Block walls:** raised about 37″ if the existing walls are 10′-0″, as drawn. ⚠ The owner gives them as **8′**: from the slab that is about 5′-1″ of new block (top at 13′-1″), which is what version 9's material estimate (`estimate/make_v9.py`) prices. The same goes for versions 10 and 11. Same engineering questions as version 11.
+- **Block walls:** drawn as block to the second floor. ⚠ The owner gives the existing walls as **8′** and plans **wood framing on top of them**: the block then stops 4′-11″ above the new floor, 2×6 walls 4′-2″ high stand on it, and the second-floor joists sit on those walls in place of the ledgers. Version 9's material estimate (`estimate/make_v9.py`) is priced that way; the drawings are not changed yet. ⚠ The join is between floors, where nothing braces it against wind: the engineer has to design the reinforced cells, bolts and straps. The same goes for versions 10 and 11.
 - **Porch and stoops:** paved, 7″ below the sills and one step (6¾″ to 7¾″) above the raised ground, so no railings are needed. Version 9's porch roof now has four posts about 12′-5″ apart instead of five, to keep a footing off the sewer. ⚠ Its front beam needs sizing for the longer span.
 
 ### Drains
