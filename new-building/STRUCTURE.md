@@ -177,3 +177,10 @@ Drawn from `rooms/grading.js`; sheet A4 of `drawings/exterior-insulation.pdf`.
 
 - **Ladder framing:** 2×4s on edge at 24″ up the slope, from the first rafter inside, over the gable wall's rafter (set 3½″ lower), out to the outside rafter: 18″ (version 9), 24″ (version 10) and 12″ (version 11).
 - **Load:** at 40 psf snow and 10 psf dead, plus the outside rafter, the 24″ reach puts about 2,900 in-lb on each 2×4, about 940 psi against roughly 1,550 psi allowed for Douglas fir No. 2 (snow, repetitive). The inner end pulls up with about 180 lb. ⚠ Hangers and uplift straps to be sized by the engineer.
+
+## Gutters (version 9)
+
+- **Where:** the main roof's north and south eaves only, 43′-0″ each. Both fall 1/16″ a foot (2-11/16″) to the east end.
+- **Load:** each carries about 520 sq ft of roof, measured flat, to one 3″ × 4″ downspout at a corner of the east wall. ⚠ Installer to confirm the size and the fall.
+- **Outlets:** a solid 4″ pipe from each downspout, separate from the footing drain, comes out on stones at the foot of the east bank. ⚠ Check with the township before discharging nearer the stream.
+- **Snow:** a steep standing-seam roof sheds snow in sheets, which can tear gutters off. ⚠ Snow guards above both gutters are recommended; they are not drawn or priced.

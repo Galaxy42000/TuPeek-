@@ -879,19 +879,91 @@ export default {
      "note": ""
     },
     {
-     "id": "roofing-gutters-guards-and-downspouts",
-     "name": "Gutters, guards and downspouts",
+     "id": "roofing-gutters-6-k-style-seamless-aluminum-black",
+     "name": "Gutters, 6″ K-style seamless aluminum, black",
+     "brand": "",
+     "product": "",
+     "by": "",
+     "marks": [
+      "Gutter (north)",
+      "Gutter (south)"
+     ],
+     "qty": 91,
+     "unit": "ft",
+     "price": 4.5,
+     "basis": "My estimate",
+     "measured": 86,
+     "waste": 0.05,
+     "note": "North and south eaves of the main roof, both falling to the east end. None on the porch roof or canopy"
+    },
+    {
+     "id": "roofing-gutter-guards-6",
+     "name": "Gutter guards, 6″",
+     "brand": "The Brothers That Just Do Gutters",
+     "product": "6-ONE-18-GUARD",
+     "by": "you",
+     "marks": [
+      "Gutter guard (north)",
+      "Gutter guard (south)"
+     ],
+     "qty": 91,
+     "unit": "ft",
+     "price": 9,
+     "basis": "My estimate",
+     "measured": 86,
+     "waste": 0.05,
+     "note": "⚠ Sold through the company’s own installers and no price is published. Similar 6″ mesh guards sell for about $3 to $5.50 a foot"
+    },
+    {
+     "id": "roofing-downspouts-3-4-aluminum-black",
+     "name": "Downspouts, 3″ × 4″ aluminum, black",
+     "brand": "",
+     "product": "",
+     "by": "",
+     "marks": [
+      "Downspout (north-east)",
+      "Downspout (south-east)"
+     ],
+     "qty": 49,
+     "unit": "ft",
+     "price": 5,
+     "basis": "My estimate",
+     "measured": 44,
+     "waste": 0.1,
+     "note": "Two, down the east wall, one at each corner"
+    },
+    {
+     "id": "roofing-gutter-hangers-end-caps-elbows-straps-and-sealant",
+     "name": "Gutter hangers, end caps, elbows, straps and sealant",
      "brand": "",
      "product": "",
      "by": "",
      "marks": [],
-     "qty": 223,
-     "unit": "ft",
-     "price": 9.5,
+     "qty": 1,
+     "unit": "set",
+     "price": 290,
      "basis": "My estimate",
-     "measured": 212,
-     "waste": 0.05,
-     "note": "Main eaves, porch and four downspouts"
+     "measured": 1,
+     "waste": 0,
+     "note": "Hidden hangers every 16″ and ten elbows"
+    },
+    {
+     "id": "roofing-buried-pipe-for-the-downspouts-4-and-stone-pads",
+     "name": "Buried pipe for the downspouts, 4″, and stone pads",
+     "brand": "",
+     "product": "",
+     "by": "",
+     "marks": [
+      "Downspout outlet (north-east)",
+      "Downspout outlet (south-east)"
+     ],
+     "qty": 30,
+     "unit": "ft",
+     "price": 6,
+     "basis": "My estimate",
+     "measured": 27,
+     "waste": 0.1,
+     "note": "Solid pipe from each downspout to the foot of the east bank"
     },
     {
      "id": "roofing-snow-guards",

@@ -1,3 +1,4 @@
+import { gutters9 } from './gutters9.js';
 import v6 from './building6.js';
 import { bankSteps } from './grading.js';
 import { siteLandscape } from './landscape.js';
@@ -56,7 +57,7 @@ Object.assign(v9.roof, {
   pitch: PITCH,
   plate: U.floor + U.height + ROOF_DEPTH - PITCH * EXTU,
   overhang: 24, rake: 18, fascia: 8,
-  notes: 'Gable roof, 8-in-12, black standing-seam metal: sheds snow and leaves, no valleys. 2′ eaves and 1′-6″ rakes with cedar soffits. ⚠ Snow load for the site to be confirmed; gutters with leaf guards.',
+  notes: 'Gable roof, 8-in-12, black standing-seam metal: sheds snow and leaves, no valleys. 2′ eaves and 1′-6″ rakes with cedar soffits. ⚠ Snow load for the site to be confirmed; 6″ gutters with guards on both eaves.',
 });
 U.ceilingNotes = 'Vaulted: 9′-0″ at the north and south walls, rising with the 8-in-12 roof to about 15′-0″ under the ridge.';
 insulateRoof(v9);
@@ -125,6 +126,9 @@ v9.handrails = [];
 v9.guards = []; // (no railings: nothing here is more than 8″ above the ground)
 bankSteps(v9, 'West steps', 'w', 280.5, 48);
 bankSteps(v9, 'North steps', 'n', 330.5, 48);
+
+// 6″ gutters with guards on the main roof's two eaves, falling east, and their downspouts
+gutters9(v9);
 
 // landscaping for the site (rooms/landscape.js), with the porch
 v9.environment = siteLandscape({ porch: true, porchDepth: PORCH + OUT, trees: false, bank: v9.grading }); // (no trees: an open site)

@@ -14,6 +14,7 @@ import { buildCrawl, buildHandrails } from './crawlBuilder.js';
 import { gradedGround, gradingWalls } from './groundBuilder.js';
 import { groundAt } from '../rooms/grading.js';
 import { usePhoto, normalFromTexture, sidingTexture, shingleTexture, stoneTexture, tileTexture, speckleTexture, cmuTexture, brickTexture, riverStoneTexture, woodTexture, standingSeamTexture, grainTexture } from './materials.js';
+import { buildGutters } from './gutterBuilder.js';
 import { buildRoof, gableGeometry } from './roofBuilder.js';
 import { framingMaterial, wallFraming, blockFraming, roofFraming, gableFraming, floorFraming } from './framingBuilder.js';
 import { fmtIn, fmtFt, fmtFtIn } from './units.js';
@@ -304,6 +305,7 @@ export function buildHouse(cfg, focus) {
   if (roof) {
     root.add(roof.group);
     tag(roof.group, { id: 'Roof', type: 'Roof', materials: mats(cfg.roof.materials, 'roof'), notes: cfg.roof.notes });
+    if (cfg.roof.gutters) roof.group.add(buildGutters(cfg.roof.gutters, cfg.roofLift || 0, tag));
     if (roof.clerestory) {
       root.add(roof.clerestory);
       tag(roof.clerestory, { id: 'Clerestory', type: 'Clerestory windows', materials: ['clerestory'],
@@ -1033,7 +1035,7 @@ export function buildHouse(cfg, focus) {
       palette: { ...cfg.palette, ...(U.palette || {}) }, surfaces: { ...cfg.surfaces, ...(U.surfaces || {}) }, style: { ...cfg.style, ...(U.style || {}) },
       grade: 0, dimensions: U.dimensions || [], fireplaces: [], slabJoints: [], stoneSteps: [], plumbing: U.plumbing || [], wiring: [], decks: [], beams: [],
       vaults: [], ceilings: [], slopes: [], include: [], environment: undefined, views: undefined, fixtures: U.fixtures || [], stairs: U.stairs || [], guards: U.guards || [],
-      roof: cfg.roof && { ...cfg.roof, plate: cfg.roof.plate - Y }, footprint: U.footprint || cfg.footprint,
+      roof: cfg.roof && { ...cfg.roof, plate: cfg.roof.plate - Y }, roofLift: Y, footprint: U.footprint || cfg.footprint,
     };
     up = buildHouse(ucfg, upperRoom && focus !== 'level:2' ? focus : null);
     // the second floor's joists (shown with Framing)

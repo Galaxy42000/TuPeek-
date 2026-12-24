@@ -29,6 +29,7 @@ An interactive 3D model of a new building, using the same browser viewer as the 
   - a steeper 8-in-12 black standing-seam roof that sheds snow and leaves, with no valleys, echoing the garage;
   - grey stacked stone from the ground to the top of the porch roof (10′-6″), all the way round, and mid grey vertical metal siding above on the second floor and gables (with a black roof and cedar soffits and posts); two triangular screened windows in the west gable over the screened patio;
   - 2′ overhangs with cedar soffits;
+  - 6″ black gutters with 6-ONE-18-GUARD gutter guards on the main roof's north and south eaves, falling to 3″ × 4″ downspouts on the east wall (`rooms/gutters9.js`, `js/gutterBuilder.js`); none on the porch roof or canopy;
   - a 6′-deep covered front porch the length of the south side, on four cedar posts, its paved floor one step above the ground;
   - the first floor raised 37″ over the existing slab, as version 11's, for a crawl space 30″ clear, and every drain laid out in it (`rooms/crawl9.js`, shared with version 10; the "Crawl space and drains" view; printable sheets: `drawings/v9-v10-raised-floor-and-drains.pdf`, made by `node drawings/make9.mjs`);
   - a sloped canopy over the north door;
