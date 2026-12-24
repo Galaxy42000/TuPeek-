@@ -66,8 +66,8 @@ Tick **Blueprint** to turn the model into flat **2D drawings**, like the sheets 
 
 | Sheet | What it shows |
 | --- | --- |
-| **1st floor**, **2nd floor** | A horizontal section cut 4′-0″ above that floor, seen from straight above. Walls the cut passes through are outlined and hatched, with gaps at doors and windows; swing doors are drawn open with their swing arc; the roof's edge and ridge are dashed. Room names and sizes and the plan dimensions are labelled. |
-| **Roof plan** | The building from straight above, roof on. |
+| **1st floor**, **2nd floor** | A horizontal section cut 4′-0″ above that floor, seen from straight above. Walls the cut passes through are outlined and hatched, with gaps at doors and windows; swing doors are drawn open with their swing arc; the roof's edge and ridge are dashed. Room names and sizes and the plan dimensions are labelled. Room names and stair arrows are lettered on the drawing; with **Dimensions** on, strings along each side give the openings, the inside walls and the overall size, worked out from that floor's walls (`js/planDims.js`). |
+| **Roof plan** | The building from straight above, roof on. With **Dimensions** on: skylights, overhangs and the size of the roof. |
 | **Front**, **Back**, **Left**, **Right** | Elevations square on to each side (left and right as you face the front: `front` in `rooms/building.js`), with a ground line. In a single room's view (room menu) they are **interior elevations**: cut through the middle of the room, looking at the far wall. With **Dimensions** on they show the wall, ceiling and roof heights and the total height from the ground to the ridge, as strings of dimensions with named levels; zoom in to read them (`js/elevationDims.js`). |
 
 - Framing works on every sheet: the plan then shows the studs, or the concrete blocks, cut through instead of hatching, and so do Roof, All labels and clicking things for their details.

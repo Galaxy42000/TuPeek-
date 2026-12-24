@@ -87,10 +87,12 @@ export const dimsWidth = ({ cols, k }, names = true, DIM = sizes(k)) => DIM.firs
 
 const FONT = '"Arial Narrow", "Helvetica Neue", "Liberation Sans Narrow", Arial, sans-serif', PX = 64;
 let ink = null;
+// lines and lettering are drawn over everything else on the sheet
+export const inks = (colors) => (ink ??= [1, 0.45].map((o) => new THREE.LineBasicMaterial({ color: colors.line, toneMapped: false, transparent: true, opacity: o, depthTest: false })));
 // a line of text on a patch of the paper: a flat mesh `size` inches high
-function textMesh(text, size, { paper, line }) {
+export function textMesh(text, size, { paper, line }, bold = false) {
   const c = document.createElement('canvas'), x = c.getContext('2d');
-  const font = `500 ${PX}px ${FONT}`;
+  const font = `${bold ? 700 : 500} ${PX}px ${FONT}`;
   x.font = font;
   const w = Math.ceil(x.measureText(text).width) + 12, h = Math.round(PX * 1.12);
   c.width = w; c.height = h;
@@ -100,7 +102,8 @@ function textMesh(text, size, { paper, line }) {
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry((w / PX) * size, (h / PX) * size), new THREE.MeshBasicMaterial({ map, toneMapped: false }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry((w / PX) * size, (h / PX) * size), new THREE.MeshBasicMaterial({ map, toneMapped: false, transparent: true, depthTest: false }));
+  m.renderOrder = 1001;
   m.raycast = () => {};
   m.userData.width = (w / PX) * size;
   return m;
@@ -112,6 +115,7 @@ export function drawDims(sets, { at, turn, colors, k = 1 }) {
   const DIM = sizes(k);
   const g = new THREE.Group(), strong = [], faint = [];
   g.name = 'elevation dimensions';
+  g.renderOrder = 1000; // (over the pipes and wires, whose groups have orders of their own)
   const line = (to, u0, a, u1, b) => to.push(at(u0, a, 0), at(u1, b, 0));
   const text = (str, u, y, upright) => {
     const m = textMesh(str, DIM.text, colors);
@@ -150,9 +154,9 @@ export function drawDims(sets, { at, turn, colors, k = 1 }) {
       line(strong, u1 + r, y + lift - r, u1 + r, y + lift + r);
     });
   }
-  ink ??= [1, 0.45].map((o) => new THREE.LineBasicMaterial({ color: colors.line, toneMapped: false, transparent: o < 1, opacity: o }));
   [strong, faint].forEach((pts, i) => {
-    const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), ink[i]);
+    const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), inks(colors)[i]);
+    l.renderOrder = 1000;
     l.raycast = () => {};
     g.add(l);
   });

@@ -16,6 +16,7 @@ import { addBlueprintLines, addSectionLines, planDrawing } from './blueprint.js'
 import { gableGeometry } from './roofBuilder.js';
 import { Realism, HAZE } from './realism.js';
 import { buildingHeights, floorHeights, roomHeights, drawDims, disposeDims, dimsWidth } from './elevationDims.js';
+import { floorStrings, crawlStrings, roofStrings, roomStrings, drawPlan, planWords } from './planDims.js';
 
 const $ = (s) => document.querySelector(s);
 const viewport = $('#viewport');
@@ -595,12 +596,12 @@ function onSheet(l) {
 function applyLabelVisibility() {
   if (!room) return;
   // "Room name" off hides the room boxes (name and size) everywhere, even with All labels on
-  if (room.dimensions) room.dimensions.visible = opts.dimensions && !(opts.blueprint && ELEVATIONS.includes(sheet)); // (the elevations have their own)
-  if (room.heights) room.heights.visible = opts.blueprint && opts.dimensions && ELEVATIONS.includes(sheet);
+  if (room.dimensions) room.dimensions.visible = opts.dimensions && !opts.blueprint; // (the blueprint sheets have their own)
   // "Dimensions" off hides the dimension lines and their figures (not the stair's UP / DN)
-  const hidden = (c) => (!opts.roomNames && c.contains('room')) || (!opts.dimensions && c.contains('dimension') && !c.contains('stair'));
+  // on a blueprint the room names, stair arrows and dimensions are lettered on the drawing (js/planDims.js)
+  const hidden = (c) => (opts.blueprint && (c.contains('room') || c.contains('dimension'))) || (!opts.roomNames && c.contains('room')) || (!opts.dimensions && c.contains('dimension') && !c.contains('stair'));
   // version labels (side by side) always show
-  for (const l of room.labels) l.visible = !l.userData.outside && (l.element.classList.contains('version') || (l.element.classList.contains('ins') && !opts.blueprint && !partsOff.has('labels') && !partsOff.has(l.userData.part)) || (l.element.classList.contains('crawl') && opts.plumbing) || (l.element.classList.contains('heat') && opts.hvac)
+  for (const l of room.labels) l.visible = !l.userData.outside && (l.element.classList.contains('version') || (l.element.classList.contains('ins') && !opts.blueprint && !partsOff.has('labels') && !partsOff.has(l.userData.part)) || (l.element.classList.contains('crawl') && opts.plumbing && !(opts.blueprint && PLANS.includes(sheet))) || (l.element.classList.contains('heat') && opts.hvac)
     || (!hidden(l.element.classList) && (opts.dims || onSheet(l) || (selected !== null && labelOwner(l) === selected))));
 }
 
@@ -643,6 +644,7 @@ function blueprintMaterials(r) {
   const bp = (r.bp = { planes: base, cutMats: [] });
   const track = (m) => (bp.cutMats.push(m), m);
   bp.line = track(new THREE.LineBasicMaterial({ color: BLUEPRINT.line, toneMapped: false, clippingPlanes: base }));
+  bp.soft = track(new THREE.LineBasicMaterial({ color: BLUEPRINT.line, transparent: true, opacity: 0.3, toneMapped: false, clippingPlanes: base }));
   bp.section = new THREE.LineBasicMaterial({ color: BLUEPRINT.line, toneMapped: false, clippingPlanes: base });
   bp.fill = (src) => (fills[src.transparent ? 'glass' : src.side] ??= track(src.transparent
     ? new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, clippingPlanes: bp.planes })
@@ -658,7 +660,7 @@ function setCut(plane) {
   for (const m of bp.cutMats) { m.clippingPlanes = bp.planes; m.needsUpdate = true; }
 }
 const roomOnly = () => !!(room.clip && !room.level); // a single room, not a whole floor
-const blueprintSkip = () => [room.plumbing, room.wiring, room.hvac, room.plan?.group, room.plan2?.group, room.gradeLine, room.heights].filter(Boolean);
+const blueprintSkip = () => [room.plumbing, room.wiring, room.hvac, room.plan?.group, room.plan2?.group, room.gradeLine, room.drawn].filter(Boolean);
 
 function applyBlueprint() {
   const on = opts.blueprint;
@@ -666,10 +668,11 @@ function applyBlueprint() {
   highlight.material.color.set(on ? BLUEPRINT.highlight : DEFAULT_HIGHLIGHT);
   applyLook();
   if (!room) return;
-  if (!on) clearHeights();
+  if (!on) clearDrawn();
   const bp = on && blueprintMaterials(room);
   const skip = blueprintSkip();
-  if (on) for (const top of [room.root, room.env]) if (top) addBlueprintLines(top, { material: bp.line, skip }); // only meshes without lines yet
+  // (planting and the rest of the site in a lighter line than the building)
+  if (on) for (const top of [room.root, room.env]) if (top) addBlueprintLines(top, { material: top === room.env ? bp.soft : bp.line, skip }); // only meshes without lines yet
   const paint = (m) => {
     const d = m.userData;
     if (on) {
@@ -760,11 +763,10 @@ function ensureGradeLine() {
 // middle of the screen, so everything is clear of the control panel and the title block.
 function layoutHeights(side, f, grade, top) {
   const cfg = room.cfg, d = PLAN_OUT[side], beside = RIGHT_OF[side], r = PLAN_OUT[beside], sign = r[0] || r[1];
-  const narrow = window.innerWidth <= 640, twins = room.twinOffsets || [];
+  const twins = room.twinOffsets || [];
   const along = (x, z) => (r[0] ? x : z) * sign; // position along the view, left to right
   const e0 = Math.min(along(f.x0, f.z0), along(f.x1, f.z1)), e1 = Math.max(along(f.x0, f.z0), along(f.x1, f.z1));
-  // what sticks out past the walls on each side: roof overhangs, porch roofs and canopies
-  const past = (c, s) => (roomOnly() ? 0 : Math.max((s === 'east' || s === 'west') === (c.roof.ridge !== 'z') ? c.roof.rake ?? 0 : c.roof.overhang ?? 0, ...(c.fixtures || []).filter((x) => x.kind === 'awning' && x.facing === s).map((x) => x.depth + 6)));
+  const past = sticksOut;
   const sets = [];
   const k = roomOnly() ? 0.6 : 1;
   if (roomOnly()) sets.push({ at: e1, k, ...roomHeights(cfg, room.floor === 2, ROOMS.find((e) => e.id === $('#room-select').value)?.focus) });
@@ -784,20 +786,61 @@ function layoutHeights(side, f, grade, top) {
   if (!roomOnly()) grade -= 38; // room under the ground for the figure of a short dimension there
   const out = (d[0] ? (d[0] > 0 ? f.x1 : -f.x0) : d[1] > 0 ? f.z1 : -f.z0) + 240;
   const at = (u, y, front) => (d[0] ? new THREE.Vector3((out + front) * d[0], y, u * sign) : new THREE.Vector3(u * sign, y, (out + front) * d[1]));
-  room.heights = drawDims(sets, { at, turn: Math.atan2(d[0], d[1]), colors: BLUEPRINT, k });
-  room.root.add(room.heights);
-  // the free part of the window
-  const hud = $('#hud').getBoundingClientRect(), tb = $('#title-block').getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
-  let x0 = narrow ? 8 : hud.right + 12, y0 = narrow ? hud.bottom + 12 : 16, y1 = (tb.height ? tb.top : H) - 16;
-  if (y1 - y0 < 120) { y0 = 16; y1 = H - 16; }
+  room.drawn = drawDims(sets, { at, turn: Math.atan2(d[0], d[1]), colors: BLUEPRINT, k });
+  room.root.add(room.drawn);
+  const { W, H, x0, y0, y1 } = freeWindow();
   const left = e0 - (roomOnly() ? 0 : past(cfg, OPPOSITE[beside])), right = Math.max(...sets.map((s) => s.at + dimsWidth(s, s.names ?? true))), span = right - left;
   const s = Math.max(span / Math.max(120, W - x0 - 16), (top - grade + 16) / (y1 - y0));
   const start = x0 + Math.max(0, (W - x0 - 12 - span / s) / 2);
   return { s, across: (left + (W / 2 - start) * s) * sign, y: (grade + top) / 2 + ((y0 + y1) / 2 - H / 2) * s };
 }
-function clearHeights() {
-  if (room?.heights) disposeDims(room.heights);
-  if (room) room.heights = null;
+const zoomedIn = () => Math.abs(ortho.zoom - 1) > 0.02;
+// What a house's roof overhangs, porch roofs and canopies stick out past its walls on a side.
+function sticksOut(c, s) {
+  if (roomOnly()) return 0;
+  const gable = (s === 'east' || s === 'west') === (c.roof?.ridge !== 'z');
+  return Math.max(gable ? c.roof?.rake ?? 0 : c.roof?.[s === 'north' ? 'overhangNorth' : 'overhangSouth'] ?? c.roof?.overhang ?? 0, ...(c.fixtures || []).filter((x) => x.kind === 'awning' && x.facing === s).map((x) => x.depth + 6));
+}
+// The free part of the window for a sheet, clear of the control panel and the title block.
+function freeWindow() {
+  const narrow = window.innerWidth <= 640, hud = $('#hud').getBoundingClientRect(), tb = $('#title-block').getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
+  let x0 = narrow ? 8 : hud.right + 12, y0 = narrow ? hud.bottom + 12 : 16, y1 = (tb.height ? tb.top : H) - 16;
+  if (y1 - y0 < 120) { y0 = 16; y1 = H - 16; }
+  return { W, H, x0, x1: W - 12, y0, y1 };
+}
+// A plan sheet's own lettering: dimensions (the Dimensions checkbox) and the room names and
+// stair arrows (Room name). Returns how the sheet opens with dimensions on, or null.
+function layoutPlan(name, y) {
+  const cfg = room.cfg, twins = (cfg.twins || (cfg.twin ? [cfg.twin] : [])).map((t) => t.config), sets = [], words = [];
+  const homes = [[cfg, 0], ...(room.twinOffsets || []).map((o, i) => [twins[i], o])], level = (c) => (name === 'plan2' ? c.upper : c);
+  if (opts.dimensions && roomOnly()) {
+    const r = roomStrings(level(cfg), ROOMS.find((e) => e.id === $('#room-select').value)?.focus), f = room.bounds.floor;
+    if (r) sets.push({ ...r, clear: { north: r.box.z0 - f.z0, south: f.z1 - r.box.z1, west: r.box.x0 - f.x0, east: f.x1 - r.box.x1 } });
+  } else if (opts.dimensions) for (const [c, dx] of homes) {
+    if (!level(c)?.walls || (name === 'roof' && !c.roof)) continue;
+    const clear = Object.fromEntries(Object.keys(PLAN_OUT).map((s) => [s, room.level === 'crawl' ? 0 : sticksOut(c, s)]));
+    if (name === 'roof') { const r = roofStrings(c); sets.push({ ...r, dx, clear: { north: Math.max(0, clear.north - (c.roof.z0 - r.box.z0)), west: Math.max(0, clear.west - (c.roof.x0 - r.box.x0)) } }); continue; }
+    if (room.level === 'crawl') { sets.push({ ...crawlStrings(c), dx, clear, note: 'DIMENSIONS TO OUTSIDE FACE OF BLOCK AND CENTERS OF POSTS AND GIRDERS' }); continue; }
+    sets.push({ ...floorStrings(level(c)), dx, clear, note: homes.length > 1 ? null : `DIMENSIONS TO OUTSIDE FACE OF ${name === 'plan' ? 'BLOCK' : 'WALLS'}${name === 'plan' && c.insulationView ? ' (BEFORE FOAM AND FACING)' : ''}, EDGES OF OPENINGS AND CENTERS OF INSIDE WALLS` });
+  }
+  const p = new THREE.Vector3();
+  if (name !== 'roof') for (const l of room.labels) {
+    const c = l.element.classList, stair = c.contains('stair'), drain = c.contains('crawl');
+    if (drain ? !opts.plumbing : room.level === 'crawl' || l.userData.outside || !(stair || (c.contains('room') && opts.roomNames)) || (l.userData.level === 2) !== (name === 'plan2')) continue;
+    l.getWorldPosition(p).divideScalar(IN);
+    words.push(planWords(l.element, p.x, p.z));
+  }
+  if (!sets.length && !words.length) return null;
+  const { group, area } = drawPlan(sets, words, { colors: BLUEPRINT, y, k: roomOnly() ? 0.6 : 1 });
+  room.drawn = group;
+  room.root.add(group);
+  if (!sets.length) return null;
+  const { W, H, x0, x1, y0, y1 } = freeWindow(), s = Math.max((area.x1 - area.x0) / (x1 - x0), (area.z1 - area.z0) / (y1 - y0));
+  return { s, x: (area.x0 + area.x1) / 2 + (W / 2 - (x0 + x1) / 2) * s, z: (area.z0 + area.z1) / 2 + (H / 2 - (y0 + y1) / 2) * s };
+}
+function clearDrawn() {
+  if (room?.drawn) disposeDims(room.drawn);
+  if (room) room.drawn = null;
 }
 // what shows on the current sheet beyond the model itself
 function showSheetLayers() {
@@ -828,7 +871,7 @@ function setSheet(name, keep = false) {
   const grade = roomOnly() ? 0 : room.cfg.grade ?? 0, top = room.roof?.top ?? (room.bounds.y0 || 0) + H;
   const aspect = window.innerWidth / window.innerHeight, m = roomOnly() ? 24 : 66;
   let pos, target, half, cut = null;
-  clearHeights();
+  clearDrawn();
   updateTitleBlock(); // (the layout below keeps clear of it)
   if (PLANS.includes(name) || name === 'roof') {
     target = [cx, planFloor(name), cz];
@@ -837,6 +880,13 @@ function setSheet(name, keep = false) {
     if (PLANS.includes(name)) {
       ensurePlan(name);
       cut = new THREE.Plane(new THREE.Vector3(0, -1, 0), (planFloor(name) + CUT) * IN); // keep what is below the cut
+    }
+    room.root.updateMatrixWorld(true);
+    const L = layoutPlan(name, planFloor(name) + 1);
+    if (L) {
+      target = [L.x, target[1], L.z];
+      pos = [L.x, pos[1], L.z + 0.01];
+      half = (L.s * window.innerHeight) / 2 / 1.08;
     }
   } else {
     const d = PLAN_OUT[sheetSide(name)], wide = d[0] ? fd : fw, deep = d[0] ? fw : fd, cy = (grade + top) / 2;
@@ -949,12 +999,12 @@ function showAwnings() {
   for (const a of room?.awnings || []) a.visible = opts.awnings;
 }
 $('#t-awnings').addEventListener('change', (e) => { opts.awnings = e.target.checked; showAwnings(); });
-$('#t-roomnames').addEventListener('change', (e) => { opts.roomNames = e.target.checked; applyLabelVisibility(); });
-$('#t-dimensions').addEventListener('change', (e) => { opts.dimensions = e.target.checked; if (opts.blueprint && ELEVATIONS.includes(sheet)) setSheet(sheet, Math.abs(ortho.zoom - 1) > 0.02); else applyLabelVisibility(); /* (zoomed in: stay there) */ });
+$('#t-roomnames').addEventListener('change', (e) => { opts.roomNames = e.target.checked; if (opts.blueprint) setSheet(sheet, zoomedIn()); else applyLabelVisibility(); });
+$('#t-dimensions').addEventListener('change', (e) => { opts.dimensions = e.target.checked; if (opts.blueprint) setSheet(sheet, zoomedIn()); else applyLabelVisibility(); /* (zoomed in: stay there) */ });
 $('#t-cutaway').addEventListener('change', (e) => (opts.cutaway = e.target.checked));
 $('#t-roof').addEventListener('change', (e) => (opts.roof = e.target.checked));
 $('#t-ceiling').addEventListener('change', (e) => (opts.ceiling = e.target.checked));
-$('#t-plumbing').addEventListener('change', (e) => { opts.plumbing = e.target.checked; opts.plumbingAuto = false; applyLabelVisibility(); if (room?.plumbing) room.plumbing.visible = opts.plumbing; });
+$('#t-plumbing').addEventListener('change', (e) => { opts.plumbing = e.target.checked; opts.plumbingAuto = false; applyLabelVisibility(); if (room?.plumbing) room.plumbing.visible = opts.plumbing; if (opts.blueprint && room?.level === 'crawl') setSheet(sheet, zoomedIn()); });
 $('#t-hvac').addEventListener('change', (e) => { opts.hvac = e.target.checked; opts.hvacAuto = false; applyLabelVisibility(); if (room?.hvac) room.hvac.visible = opts.hvac; });
 $('#t-insulation').addEventListener('change', (e) => toggleInsulation(e.target.checked));
 $('#t-wiring').addEventListener('change', (e) => { opts.wiring = e.target.checked; if (room?.wiring) room.wiring.visible = opts.wiring; });
