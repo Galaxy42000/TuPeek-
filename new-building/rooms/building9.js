@@ -3,6 +3,7 @@ import { siteLandscape } from './landscape.js';
 import { raiseFloor } from './crawl9.js';
 import { heat9 } from './heat9.js';
 import { flight } from './crawlShared.js';
+import { wrapOutside, OUT_STONE as OUT } from './exteriorFoam.js';
 
 // ============================================================================
 //  3088 DELPS — VERSION 9: designed for the site. The existing block cottage sits in
@@ -42,7 +43,7 @@ Object.assign(v9.palette, {
   roofUnder: '#b98654',
   // grey stacked stone from the ground up to the top of the front porch roof (set below), under
   // a slim stone cap
-  wainscot: { height: 124, cap: 2, depth: 3, tint: '#c9ced3', capColor: '#9fa3a6' },
+  wainscot: { height: 124, cap: 2, depth: 2, tint: '#c9ced3', capColor: '#9fa3a6' },
 });
 v9.surfaces = { ...v9.surfaces, siding: ['metalSidingLight'], masonry: ['stoneVeneerV9'] };
 
@@ -98,36 +99,42 @@ v9.palette.wainscot.height = south.bottom + south.thickness + south.slope * sout
 }
 
 // the first floor raised over the crawl space (after everything placed from the old floor)
-raiseFloor(v9, { veneer: v9.palette.wainscot.depth, roofAt: (z) => v9.roof.plate + PITCH * Math.min(z, D - z) });
+raiseFloor(v9, { veneer: OUT, roofAt: (z) => v9.roof.plate + PITCH * Math.min(z, D - z) });
+
+// rigid insulation outside the block, behind the stone; the front porch moves out with the
+// stone's face, so it stays 6′-0″ deep
+wrapOutside(v9, { high: OUT });
+south.depth = PORCH;
+const DF = D + OUT;
 
 // the porch deck, 7″ below the door sills and 34″ above the ground: high enough to need a
 // railing, with steps at the west end (toward the parking spur) and at the front, east of
 // the sewer line; and a stoop at the north door
 const PF = -7, G = v9.grade;
 const west = flight({ id: 'Porch (west)', at: [12, 280.5], dir: [-1, 0], width: 45, top: PF, grade: G, n: 5 });
-const front = flight({ id: 'Porch (front)', at: [283, D + PORCH], dir: [0, 1], width: 54, top: PF, grade: G, n: 5 });
+const front = flight({ id: 'Porch (front)', at: [283, DF + PORCH], dir: [0, 1], width: 54, top: PF, grade: G, n: 5 });
 const back = flight({ id: 'North stoop', at: [330.5, -42], dir: [0, -1], width: 60, top: PF, grade: G, n: 5 });
 v9.stoneSteps = [
   ...(v9.stoneSteps || []),
-  { id: 'Front porch deck', type: 'Porch deck', material: 'deck', materials: ['raisedPorch'], box: [12, D, 468, D + PORCH], top: PF,
+  { id: 'Front porch deck', type: 'Porch deck', material: 'deck', materials: ['raisedPorch'], box: [12, DF, 468, DF + PORCH], top: PF,
     notes: 'The covered porch\'s floor, 38′ × 6′-0″, 7″ below the door sills. Framed rather than poured, because the sewer runs under it at 20′-0″: footings kept 3′ either side of the pipe, so the line can still be dug up. ⚠ Assumed ground level.' },
   ...west.steps, ...front.steps,
-  { id: 'North stoop', type: 'Stoop', material: 'deck', materials: ['raisedPorch'], box: [300.5, -42, 360.5, 0], top: PF, notes: 'At the north door, 5′-0″ × 3′-6″, 7″ below the sill.' },
+  { id: 'North stoop', type: 'Stoop', material: 'deck', materials: ['raisedPorch'], box: [300.5, -42, 360.5, -OUT], top: PF, notes: 'At the north door, 5′-0″ × 3′-0″, 7″ below the sill.' },
   ...back.steps,
 ];
 v9.handrails = [...west.rails, ...front.rails, ...back.rails];
 const railing = (id, from, to) => ({ id, style: 'rail', from, to, base: PF, height: 36, notes: 'Black steel railing, flat top rail and horizontal bars 3½″ apart, 36″ high: the platform is more than 30″ above the ground.' });
-const RZ = D + PORCH - 5.75;
+const RZ = DF + PORCH - 5.75;
 v9.guards = [
   railing('Porch railing (front, west part)', [16.75, RZ], [256, RZ]), railing('Porch railing (front, east part)', [310, RZ], [463.25, RZ]),
-  railing('Porch railing (east end)', [463.25, D + 4], [463.25, RZ]), railing('Porch railing (west end)', [16.75, D + 4], [16.75, 258]),
-  railing('Stoop railing (north, west)', [302.5, -42], [302.5, -4]), railing('Stoop railing (north, east)', [358.5, -42], [358.5, -4]),
+  railing('Porch railing (east end)', [463.25, DF + 2], [463.25, RZ]), railing('Porch railing (west end)', [16.75, DF + 2], [16.75, 258]),
+  railing('Stoop railing (north, west)', [302.5, -42], [302.5, -OUT - 2]), railing('Stoop railing (north, east)', [358.5, -42], [358.5, -OUT - 2]),
 ];
 
 // landscaping for the site (rooms/landscape.js), with the porch
-v9.environment = siteLandscape({ porch: true, porchDepth: PORCH, trees: false, tanks: true }); // (no trees: an open site)
+v9.environment = siteLandscape({ porch: true, porchDepth: PORCH + OUT, trees: false, tanks: true }); // (no trees: an open site)
 
 // heating, cooling and hot water
-heat9(v9, { veneer: v9.palette.wainscot.depth, coverColor: '#77787a' });
+heat9(v9, { veneer: OUT, coverColor: '#77787a' });
 
 export default v9;

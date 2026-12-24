@@ -126,6 +126,17 @@ The same post-and-beam floor as version 11, with the same **30″ clear** under 
 - **Laundry and kitchen:** the washer's 2″ stack comes down in the kitchen's south-east corner. It and the sink share a 3″ line along the south wall, clear of the floor hatch.
 - **Version 10:** ⚠ the bath vent ends within 10′ of the clerestory, so those windows have to be fixed.
 
+## Insulation outside the block (versions 9, 10 and 11)
+
+Drawn on the first floor's walls (the foam and furring show under the Framing checkbox) and in `drawings/exterior-insulation.pdf` (made by `node drawings/makeInsulation.mjs`); the numbers are in `rooms/exteriorFoam.js`. From the block out:
+
+- **Coating:** fluid-applied, waterproof and airtight, on the block.
+- **Foam:** 3″ rigid in two layers, seams staggered and taped, about R-17. Polyiso, with XPS from 12″ above the ground down. It runs from 2′ below the ground, or the footing, up past the second floor's edge, so it also insulates the crawl space.
+- **Furring:** vertical 1×4 at 16″, screwed through the foam into the block; the ¾″ gap drains.
+- **Facing:** thin stone (15 lb per sq ft or less) on cement board, 5¾″ out from the block in all (version 9, and version 10's base); siding, 4½″ out (version 11, and version 10 above its base).
+- **Termites:** the 6″ of foam above the ground is a removable strip behind a metal cover.
+- ⚠ The screws through the foam, any steel angle under the stone, the footing's depth and the insulation level need an engineer, the stone supplier and the inspector.
+
 ## Heating, cooling and hot water (versions 9, 10 and 11)
 
 A concept layout, drawn in the "Heating and cooling" view and by the Heating checkbox. The numbers are in `rooms/heat9.js`, `rooms/heat11.js` and `rooms/heatShared.js`. ⚠ The installer has to size it with Manual J, S and D.

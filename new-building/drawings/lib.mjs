@@ -54,7 +54,7 @@ export function S1(C, o) {
     '#MEMBERS (Douglas fir-larch No. 2)', 'Joists: 2×6 at 16″ o.c., 6′-3″ spans, in LUS26 or equal hangers. 46% stressed.', `Beams A and B: 4×6, posts at ${ft(xs[1] - xs[0])}. 79% stressed. Splice over posts only.`, 'Ledgers: pressure-treated 2×6, ⅝″ anchors at 32″ o.c. in grouted cells.', `Posts: 16 pressure-treated 4×4 on 12″ × 12″ × 8″ piers, about 2,000 lb each, and one more under the stair foot (about 615 lb).`, 'Design loads: 40 psf live, 20 psf dead.',
     '#WHY THIS LAYOUT', 'One beam line overstresses 2×6 joists (104%). 2×4 joists would save 2″ more but sit at 99%, with a springy floor.', 'The second floor spans wall to wall, so only the foot of the stair bears on this floor.',
     '#SLAB', 'Core the slab at several posts. Needs 3½″ of sound concrete; soil pressure is then about 800 psf. Otherwise pour 16″ × 16″ × 12″ footings.', '10-mil vapour barrier, sealed to the walls.',
-    '#CRAWL SPACE', 'Unvented and conditioned: insulate the block walls (R-15 continuous), supply air at 1 cfm per 50 sq ft (16 cfm). Keeps the drains from freezing.', o.crawlNote,
+    '#CRAWL SPACE', 'Unvented and conditioned: the foam outside the block insulates it (see the insulation sheets); supply air at 1 cfm per 50 sq ft (16 cfm). Keeps the drains from freezing.', o.crawlNote,
     '#WALLS', o.wallNote], 60);
   // section, looking west, 1/2″ = 1′
   const k = 50 / 12, ox = 150, oy = 986 - (RAISE + 4) * k, X = (z) => ox + z * k, Y = (y) => oy - y * k; // z across, y up
@@ -64,16 +64,17 @@ export function S1(C, o) {
   q += R(0, G - 8, EXT, 6, 'wall') + R(D - EXT, G - 8, D, 6, 'wall') + R(EXT, G, D - EXT, -RAISE, 'conc');
   q += R(EXT, -0.75, D - EXT, 0, 'oak') + R(EXT, -1.5, D - EXT, -0.75, 'ply') + R(EXT, -7, D - EXT, -1.5, 'jside') + R(EXT, -7, EXT + 1.5, -1.5, 'led') + R(D - EXT - 1.5, -7, D - EXT, -1.5, 'led');
   for (const z of C.girders) q += R(z - 1.75, -7, z + 1.75, -1.5, 'g') + R(z - 1.75, 8 - RAISE, z + 1.75, -7, 'post') + R(z - 6, -RAISE, z + 6, 8 - RAISE, 'pier');
-  q += Array.from({ length: o.porch.risers }, (_, i) => R(D + (i ? o.porch.depth + 11 * (i - 1) : 0), G, D + o.porch.depth + 11 * i, -7 - ((RAISE - 3) / o.porch.risers) * i, 'step')).join('');
+  q += R(-3, G - 8, 0, 6, 'foam') + R(D, G - 8, D + 3, 6, 'foam') + R(-o.out, G + 6, -3, 6, 'step') + R(D + 3, G + 6, D + o.out, 6, 'step'); // rigid insulation and its facing
+  q += Array.from({ length: o.porch.risers }, (_, i) => R(D + (i ? o.porch.depth + 11 * (i - 1) : o.out), G, D + o.porch.depth + 11 * i, -7 - ((RAISE - 3) / o.porch.risers) * i, 'step')).join('');
   const [t0, t1] = o.drain; q += `<polyline points="${X(t0[0])},${Y(t0[1])} ${X(t1[0])},${Y(t1[1])}" class="waste" stroke-width="${3.5 * k}" opacity=".55"/><polyline points="${X(212)},${Y(-15.6)} ${X(212)},${Y(G - 7)}" class="waste" stroke-width="${4.5 * k}" opacity=".55"/>`;
-  q += dim(X(120), Y(-RAISE), X(120), Y(0), `${RAISE}″`, -6) + dim(X(140), Y(-RAISE), X(140), Y(-7), `${RAISE - 7}″ clear`, -6) + dim(X(-8), Y(G), X(-8), Y(0), `${RAISE + 4}″ ±`, -6);
+  q += dim(X(120), Y(-RAISE), X(120), Y(0), `${RAISE}″`, -6) + dim(X(140), Y(-RAISE), X(140), Y(-7), `${RAISE - 7}″ clear`, -6) + dim(X(-12), Y(G), X(-12), Y(0), `${RAISE + 4}″ ±`, -6);
   q += text(X(48), Y(-21), '3″ drain, ¼″ per foot', 'lb') + text(X(EXT + 50), Y(3), 'FINISHED FIRST FLOOR 0′-0″', 'lb') + text(X(56), Y(-RAISE - 3.2), `EXISTING SLAB −${RAISE}″`, 'xs') + text(X(D + 10), Y(-4), o.porch.text, 't') + text(X(D + 4), Y(G - 3.5), 'Ground (assumed)', 'xs');
   return sheet('S1', 'Raised floor framing', 'Plan ¼″ = 1′-0″ on 17 × 11 paper', s + q, o.name);
 }
 
 const css = `@page{size:17in 11in;margin:0}body{margin:0}svg{width:17in;height:11in;display:block;page-break-after:always;font-family:'Helvetica Neue',Arial,sans-serif}svg:last-child{page-break-after:auto}
 line,rect,polyline{fill:none;stroke:#222;stroke-width:1;vector-effect:none}.b{stroke-width:1.6}.wall{fill:#c9ccd0;stroke-width:1.4}.in{fill:#fff;stroke-width:.8}.w2{fill:#eceef0;stroke-width:.8}.wet{fill:#cfe3f5;stroke-width:1}
-.j{fill:#f0dfc2;stroke:#8a6a3a;stroke-width:.6}.jl{stroke:#b9b9b9;stroke-width:1.6}.jside{fill:#f6ead4;stroke:#8a6a3a;stroke-width:.6}.led{fill:#cfcb97;stroke:#6b6a35;stroke-width:.6}.g{fill:#d9a968;stroke:#6b4a1e;stroke-width:.9}.pier{fill:#dcdcd8;stroke:#555;stroke-width:.8}.post{fill:#8a5a2b;stroke:#3d2712;stroke-width:.7}.conc{fill:#d5d5d1}.oak{fill:#c9a97c;stroke-width:.4}.ply{fill:#e6d3ae;stroke-width:.4}.step{fill:#e7e3dd;stroke-width:.7}
+.j{fill:#f0dfc2;stroke:#8a6a3a;stroke-width:.6}.jl{stroke:#b9b9b9;stroke-width:1.6}.jside{fill:#f6ead4;stroke:#8a6a3a;stroke-width:.6}.led{fill:#cfcb97;stroke:#6b6a35;stroke-width:.6}.g{fill:#d9a968;stroke:#6b4a1e;stroke-width:.9}.pier{fill:#dcdcd8;stroke:#555;stroke-width:.8}.post{fill:#8a5a2b;stroke:#3d2712;stroke-width:.7}.conc{fill:#d5d5d1}.oak{fill:#c9a97c;stroke-width:.4}.ply{fill:#e6d3ae;stroke-width:.4}.foam{fill:#bcd6e8;stroke:#4a7da3;stroke-width:.6}.step{fill:#e7e3dd;stroke-width:.7}
 .hatch{fill:#fff;stroke-dasharray:4 3}.cut{stroke:#b3261e;stroke-width:1.6;stroke-dasharray:6 4}.ghost{stroke:#bbb;stroke-width:.7}.fx{fill:#fff;stroke:#444;stroke-width:1}.lev{stroke:#b5bcc4;stroke-width:1;stroke-dasharray:5 4}.e{stroke-width:2;stroke:#5a7a3a}
 .waste{stroke:#2f8f57;stroke-linecap:round}.vent{stroke:#e09a2b;stroke-linecap:round}.old{stroke:#8a5a3a}.cold{stroke:#2a62d6}.waste,.vent,.old,.cold{stroke-width:attr(stroke-width)}
 .vd{fill:#e09a2b;stroke:#8a5a10}.stk{fill:#2f8f57;stroke:#14532d}.co{fill:#fff;stroke:#14532d;stroke-width:1.4}.cot{font-size:7.5px;font-weight:700;fill:#14532d}.tagb{fill:#fff;stroke:#14532d;stroke-width:.8}.tg{font-size:10px;fill:#14532d;font-weight:600}

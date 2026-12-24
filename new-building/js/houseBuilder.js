@@ -487,13 +487,18 @@ export function buildHouse(cfg, focus) {
       const gb = Math.min(0, grade - 0.6);
       const lowTop = lowRoof && spec.exterior ? (lx) => { const [x, z] = toWorld(lx, -t); return x > LR.x0 + 0.5 ? Math.max(H, lowRoof.heightAt(x, z) - lowRoof.under) : H; } : null;
       const topAt = roof && spec.exterior ? (lx) => roof.heightAt(...toWorld(lx, -t)) - (roof.under ?? 0) : lowTop; // (under a lower roof: up to it)
+      // palette.exteriorFoam: { depth, furring, facing, base, out }: rigid insulation outside the
+      // block, furring, then siding (or the stone below) out to `out` from the block; a metal
+      // cover over a removable strip `base` high at the ground, and a sloped flashing on top
+      const foam = spec.exterior ? cfg.palette.exteriorFoam : null, behind = foam ? foam.depth + foam.furring : 0;
+      const clad0 = foam ? grade + foam.base : gb;
       fin.add(masonryWall(spec.exterior ? [M.cmuOut, M.cmuIn, M.cmuOut] : [M.cmuIn, M.cmuIn, M.cmuIn], L, t, gb, H, ops, topAt)); // (outside walls' ends and top match their outside face)
       // stone wainscot on an outside wall (palette.wainscot: { height, cap, depth, color }):
       // stacked stone veneer from the ground up to `height` above the floor, broken at doors,
       // under a projecting stone cap; the wall's own finish carries on above
       const ws = cfg.palette.wainscot;
       if (ws && spec.exterior) {
-        const sd = ws.depth ?? 2, top = ws.height ?? 33, capH = ws.cap ?? 3;
+        const sd = behind + (ws.depth ?? 2), top = ws.height ?? 33, capH = ws.cap ?? 3, gb = clad0; // (over the insulation, if any)
         // run past the corners so the veneer wraps round them (walls along z start inside the others)
         const e = (fr.along === 'z' ? t : 0) + sd;
         // kind 'brick': modular brick (8″ × 2⅔″ courses) in ws.color with ws.mortar joints;
@@ -523,9 +528,40 @@ export function buildHouse(cfg, focus) {
           ? { id: `${spec.id} (brick wainscot)`, type: 'Brick wainscot', height: top - grade, materials: ['brickWainscot'],
             notes: `Brick veneer from the ground to ${fmtIn(top)} above the floor, under a ${fmtIn(capH)} cast stone cap; the siding starts above it.` }
           : { id: `${spec.id} (stone wainscot)`, type: 'Stone wainscot', height: top - grade, materials: ['stoneWainscot'],
-            notes: `Stacked stone veneer from the ground to ${fmtIn(top)} above the floor, under a ${fmtIn(capH)} stone cap; the siding starts above it.` });
+            notes: `${foam ? 'Thin stacked stone veneer on cement board, over furring and rigid insulation,' : 'Stacked stone veneer'} from the ground to ${fmtIn(top)} above the floor, under a ${fmtIn(capH)} stone cap; the siding starts above it.` });
       }
-      if (spec.exterior && cfg.palette.cmuClad) cladRuns.push({ along: fr.along, t, a: toWorld(0, -t), b: toWorld(L, -t), out: outward(), y0: ws ? (ws.height ?? 33) + (ws.cap ?? 3) : gb, y1: H, s: 0 });
+      if (foam) {
+        const wrap = (parent, m, d, y0, y1, holes) => { // a layer from the block's face out to d, wrapped round the corners
+          const e = (fr.along === 'z' ? t : 0) + d, w = masonryWall([m, m, m], L + 2 * e, d, y0, y1, holes ? ops.filter((o) => o.bottom + o.height < y1).map((o) => ({ ...o, start: o.start + e, bottom: Math.max(o.bottom, y0 + 0.05), height: o.bottom + o.height - Math.max(o.bottom, y0 + 0.05) })) : [], null);
+          w.position.set(-e, 0, -t - d);
+          parent.add(w);
+          return w;
+        };
+        M.foamCover ??= std('#4a4d50', 0.5, 0.3);
+        const skin = new THREE.Group();
+        fin.add(skin);
+        wrap(skin, M.foamCover, behind, gb, clad0);
+        if (!ws || (ws.height ?? 33) < H) {
+          wrap(skin, M.cmuOut, foam.out, clad0, H, true);
+          M.cornerFlash ??= std(shade(cfg.palette.cmuClad || '#34383c', -0.02), 0.45, 0.35);
+          const e = (fr.along === 'z' ? t : 0) + foam.out + 0.5;
+          addBox(skin, M.cornerFlash, -e, H, -t - foam.out - 0.5, L + 2 * e, 0.75, foam.out + 0.5); // flashing over the top edge
+        }
+        // under the Framing checkbox: the foam and its furring strips, in place of the facing
+        const layer = new THREE.Group(), e = (fr.along === 'z' ? t : 0) + foam.depth;
+        M.foam ??= std('#a9c7dc', 0.9);
+        wrap(layer, M.foam, foam.depth, gb, H, true);
+        for (let x = -e + 0.5; x < L + e - 3; x += 16) {
+          const cut = ops.filter((o) => o.start < x + 3.5 && o.start + o.width > x).map((o) => [o.bottom, o.bottom + o.height]).sort((p, q) => p[0] - q[0]);
+          let y = clad0;
+          for (const [b, h] of [...cut, [H, H]]) { if (b - y > 1) addBox(layer, FM, x, y, -t - behind, 3.5, b - y, foam.furring); y = Math.max(y, h); }
+        }
+        layer.visible = false;
+        g.add(layer);
+        framingLayers.push(layer);
+        tag(layer, { id: `${spec.id} (insulation)`, type: 'Rigid insulation, outside', depth: foam.depth, materials: ['exteriorFoam'], notes: `${fmtIn(foam.depth)} of rigid foam over the block, from below the ground to the top of the block, with 1×4 furring strips at 16″ screwed through it. The bottom ${fmtIn(foam.base)} above the ground is a removable strip behind a metal cover, so the block can be checked for termites.` });
+      }
+      if (spec.exterior && cfg.palette.cmuClad) cladRuns.push({ along: fr.along, t, a: toWorld(0, -t), b: toWorld(L, -t), out: outward(), y0: ws ? (ws.height ?? 33) + (ws.cap ?? 3) : clad0, y1: H, s: foam ? foam.out : 0 });
       const blocks = blockFraming(M.cmuBlock, L, t, H, ops, topAt, grade);
       blocks.visible = false;
       g.add(blocks);
@@ -596,7 +632,7 @@ export function buildHouse(cfg, focus) {
       const og = new THREE.Group();
       g.add(og);
       if (o.type === 'screen') IB.screenOpening(og, ctx, I, o, t);
-      else if (cmu || (vaulted && spec.exterior)) masonryOpening(og, M, o, t);
+      else if (cmu || (vaulted && spec.exterior)) masonryOpening(og, M, o, t, cmu && spec.exterior ? cfg.palette.exteriorFoam?.out : 0);
       else F.opening(og, ctx, o, t);
       if (!spec.exterior && o.type !== 'opening' && o.casing !== false) backCasing(og, M, o, t);
       if (o.type === 'door') doorLeaf(og, ctx, o, t);
@@ -1255,14 +1291,17 @@ function wallBox(parent, mat, x, y, z, w, h, d) {
 // A door or window in a concrete block wall: a frame lining the opening through the wall
 // (hollow metal at doors, the window's aluminium frame at windows); windows get their
 // frame, mullions and glass in the middle of the wall and a precast sill outside.
-function masonryOpening(parent, M, o, t) {
+// ext: insulation and facing outside the wall: the frame's lining runs out through them, and
+// the window sits at the block's outside edge, where the foam laps its frame.
+function masonryOpening(parent, M, o, t0, ext = 0) {
+  const t = t0 + ext;
   const { start: x, width: w, bottom: y, height: h } = o, Fm = M.frame;
   addBox(parent, Fm, x, y + h - 0.75, -t, w, 0.75, t, { cast: false });
   addBox(parent, Fm, x, y, -t, 0.75, h, t, { cast: false });
   addBox(parent, Fm, x + w - 0.75, y, -t, 0.75, h, t, { cast: false });
   if (o.type !== 'window') return;
   addBox(parent, Fm, x, y, -t, w, 0.75, t, { cast: false });
-  const fw = 1.75, fd = 4, fz = -t / 2 - fd / 2;
+  const fw = 1.75, fd = 4, zw = ext ? -t0 + 2 : -t / 2, fz = zw - fd / 2;
   addBox(parent, Fm, x + 0.75, y + 0.75, fz, fw, h - 1.5, fd);
   addBox(parent, Fm, x + w - 0.75 - fw, y + 0.75, fz, fw, h - 1.5, fd);
   addBox(parent, Fm, x + 0.75 + fw, y + 0.75, fz, w - 1.5 - 2 * fw, fw, fd);
@@ -1270,8 +1309,8 @@ function masonryOpening(parent, M, o, t) {
   const [cols, rows] = o.grid || [1, 1];
   for (let c = 1; c < cols; c++) addBox(parent, Fm, x + (w * c) / cols - 1, y + 0.75 + fw, fz, 2, h - 1.5 - 2 * fw, fd);
   for (let r = 1; r < rows; r++) addBox(parent, Fm, x + 0.75 + fw, y + (h * r) / rows - 1, fz, w - 1.5 - 2 * fw, 2, fd);
-  addBox(parent, M.glass, x + 0.75 + fw, y + 0.75 + fw, -t / 2 - 0.05, w - 1.5 - 2 * fw, h - 1.5 - 2 * fw, 0.1, { cast: false });
-  if (y > 0) addBox(parent, M.stoneStep, x - 2, y - 2.5, -t - 1.5, w + 4, 2.5, t / 2 + 1.5); // precast concrete sill
+  addBox(parent, M.glass, x + 0.75 + fw, y + 0.75 + fw, zw - 0.05, w - 1.5 - 2 * fw, h - 1.5 - 2 * fw, 0.1, { cast: false });
+  if (y > 0) addBox(parent, M.stoneStep, x - 2, y - 2.5, -t - 1.5, w + 4, 2.5, t + zw + 1.5); // precast concrete sill
 }
 
 // Outside of a window or door in an exterior wall: white casing on the siding, and the

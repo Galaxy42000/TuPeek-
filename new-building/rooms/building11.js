@@ -1,6 +1,7 @@
 import v1 from './building.js';
 import { crawl, drains, layout, RAISE } from './crawl11.js';
 import { flight } from './crawlShared.js';
+import { wrapOutside, OUT_SIDING as OUT } from './exteriorFoam.js';
 import { heat11 } from './heat11.js';
 
 // ============================================================================
@@ -185,17 +186,17 @@ const PF = -7, GR = v11.grade;
 const south = flight({ id: 'South', at: [258, D + 54], dir: [0, 1], width: 188, top: PF, grade: GR, n: 5 });
 const north = flight({ id: 'North', at: [418, -42], dir: [0, -1], width: 60, top: PF, grade: GR, n: 5 });
 v11.stoneSteps = [
-  { id: 'South porch', type: 'Porch platform', material: 'deck', materials: ['raisedPorch'], box: [164, D, 352, D + 54], top: PF,
-    notes: 'One platform for the front door and the slider, 15′-8″ × 4′-6″, 7″ below the sills. The sewer runs under it at x = 20′-0″: a framed platform, its footings kept 3′ either side of the pipe, so the line can still be dug up. ⚠ Assumed ground level.' },
+  { id: 'South porch', type: 'Porch platform', material: 'deck', materials: ['raisedPorch'], box: [164, D + OUT, 352, D + 54], top: PF,
+    notes: 'One platform for the front door and the slider, 15′-8″ × 4′-1″, 7″ below the sills. The sewer runs under it at x = 20′-0″: a framed platform, its footings kept 3′ either side of the pipe, so the line can still be dug up. ⚠ Assumed ground level.' },
   ...south.steps,
-  { id: 'North stoop', type: 'Stoop', material: 'deck', materials: ['raisedPorch'], box: [388, -42, 448, 0], top: PF, notes: 'At the back door, 5′-0″ × 3′-6″, 7″ below the sill.' },
+  { id: 'North stoop', type: 'Stoop', material: 'deck', materials: ['raisedPorch'], box: [388, -42, 448, -OUT], top: PF, notes: 'At the back door, 5′-0″ × 3′-1″, 7″ below the sill.' },
   ...north.steps,
 ];
 v11.handrails = [...south.rails, ...north.rails];
 const railing = (id, from, to) => ({ id, style: 'rail', from, to, base: PF, height: 36, notes: 'Black steel railing, 36″ high: the platform is more than 30″ above the ground.' });
 v11.guards = [
-  railing('Porch railing (west)', [166, D + 4], [166, D + 54]), railing('Porch railing (east)', [350, D + 4], [350, D + 54]),
-  railing('Stoop railing (west)', [390, -42], [390, -4]), railing('Stoop railing (east)', [446, -42], [446, -4]),
+  railing('Porch railing (west)', [166, D + OUT + 2], [166, D + 54]), railing('Porch railing (east)', [350, D + OUT + 2], [350, D + 54]),
+  railing('Stoop railing (west)', [390, -42], [390, -OUT - 2]), railing('Stoop railing (east)', [446, -42], [446, -OUT - 2]),
 ];
 v11.beams = []; v11.vaults = []; v11.ceilings = []; v11.slopes = []; v11.decks = [];
 
@@ -293,6 +294,9 @@ U.guards = [];
 U.stairLabel = { text: 'DN →', at: [180, 28] };
 
 // heating, cooling and hot water
-heat11(v11, { roofAt: layout.roofAt, coverColor: '#e2e0da' });
+// rigid insulation outside the block, behind the siding
+wrapOutside(v11, { high: OUT });
+{ const cd = v11.fixtures.find((f) => f.id === 'Crawl space door'); cd.z -= OUT; cd.depth += OUT; }
+heat11(v11, { out: OUT, roofAt: layout.roofAt, coverColor: '#e2e0da' });
 
 export default v11;

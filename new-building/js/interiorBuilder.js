@@ -333,12 +333,12 @@ export function fixture(g, ctx, I, it) {
       }
       const rodTop = it.rodTop ?? b + 34, n = Math.max(2, Math.round(w / 96) + 1);
       for (let i = 0; i < n; i++) {
-        const x = 6 + ((w - 12) * i) / (n - 1), a = new THREE.Vector3(x, b + hf - 0.5, d - 3), e = new THREE.Vector3(x, rodTop, 0.5);
+        const x = 6 + ((w - 12) * i) / (n - 1), a = new THREE.Vector3(x, b + hf - 0.5, d - 3), back = it.rodBack ?? 0, e = new THREE.Vector3(x, rodTop, 0.5 - back); // rodBack: how far the wall up there stands back from the one the canopy is on
         const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, a.distanceTo(e), 10), I.blackMetal);
         rod.position.copy(a).lerp(e, 0.5);
         rod.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), e.clone().sub(a).normalize());
         g.add(rod);
-        addBox(g, I.blackMetal, x - 1.5, rodTop - 1.5, 0, 3, 3, 0.75); // wall plate
+        addBox(g, I.blackMetal, x - 1.5, rodTop - 1.5, -back, 3, 3, 0.75); // wall plate
       }
       break;
     }

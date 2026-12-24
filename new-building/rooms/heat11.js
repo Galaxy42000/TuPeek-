@@ -3,7 +3,7 @@ import { W, D, FLOOR2 } from './crawlShared.js';
 import { GAS, WATER, SOFFIT, NOTES, duct, trunk, line, unit, plenum, register, outdoorUnit, propane, cover, installHeat, hallSupports } from './heatShared.js';
 
 const F2 = FLOOR2, SY = F2 + SOFFIT.bottom, DY = F2 + SOFFIT.duct, DUCT = -12.7;
-export function heat11(v, { roofAt, coverColor }) {
+export function heat11(v, { roofAt, coverColor, out = 0 }) { // out: how far the walls' outside face stands out from the block
   const G = v.grade, LOW = -16.9; // (LOW: a 7″ duct passing under the kitchen's drain)
   const parts = [
     // ---------- first floor ----------
@@ -25,12 +25,12 @@ export function heat11(v, { roofAt, coverColor }) {
     trunk('Hall trunk', [[138, DY - 4, 60, 150, DY + 4, 188]], '12″ × 8″ inside the soffit.'),
     trunk('Hall takeoffs', [[118, DY - 3, 78, 138, DY + 3, 92], [118, DY - 3, 148, 138, DY + 3, 162], [150, DY - 3, 108, 169.5, DY + 3, 118], [150, DY - 3, 168, 169.5, DY + 3, 178]], 'Short boots through the walls to the high registers.'),
     // ---------- refrigerant and condensate ----------
-    line('Line set 1', 'line', [[176, G + 26, -10], [176, -14, -3], [176, -14, 40], [184, -14, 40]], `${NOTES.outside} Straight through the wall to air handler 1.`),
-    line('Line set 2', 'line', [[162, G + 28, -10], [162, -10, -1.6], [162, F2 - 7.2, -1.6], [120.25, F2 - 7.2, -1.6], [120.25, F2 - 7.2, 4], [120.25, F2 - 10.3, 14], [120.25, F2 - 10.3, 128], [120.25, F2 + 107.4, 128], [126, F2 + 107.4, 130], [126, F2 + 107.4, 208], [130, F2 + 105, 208]], `${NOTES.outside} Up the north wall in a cover, between two second-floor joists, up in the wall between the hall and bedroom 3 and along the soffit to air handler 2. No joist is cut.`),
-    line('Condensate 1', 'condensate', [[184, -18.2, 48], [180.5, -18.4, 48], [180.5, -19, -3]], 'Cooling season only: falls to the outside.'),
+    line('Line set 1', 'line', [[176, G + 26, -out - 10], [176, -14, -out - 3], [176, -14, 40], [184, -14, 40]], `${NOTES.outside} Straight through the wall to air handler 1.`),
+    line('Line set 2', 'line', [[162, G + 28, -out - 10], [162, -10, -out - 1.6], [162, F2 - 7.2, -out - 1.6], [120.25, F2 - 7.2, -out - 1.6], [120.25, F2 - 7.2, 4], [120.25, F2 - 10.3, 14], [120.25, F2 - 10.3, 128], [120.25, F2 + 107.4, 128], [126, F2 + 107.4, 130], [126, F2 + 107.4, 208], [130, F2 + 105, 208]], `${NOTES.outside} Up the north wall in a cover, between two second-floor joists, up in the wall between the hall and bedroom 3 and along the soffit to air handler 2. No joist is cut.`),
+    line('Condensate 1', 'condensate', [[184, -18.2, 48], [180.5, -18.4, 48], [180.5, -19, -out - 3]], 'Cooling season only: falls to the outside.'),
     line('Condensate 2', 'condensate', [[158, SY + 2.6, 219.5], [167.25, SY + 2.45, 219.5], [167.25, F2 + 43.9, 219.5], [167.25, F2 + 43.7, 231.5], [226, F2 + 43, 231.5], [226, F2 + 38, 229.8]], 'Cooling season only: down in the laundry\'s wall and along behind the washer, into the washer standpipe with an air gap. Gravity all the way, no pump.'),
     // ---------- propane ----------
-    line('Propane main', 'gas', [[501, G + 54, 132], [W + 2.3, G + 54, 132], [W + 2.3, -14, 132], [440, -14, 132], [440, GAS, 132], [229, GAS, 132], [229, GAS, 226.4], [226.2, GAS, 226.4], [226.2, F2 + 1.5, 226.4], [244.6, F2 + 1.5, 226.4], [244.6, F2 + 1.5, 164], [244.6, F2 + 48.5, 164]], 'From the regulator on the tanks into the crawl space, then up the plumbing chase to the water heater. ⚠ Sized by the gas fitter; bonded; a shut-off at each appliance.'),
+    line('Propane main', 'gas', [[505, G + 54, 132], [W + out + 2.3, G + 54, 132], [W + out + 2.3, -14, 132], [440, -14, 132], [440, GAS, 132], [229, GAS, 132], [229, GAS, 226.4], [226.2, GAS, 226.4], [226.2, F2 + 1.5, 226.4], [244.6, F2 + 1.5, 226.4], [244.6, F2 + 1.5, 164], [244.6, F2 + 48.5, 164]], 'From the regulator on the tanks into the crawl space, then up the plumbing chase to the water heater. ⚠ Sized by the gas fitter; bonded; a shut-off at each appliance.'),
     line('Propane to stove', 'gas', [[372, GAS, 132], [372, GAS, 222], [372, 6, 222]], 'Under the joists, over the drain, to the stove.'),
     // ---------- hot water ----------
     line('Cold water', 'cold', [[286, -23, 226.9], [286, WATER, 226.9], [286, WATER, 184], [282, WATER, 184]], 'From the existing service to the manifold.'),
@@ -38,12 +38,12 @@ export function heat11(v, { roofAt, coverColor }) {
     line('Cold water to heater', 'cold', [[266, WATER, 187.5], [226.2, WATER, 187.5], [226.2, WATER, 228.6], [226.2, F2 + 3.4, 228.6], [226.2, F2 + 3.4, 226.4], [244.6, F2 + 3.4, 226.4], [244.6, F2 + 3.4, 169.5], [244.6, F2 + 48.5, 169.5]], 'Up the plumbing chase beside the stack.'),
     line('Hot water from heater', 'hot', [[244.6, F2 + 48.5, 175], [244.6, F2 + 5.3, 175], [244.6, F2 + 5.3, 226.4], [226.2, F2 + 5.3, 226.4], [226.2, F2 + 5.3, 230.8], [226.2, WATER, 230.8], [222, WATER, 230.8], [222, WATER, 180.5], [266, WATER, 180.5]], 'Insulated, back down to the manifold.'),
     line('Water heater vent', 'flue', [[240.5, F2 + 74, 169.25], [240.5, roofAt(169.25) + 14, 169.25]], 'Concentric 3″ / 5″ vent straight up through the vaulted ceiling and the roof (the laundry has no free outside wall).'),
-    line('Stove vent', 'flue', [[367, 22, 231], [367, 22, D + 4]], 'Out through the south wall beside the porch. ⚠ Shield it where it can be touched.', { d: 6 }),
+    line('Stove vent', 'flue', [[367, 22, 231], [367, 22, D + out + 4]], 'Out through the south wall beside the porch. ⚠ Shield it where it can be touched.', { d: 6 }),
     // ---------- warm floors ----------
     { id: 'Heat mat (bath 1)', kind: 'mat', boxes: [[134, 0.05, 56, 158, 0.35, 99]], notes: NOTES.mat },
     { id: 'Heat mat (bath 2)', kind: 'mat', boxes: [[172, F2 + 0.05, 87, 244, F2 + 0.35, 110]], notes: NOTES.mat },
     { id: 'Heat pump label', kind: 'unit', label: 'Heat pump', labelAt: [176, 22, -12] },
-    { id: 'Tank label', kind: 'gas', label: 'Propane', labelAt: [501, 24, 132] },
+    { id: 'Tank label', kind: 'gas', label: 'Propane', labelAt: [505, 24, 132] },
     { id: 'Heater label', kind: 'hot', label: 'Water heater', labelAt: [240, F2 + 86, 169] },
     { id: 'Stove label', kind: 'gas', label: 'Backup stove', labelAt: [367, 36, 222] },
   ];
@@ -64,11 +64,11 @@ export function heat11(v, { roofAt, coverColor }) {
     register('Second floor return', [131, 95.7, 222.75, 157, 96, 232.5], 220, { up: true, ret: true, note: 'In the underside of the soffit; the filter lifts out.' }),
   ];
   const fixtures = [
-    ...outdoorUnit(158, -20, G), ...propane(486, [100, 134], G),
-    cover('Line set cover', [159.5, -12, -2.8, 164.5, F2 - 4.7, 0], coverColor),
-    cover('Line set cover (upper)', [117.75, F2 - 9.7, -2.8, 159.5, F2 - 4.7, 0], coverColor),
+    ...outdoorUnit(158, -out - 20, G), ...propane(490, [100, 134], G),
+    cover('Line set cover', [159.5, -12, -out - 2.8, 164.5, F2 - 4.7, -out], coverColor),
+    cover('Line set cover (upper)', [117.75, F2 - 9.7, -out - 2.8, 159.5, F2 - 4.7, -out], coverColor),
     { id: 'Backup stove', type: 'Direct-vent propane stove', kind: 'stove', x: 355, z: 214.5, width: 24, depth: 16, facing: 'north', height: 29, label: false, hvac: true, notes: NOTES.stove },
-    { id: 'Stove vent cap', type: 'Direct-vent terminal', kind: 'box', x: 362, z: D, width: 10, depth: 5, height: 10, bottom: 17, color: '#26282a', label: false, hvac: true, notes: 'Beside the porch, more than 12″ from window S3 and the sliding door. ⚠ Shield it where it can be touched.' },
+    { id: 'Stove vent cap', type: 'Direct-vent terminal', kind: 'box', x: 362, z: D + out, width: 10, depth: 5, height: 10, bottom: 17, color: '#26282a', label: false, hvac: true, notes: 'Beside the porch, more than 12″ from window S3 and the sliding door. ⚠ Shield it where it can be touched.' },
   ];
   const upper = [
     { id: 'Hall soffit', type: 'Dropped ceiling (ducts)', kind: 'soffit', x: 122.5, z: 60, width: 42.5, depth: 174, facing: 'south', bottom: SOFFIT.bottom, height: SOFFIT.height, label: false, hvac: 'ghost',

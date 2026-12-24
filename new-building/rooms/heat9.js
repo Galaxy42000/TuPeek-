@@ -31,7 +31,7 @@ export function heat9(v, { veneer, coverColor }) {
     line('Condensate 1', 'condensate', [[271, -18.2, 44], [267, -18.4, 44], [267, -19, zN - 3]], 'Cooling season only: falls to the outside, clear of the crawl space door.'),
     line('Condensate 2', 'condensate', [[181, SY + 2.7, 158], [181, SY + 2.6, 157.25], [158.5, SY + 2.35, 157.25], [158.5, SY + 2.25, 152.25], [158.5, 111.3, 152.25], [158.5, 109.8, 13], [158.5, -16.5, 13], [158.5, -17, zN - 3]], 'Cooling season only: down in the wall, north between two joists over the living room, down in the chase beside the bath 2 stack and out. Gravity all the way, no pump.'),
     // ---------- propane ----------
-    line('Propane main', 'gas', [[504, G + 54, 132], [xE + 2.3, G + 54, 132], [xE + 2.3, -14, 132], [470.2, -14, 132], [470.2, -14, 226.2], [470.2, F2 + 1.8, 226.2], [472.4, F2 + 1.8, 226.2], [472.4, F2 + 1.8, 165], [472.4, F2 + 48.5, 165]], 'From the regulator on the tanks into the crawl space, then up the corner chase to the water heater. ⚠ Sized by the gas fitter; bonded; a shut-off at each appliance.'),
+    line('Propane main', 'gas', [[507, G + 54, 132], [xE + 2.3, G + 54, 132], [xE + 2.3, -14, 132], [470.2, -14, 132], [470.2, -14, 226.2], [470.2, F2 + 1.8, 226.2], [472.4, F2 + 1.8, 226.2], [472.4, F2 + 1.8, 165], [472.4, F2 + 48.5, 165]], 'From the regulator on the tanks into the crawl space, then up the corner chase to the water heater. ⚠ Sized by the gas fitter; bonded; a shut-off at each appliance.'),
     line('Propane to stove', 'gas', [[470.2, -14, 132], [440, -14, 132], [440, GAS, 132], [186, GAS, 132], [186, GAS, 16], [186, 6, 16]], 'Under the joists, over the ducts, to the stove.'),
     // ---------- hot water ----------
     line('Cold water', 'cold', [[286, WATER, 219], [286, WATER, 184], [296, WATER, 184]], 'From the existing service to the manifold.'),
@@ -45,7 +45,7 @@ export function heat9(v, { veneer, coverColor }) {
     { id: 'Heat mat (bath 2)', kind: 'mat', boxes: [[186, F2 + 0.05, 45, 214, F2 + 0.35, 147]], notes: NOTES.mat },
     // (labels for the equipment that is drawn as fixtures)
     { id: 'Heat pump label', kind: 'unit', label: 'Heat pump', labelAt: [414, 22, zN - 12] },
-    { id: 'Tank label', kind: 'gas', label: 'Propane', labelAt: [504, 24, 132] },
+    { id: 'Tank label', kind: 'gas', label: 'Propane', labelAt: [507, 24, 132] },
     { id: 'Heater label', kind: 'hot', label: 'Water heater', labelAt: [468, F2 + 86, 169] },
     { id: 'Stove label', kind: 'gas', label: 'Backup stove', labelAt: [191, 36, 18] },
   ];
@@ -65,11 +65,11 @@ export function heat9(v, { veneer, coverColor }) {
     register('Second floor return', [158, 95.7, 159, 169.5, 96, 185], 300, { up: true, ret: true, note: 'In the underside of the soffit; the filter lifts out.' }),
   ];
   const fixtures = [
-    ...outdoorUnit(396, zN - 18.5, G), ...propane(489, [100, 134], G),
-    cover('Line set cover', [395.5, -12, zN - 2.8, 400.5, F2 - 5, zN], coverColor),
+    ...outdoorUnit(396, zN - 18.5, G), ...propane(492, [100, 134], G),
+    cover('Line set cover', [395.5, -12, zN - 2.8, 400.5, F2 - 5, zN + 1.5], coverColor),
     { id: 'Backup stove', type: 'Direct-vent propane stove', kind: 'stove', x: 179, z: 10, width: 24, depth: 16, facing: 'south', height: 29, label: false, hvac: true, notes: NOTES.stove },
-    { id: 'Stove vent cap', type: 'Direct-vent terminal', kind: 'box', x: 186, z: zN - 5, width: 10, depth: 5, height: 10, bottom: 17, color: '#26282a', label: false, hvac: true, notes: 'More than 12″ from window N2. ⚠ Shield it where it can be touched.' },
-    { id: 'Water heater vent cap', type: 'Direct-vent terminal', kind: 'box', x: W, z: 166, width: 6 + veneer, depth: 6.5, height: 6.5, bottom: F2 + 76.75, color: '#e6e5df', label: false, hvac: true, notes: 'For the tankless water heater, high on the east gable wall.' },
+    { id: 'Stove vent cap', type: 'Direct-vent terminal', kind: 'box', x: 186, z: zN - 5, width: 10, depth: 6.5, height: 10, bottom: 17, color: '#26282a', label: false, hvac: true, notes: 'More than 12″ from window N2. ⚠ Shield it where it can be touched.' },
+    { id: 'Water heater vent cap', type: 'Direct-vent terminal', kind: 'box', x: W, z: 166, width: 8, depth: 6.5, height: 6.5, bottom: F2 + 76.75, color: '#e6e5df', label: false, hvac: true, notes: 'For the tankless water heater, high on the east gable wall.' },
   ];
   const upper = [
     { id: 'Hall soffit', type: 'Dropped ceiling (ducts)', kind: 'soffit', x: 156.5, z: 154.5, width: 239.5, depth: 36, facing: 'south', bottom: SOFFIT.bottom, height: SOFFIT.height, label: false, hvac: 'ghost',
