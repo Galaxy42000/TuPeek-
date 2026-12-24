@@ -3,7 +3,7 @@ import { siteLandscape } from './landscape.js';
 import { raiseFloor } from './crawl9.js';
 import { heat9 } from './heat9.js';
 import { flight } from './crawlShared.js';
-import { wrapOutside, OUT_STONE as OUT } from './exteriorFoam.js';
+import { wrapOutside, insulationView, OUT_STONE as OUT } from './exteriorFoam.js';
 
 // ============================================================================
 //  3088 DELPS — VERSION 9: designed for the site. The existing block cottage sits in
@@ -104,6 +104,7 @@ raiseFloor(v9, { veneer: OUT, roofAt: (z) => v9.roof.plate + PITCH * Math.min(z,
 // rigid insulation outside the block, behind the stone; the front porch moves out with the
 // stone's face, so it stays 6′-0″ deep
 wrapOutside(v9, { high: OUT });
+v9.insulationView = insulationView({ coat: 38, foam1: 86, foam2: 146, strips: 190, board: 268, face: 356 }, [104, 308], { coat: 122, foam1: 142, foam2: 164, strips: 186, board: 246, face: 276 });
 south.depth = PORCH;
 const DF = D + OUT;
 

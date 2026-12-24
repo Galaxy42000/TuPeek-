@@ -9,6 +9,7 @@ import { buildDecks } from './deckBuilder.js';
 import { buildPlumbing } from './plumbingBuilder.js';
 import { buildWiring } from './wiringBuilder.js';
 import { buildHvac, ghostHouse } from './hvacBuilder.js';
+import { buildInsulation } from './insulationBuilder.js';
 import { buildCrawl, buildHandrails } from './crawlBuilder.js';
 import { usePhoto, normalFromTexture, sidingTexture, shingleTexture, stoneTexture, tileTexture, speckleTexture, cmuTexture, brickTexture, riverStoneTexture, woodTexture, standingSeamTexture, grainTexture } from './materials.js';
 import { buildRoof, gableGeometry } from './roofBuilder.js';
@@ -49,6 +50,9 @@ export function buildHouse(cfg, focus) {
     if (cfg.hvac) cfg = { ...cfg, hvac: cfg.hvac.filter((p) => (supports ? p.near : p.kind !== 'wood' && p.kind !== 'steel')) };
     cfg = { ...cfg, fixtures: keep(cfg.fixtures), stairs: [], environment: undefined, upper: { ...cfg.upper, fixtures: keep(cfg.upper.fixtures) } };
   }
+  // the insulation on its own, or ('insulation:detail') a piece of the first floor's wall taken apart
+  const insView = focus === 'insulation' || focus === 'insulation:detail';
+  if (insView) cfg = { ...cfg, fixtures: [], stairs: [], hvac: undefined, plumbing: undefined, environment: undefined, upper: { ...cfg.upper, fixtures: [], stairs: [] } };
   const H = cfg.height;
   // the ceiling can be lower than the walls (the floor of the level above sits between)
   const CH = cfg.ceilingHeight ?? H;
@@ -556,10 +560,15 @@ export function buildHouse(cfg, focus) {
           let y = clad0;
           for (const [b, h] of [...cut, [H, H]]) { if (b - y > 1) addBox(layer, FM, x, y, -t - behind, 3.5, b - y, foam.furring); y = Math.max(y, h); }
         }
+        // level strips over them for vertical siding
+        const from = ws ? (ws.height ?? 33) + (ws.cap ?? 3) : clad0, e2 = (fr.along === 'z' ? t : 0) + behind;
+        for (let y = from; y < H - 4; y = y < H - 27.5 ? y + 24 : y < H - 3.5 ? H - 3.5 : H) {
+          for (const [a, b] of freeIntervals(L + 2 * e2, ops.filter((o) => o.bottom < y + 3.5 && o.bottom + o.height > y).map((o) => [o.start + e2, o.start + o.width + e2]))) addBox(layer, FM, a - e2, y, -t - behind - foam.furring, b - a, 3.5, foam.furring);
+        }
         layer.visible = false;
         g.add(layer);
         framingLayers.push(layer);
-        tag(layer, { id: `${spec.id} (insulation)`, type: 'Rigid insulation, outside', depth: foam.depth, materials: ['exteriorFoam'], notes: `${fmtIn(foam.depth)} of rigid foam over the block, from below the ground to the top of the block, with 1×4 furring strips at 16″ screwed through it. The bottom ${fmtIn(foam.base)} above the ground is a removable strip behind a metal cover, so the block can be checked for termites.` });
+        tag(layer, { id: `${spec.id} (insulation)`, type: 'Rigid insulation, outside', depth: foam.depth, materials: ['exteriorFoam'], notes: `${fmtIn(foam.depth)} of rigid foam over the block, from below the ground to the top of the block, with 1×4 furring strips at 16″ screwed through it${ws && (ws.height ?? 33) >= H ? '' : ', and level strips at 24″ over those for the vertical siding'}. The bottom ${fmtIn(foam.base)} above the ground is a removable strip behind a metal cover, so the block can be checked for termites.` });
       }
       if (spec.exterior && cfg.palette.cmuClad) cladRuns.push({ along: fr.along, t, a: toWorld(0, -t), b: toWorld(L, -t), out: outward(), y0: ws ? (ws.height ?? 33) + (ws.cap ?? 3) : clad0, y1: H, s: foam ? foam.out : 0 });
       const blocks = blockFraming(M.cmuBlock, L, t, H, ops, topAt, grade);
@@ -1038,6 +1047,13 @@ export function buildHouse(cfg, focus) {
   const ceilings = { dimensions, ceiling, ceilingTop: CH, ceilingUpper: up?.ceiling ?? null, ceilingUpperTop: up ? Y + up.ceilingPeak : 0, ceilingPeak };
   const far = 1e5;
 
+  if (insView) {
+    if (up?.roof) up.roof.group.visible = false;
+    ghostHouse(root, null);
+    buildInsulation(root, cfg, { tag, label, M, Y, detail: focus === 'insulation:detail' });
+    return { root, walls: [], ...ceilings, labels, level: 'insulation', framing: null, views: { overview: focus === 'insulation' ? cfg.insulationView.view : cfg.insulationView.close }, plumbing: null, wiring: null, hvac: null, ground,
+      bounds: { W: bbox.x1 - bbox.x0, D: bbox.z1 - bbox.z0, H: Y + U.height, floor: bbox, y0: 0 } };
+  }
   if (heatView) {
     // the heating and cooling system on its own: the house as a faint ghost, each main part labelled
     if (up?.roof) up.roof.group.visible = false;

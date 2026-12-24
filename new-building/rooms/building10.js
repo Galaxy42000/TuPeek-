@@ -3,7 +3,7 @@ import { siteLandscape } from './landscape.js';
 import { raiseFloor } from './crawl9.js';
 import { heat9 } from './heat9.js';
 import { flight } from './crawlShared.js';
-import { wrapOutside, OUT_SIDING, OUT_STONE as OUT } from './exteriorFoam.js';
+import { wrapOutside, insulationView, OUT_SIDING, OUT_STONE as OUT } from './exteriorFoam.js';
 
 // ============================================================================
 //  3088 DELPS — VERSION 10. Version 8 (the split-gable roof with the clerestory, on
@@ -92,6 +92,7 @@ raiseFloor(v10, { veneer: OUT, roofAt: (z) => v10.roof.plate + v10.roof.pitch * 
 v10.palette.wainscot = { ...v10.palette.wainscot, height: v10.palette.wainscot.height - 37, depth: 2 };
 // rigid insulation outside the block, behind the siding and the stone base
 wrapOutside(v10, { high: OUT_SIDING, low: OUT });
+v10.insulationView = insulationView({ coat: 38, foam1: 86, foam2: 146, strips: 190, cross: 268, board: 268, face: 356 }, [104, 308], { coat: 122, foam1: 142, foam2: 164, strips: 186, cross: 246, board: 246, face: 276 });
 v10.surfaces = { ...v10.surfaces, masonry: ['cmuCladFoam'] };
 const PF = -7, G = v10.grade;
 const DOORS = [['South-west stoop', 145.25, 1, 48], ['South-east stoop', 384.1, 1, 48], ['North stoop', 330.5, -1, 48]]; // D3, D4, D1

@@ -140,7 +140,7 @@ async function loadRoom(id) {
   if (sheet === 'plan2' && (!cfg.upper || built.floor === 1)) sheet = 'plan';
   if (sheet === 'plan' && built.floor === 2) sheet = 'plan2';
   $('#outside-btn').hidden = !viewPresets().outside;
-  $('#photo-btn').hidden = !!built.clip || built.level === 'hvac'; // (the path tracer can't clip the model to one room or floor)
+  $('#photo-btn').hidden = !!built.clip || built.level === 'hvac' || built.level === 'insulation'; // (the path tracer can't clip the model to one room or floor)
   showFraming();
   // the crawl space view opens with the drains on, and puts the box back when you leave it
   const crawl = room.level === 'crawl';
@@ -159,7 +159,7 @@ async function loadRoom(id) {
   if (room.hvac) room.hvac.visible = opts.hvac;
   $('#wiring-toggle').hidden = !room.wiring;
   if (room.wiring) room.wiring.visible = opts.wiring;
-  const site = cfg.environment && !built.clip && !heat;
+  const site = cfg.environment && !built.clip && !heat && room.level !== 'insulation';
   $('#env-toggle').hidden = !site;
   // a site with landscaping drawn (environment.show) opens with Surroundings on, until the box is used
   if (site && cfg.environment.show && !opts.envTouched) { opts.env = true; $('#t-env').checked = true; }
@@ -177,7 +177,7 @@ async function loadRoom(id) {
 function placeSun() {
   const { center: c, H, span } = sun.userData;
   if (!c) return;
-  if (realOn() && realism.sunDir) sun.position.copy(realism.sunDir).multiplyScalar(Math.max(15, span * 1.3)).add(c);
+  if (realOn() && realism.sunDir && room?.level !== 'insulation') sun.position.copy(realism.sunDir).multiplyScalar(Math.max(15, span * 1.3)).add(c);
   else sun.position.set(c.x - span * 0.4, H * 3.2, c.z - span * 0.9);
   sun.target.position.copy(c);
 }
@@ -207,7 +207,7 @@ function applyLook() {
 // The surroundings (whole-house model only) are built the first time they are shown,
 // outside the room's own group so the overlap fixer and click-to-inspect leave them alone.
 function showEnvironment() {
-  if (opts.env && room && !room.env && room.cfg.environment && !room.clip && room.level !== 'hvac') {
+  if (opts.env && room && !room.env && room.cfg.environment && !room.clip && room.level !== 'hvac' && room.level !== 'insulation') {
     room.env = buildEnvironment(room.cfg.environment, room.cfg.grade);
     room.env.scale.setScalar(IN);
     scene.add(room.env);
@@ -548,7 +548,7 @@ function applyLabelVisibility() {
   // "Dimensions" off hides the dimension lines and their figures (not the stair's UP / DN)
   const hidden = (c) => (!opts.roomNames && c.contains('room')) || (!opts.dimensions && c.contains('dimension') && !c.contains('stair'));
   // version labels (side by side) always show
-  for (const l of room.labels) l.visible = !l.userData.outside && (l.element.classList.contains('version') || (l.element.classList.contains('crawl') && opts.plumbing) || (l.element.classList.contains('heat') && opts.hvac)
+  for (const l of room.labels) l.visible = !l.userData.outside && (l.element.classList.contains('version') || (l.element.classList.contains('ins') && !opts.blueprint) || (l.element.classList.contains('crawl') && opts.plumbing) || (l.element.classList.contains('heat') && opts.hvac)
     || (!hidden(l.element.classList) && (opts.dims || onSheet(l) || (selected !== null && labelOwner(l) === selected))));
 }
 

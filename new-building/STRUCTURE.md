@@ -132,8 +132,10 @@ Drawn on the first floor's walls (the foam and furring show under the Framing ch
 
 - **Coating:** fluid-applied, waterproof and airtight, on the block.
 - **Foam:** 3″ rigid in two layers, seams staggered and taped, about R-17. Polyiso, with XPS from 12″ above the ground down. It runs from 2′ below the ground, or the footing, up past the second floor's edge, so it also insulates the crawl space.
-- **Furring:** vertical 1×4 at 16″, screwed through the foam into the block; the ¾″ gap drains.
-- **Facing:** thin stone (15 lb per sq ft or less) on cement board, 5¾″ out from the block in all (version 9, and version 10's base); siding, 4½″ out (version 11, and version 10 above its base).
+- **Furring:** vertical 1×4 at 16″, screwed through the foam into the block; the ¾″ gap drains. Vertical siding also gets level 1×4 strips at 24″ over these, to nail to.
+- **Facing:** thin stone (15 lb per sq ft or less) on cement board, 5¾″ out from the block in all (version 9, and version 10's base); siding, 5¼″ out (version 11, and version 10 above its base).
+- **Rest of the shell:** R-21 batts in the second floor's 2×6 walls, R-30 in the rafters, R-38 in the porch floor over heated rooms (versions 9 and 10). ⚠ Recent codes ask for more in this climate: about R-49 or more in the roof (R-30 only for a limited area of sloped ceiling), and foam over the second floor's studs. Confirm with the inspector.
+- **Views:** "Insulation" and "Exterior insulation, layer by layer" (`js/insulationBuilder.js`).
 - **Termites:** the 6″ of foam above the ground is a removable strip behind a metal cover.
 - ⚠ The screws through the foam, any steel angle under the stone, the footing's depth and the insulation level need an engineer, the stone supplier and the inspector.
 

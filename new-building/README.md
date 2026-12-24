@@ -50,7 +50,7 @@ An interactive 3D model of a new building, using the same browser viewer as the 
   - an open-riser stair along the north wall of the great room, climbing west;
   - second floor (about 400 sq ft, over the west end): bedrooms 2 and 3, bath 2 (tub, skylight) and the laundry off a hall at the top of the stair; skylights over the bedrooms;
   - outside: white board-and-batten over the block and the second floor, black standing-seam roof, black windows, cedar soffits; canopies over the front and sliding doors and the back door.
-- **Exterior insulation (versions 9–11):** 3″ of rigid foam and furring outside the first floor's block, behind the stone or siding (`palette.exteriorFoam`, `rooms/exteriorFoam.js`); see `STRUCTURE.md`.
+- **Exterior insulation (versions 9–11):** 3″ of rigid foam and furring outside the first floor's block, behind the stone or siding, with its own Insulation views (`js/insulationBuilder.js`, `palette.exteriorFoam`, `rooms/exteriorFoam.js`); see `STRUCTURE.md`.
 - **Corner flashing (versions 7–10):** every outside corner of the dark siding (the clad block, and version 10's band) has a 4″ × 4″ formed metal corner in the siding's colour, from the stone cap up to the top of the dark siding.
 
 Versions 2 to 10 are built from version 1, so changes to its shell, finishes and awnings carry over. The side-by-side view is `rooms/both.js` (`twins` in `js/houseBuilder.js`); stairs can also run east–west (`along: 'x'`).

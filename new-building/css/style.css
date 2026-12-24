@@ -114,6 +114,7 @@ body.walking .orbit-hint { display: none; }
 .dim-label.heat { background: #39434d; font-weight: 600; }
 .dim-label.heat.supply { background: #a8400f; font-weight: 500; }
 .dim-label.heat.return { background: #245f97; }
+.dim-label.ins { background: #39434d; font-weight: 600; }
 .dim-label.version { background: #1f2a36; font-size: 15px; font-weight: 700; padding: 5px 12px; letter-spacing: 0.04em; text-align: center; }
 .dim-label.version small { font-size: 11px; font-weight: 600; opacity: 0.85; }
 .dim-label.dimension.estimate { background: rgba(61, 75, 92, 0.6); font-style: italic; }

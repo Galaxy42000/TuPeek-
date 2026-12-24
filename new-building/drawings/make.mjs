@@ -6,7 +6,7 @@ import v11 from '../rooms/building11.js';
 import { crawl as C, drains, layout as LO, RAISE, FLOOR2 } from '../rooms/crawl11.js';
 import { W, D, EXT, ft, line, text, notes, dim, leader, sheet, plan, shell, rect, joistXs as jx, pipeClass, widthOf, pipePlan, co, S1, writePdf } from './lib.mjs';
 const joistXs = () => jx(C), byId = Object.fromEntries(drains.map((r) => [r.id, r])), k1 = 25 / 12;
-const s1 = () => S1(C, { raise: RAISE, drain: [[30, LO.trunkA[0][1]], [212, LO.trunkA[1][1]]], stairPost: [14, 4], door: [222, 258, '3′-0″ × 2′-4″'], out: 4.5, porch: { depth: 54, risers: 5, text: 'Porch 7″ below sill; 5 risers of 6¾″; railings' },
+const s1 = () => S1(C, { raise: RAISE, drain: [[30, LO.trunkA[0][1]], [212, LO.trunkA[1][1]]], stairPost: [14, 4], door: [222, 258, '3′-0″ × 2′-4″'], out: 5.25, porch: { depth: 54, risers: 5, text: 'Porch 7″ below sill; 5 risers of 6¾″; railings' },
   crawlNote: '30″ clear under the framing from the outside door to the first floor\'s air handler, which hangs in the north bay (heating system: see the 3D viewer). About 14″ to 20″ under the pipes and ducts.', wallNote: 'Raise the block walls about 37″ (four courses, a 4″ course and a sill) to keep 9′-0″ ceilings. New bond beam at the top. Engineer to design.' });
 
 // ---------- P1: drains in the crawl space ----------

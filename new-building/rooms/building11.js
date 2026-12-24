@@ -1,7 +1,7 @@
 import v1 from './building.js';
 import { crawl, drains, layout, RAISE } from './crawl11.js';
 import { flight } from './crawlShared.js';
-import { wrapOutside, OUT_SIDING as OUT } from './exteriorFoam.js';
+import { wrapOutside, insulationView, OUT_SIDING as OUT } from './exteriorFoam.js';
 import { heat11 } from './heat11.js';
 
 // ============================================================================
@@ -187,9 +187,9 @@ const south = flight({ id: 'South', at: [258, D + 54], dir: [0, 1], width: 188, 
 const north = flight({ id: 'North', at: [418, -42], dir: [0, -1], width: 60, top: PF, grade: GR, n: 5 });
 v11.stoneSteps = [
   { id: 'South porch', type: 'Porch platform', material: 'deck', materials: ['raisedPorch'], box: [164, D + OUT, 352, D + 54], top: PF,
-    notes: 'One platform for the front door and the slider, 15′-8″ × 4′-1″, 7″ below the sills. The sewer runs under it at x = 20′-0″: a framed platform, its footings kept 3′ either side of the pipe, so the line can still be dug up. ⚠ Assumed ground level.' },
+    notes: 'One platform for the front door and the slider, 15′-8″ × 4′-0¾″, 7″ below the sills. The sewer runs under it at x = 20′-0″: a framed platform, its footings kept 3′ either side of the pipe, so the line can still be dug up. ⚠ Assumed ground level.' },
   ...south.steps,
-  { id: 'North stoop', type: 'Stoop', material: 'deck', materials: ['raisedPorch'], box: [388, -42, 448, -OUT], top: PF, notes: 'At the back door, 5′-0″ × 3′-1″, 7″ below the sill.' },
+  { id: 'North stoop', type: 'Stoop', material: 'deck', materials: ['raisedPorch'], box: [388, -42, 448, -OUT], top: PF, notes: 'At the back door, 5′-0″ × 3′-0¾″, 7″ below the sill.' },
   ...north.steps,
 ];
 v11.handrails = [...south.rails, ...north.rails];
@@ -296,6 +296,7 @@ U.stairLabel = { text: 'DN →', at: [180, 28] };
 // heating, cooling and hot water
 // rigid insulation outside the block, behind the siding
 wrapOutside(v11, { high: OUT });
+v11.insulationView = insulationView({ coat: 34, foam1: 78, foam2: 146, strips: 206, cross: 284, face: 393 }, [28, 268], { coat: 46, foam1: 64, foam2: 84, strips: 106, cross: 190, face: 236 });
 { const cd = v11.fixtures.find((f) => f.id === 'Crawl space door'); cd.z -= OUT; cd.depth += OUT; }
 heat11(v11, { out: OUT, roofAt: layout.roofAt, coverColor: '#e2e0da' });
 

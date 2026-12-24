@@ -23,6 +23,8 @@ const version = (n, cfg, load) => {
     ...(cfg.crawl ? [{ id: id('crawl-space'), name: `${p}Crawl space and drains`, load, focus: 'level:0', group: `Version ${n}` }] : []),
     ...(cfg.hvac ? [{ id: id('heating'), name: `${p}Heating and cooling`, load, focus: 'hvac', group: `Version ${n}` },
       { id: id('air-handler-supports'), name: `${p}Air handler supports`, load, focus: 'hvac:supports', group: `Version ${n}` }] : []),
+    ...(cfg.insulationView ? [{ id: id('insulation'), name: `${p}Insulation`, load, focus: 'insulation', group: `Version ${n}` },
+      { id: id('exterior-insulation-layers'), name: `${p}Exterior insulation, layer by layer`, load, focus: 'insulation:detail', group: `Version ${n}` }] : []),
     ...(cfg.upper ? [
       { id: id('first-floor'), name: `${p}First floor`, load, focus: 'level:1', group: `Version ${n}` },
       { id: id('second-floor'), name: `${p}Second floor`, load, focus: 'level:2', group: `Version ${n}` },
