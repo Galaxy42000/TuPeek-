@@ -600,7 +600,11 @@ export function buildHouse(cfg, focus) {
         }
         cladRuns.push({ along: fr.along, t, a: toWorld(0, -t), b: toWorld(L, -t), out: outward(), y0, y1: band.height, s: 0.5 });
       }
-      const studs = wallFraming(FM, L, t, H, ops, topAt, beamCuts);
+      // the ridge beam, where it crosses a gable wall: the framing under it stops at its underside
+      const gr = spec.exterior && cfg.roof.ridgeBeam && !cfg.roof.split ? gableGeometry(cfg.roof) : null, across = (lx) => { const [x, z] = toWorld(lx, 0); return gr.along[0] ? z : x; };
+      const lr = gr && Math.abs(across(L) - across(0)) > 1 ? ((gr.vm - across(0)) / (across(L) - across(0))) * L : null, rb = cfg.roof.ridgeBeam;
+      const ridge = lr === null ? null : { a: lr - rb.width / 2, b: lr + rb.width / 2, y: gr.ridgeY - 1.35 - rb.depth };
+      const studs = wallFraming(FM, L, t, H, ops, topAt, beamCuts, ridge);
       studs.visible = false;
       g.add(studs);
       framingLayers.push(studs);

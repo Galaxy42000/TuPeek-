@@ -56,7 +56,10 @@ export function framingMaterial() {
 
 // ops: the wall's openings ({start, width, bottom, height, type}); topAt(x): height of the
 // framing's top along the wall (H, or higher under a rake).
-export function wallFraming(mat, L, t, H, ops, topAt, cuts = []) {
+// ridge: { a, b, y } a ridge beam crossing the wall's rake between a and b, its underside at y.
+export function wallFraming(mat, L, t, H, allOps, topAt, cuts = [], ridge = null) {
+  // openings wholly above the top plate (screens up in a gable) are framed with the rake below
+  const high = topAt ? allOps.filter((o) => o.bottom >= H - 0.01) : [], ops = allOps.filter((o) => !high.includes(o));
   const fm = new Members();
   const d = t >= 5.5 ? 5.5 : Math.min(3.5, t), zc = -t / 2;
   const up = [0, 1, 0], along = [1, 0, 0], across = [0, 0, 1];
@@ -78,7 +81,14 @@ export function wallFraming(mat, L, t, H, ops, topAt, cuts = []) {
   };
 
   // rough openings: 3″ of king + jack stud either side
+  // an opening that runs up into the top plates of a gable wall (a tall gable window) breaks
+  // them: its header sits over it, in the gable, and the studs beside it run up to the rake
   const rough = ops.filter((o) => o.type !== 'opening' || o.height < H - 6).map((o) => {
+    const over = o.bottom + o.height, rakeLow = topAt ? Math.min(topAt(o.start), topAt(o.start + o.width)) - T : 0;
+    if (over > plateTop - 1 && rakeLow > over + 7.25) {
+      const hh = Math.min(o.width > 48 ? 11.25 : 7.25, rakeLow - over), j = o.width >= 72 ? 2 : 1;
+      return { ...o, j, top: over + hh, a: Math.max(0, o.start - (1 + j) * T), b: Math.min(L, o.start + o.width + (1 + j) * T), head: over, hh, raised: true };
+    }
     const top = topOf(o.start + o.width / 2);
     const head = Math.min(o.bottom + o.height, top - 1);
     // an opening that reaches the beam above it needs no header (the beam is its header)
@@ -96,6 +106,10 @@ export function wallFraming(mat, L, t, H, ops, topAt, cuts = []) {
     x0 = o.b - (1 + o.j) * T;
   }
   flat(x0, L, T / 2);
+  const raised = rough.filter((o) => o.raised).sort((p, q) => p.a - q.a);
+  // under the ridge beam: a tripled stud from the floor (or a header) up to it
+  const post = ridge && 3 * T, px = ridge && (ridge.a + ridge.b) / 2, atPost = (x) => ridge && Math.abs(x - px) < (post + T) / 2 - 0.01;
+  const plates = (a, b, y) => { for (const o of raised) if (o.a < b && o.b > a) { flat(a, o.a, y); a = o.b; } flat(a, b, y); };
   // double top plate, broken where a beam runs along the wall (a single plate under it)
   let p0 = 0;
   for (const c of cuts.filter((c) => c.along).sort((p, q) => p.a - q.a)) {
@@ -111,8 +125,8 @@ export function wallFraming(mat, L, t, H, ops, topAt, cuts = []) {
     for (const x of [c.a + T / 2, c.a + 1.5 * T, c.b - T / 2, c.b - 1.5 * T]) if (x > T && x < L - T && !inOpening(x)) stud(x, T, c.y0 - T);
     p0 = c.b;
   }
-  flat(p0, L, H - 1.5 * T);
-  flat(p0, L, H - T / 2);
+  plates(p0, L, H - 1.5 * T);
+  plates(p0, L, H - T / 2);
   // doubled post under a beam crossing the wall
   for (const c of cuts.filter((c) => !c.along)) {
     stud(c.a + T / 2, T, c.y0);
@@ -125,8 +139,7 @@ export function wallFraming(mat, L, t, H, ops, topAt, cuts = []) {
   for (let x = 16; x < L - T; x += 16) xs.push(x);
   for (const x of xs) {
     const o = inOpening(x);
-    if (!o) tall(x, T);
-    else {
+    if (!o) { if (!atPost(x)) tall(x, T); } else {
       // cripples above the header and below the sill
       if (x > o.a + (1 + o.j) * T && x < o.b - (1 + o.j) * T) {
         if (o.hh) tall(x, o.head + o.hh, o.top);
@@ -134,10 +147,10 @@ export function wallFraming(mat, L, t, H, ops, topAt, cuts = []) {
       }
     }
   }
+  if (ridge && !inOpening(px)) fm.add([px, T, zc], [px, plateTop, zc], along, post, d);
   for (const o of rough) {
     // king studs full height, jack studs up to the header
-    tall(o.a + T / 2, T);
-    tall(o.b - T / 2, T);
+    for (const x of [o.a + T / 2, o.b - T / 2]) if (o.raised) stud(x, T, topAt(x) - T); else tall(x, T);
     for (let k = 1; k <= o.j; k++) {
       stud(o.a + (k + 0.5) * T, o.bottom === 0 ? 0 : T, o.head);
       stud(o.b - (k + 0.5) * T, o.bottom === 0 ? 0 : T, o.head);
@@ -158,10 +171,50 @@ export function wallFraming(mat, L, t, H, ops, topAt, cuts = []) {
     }
     pts.sort((p, q) => p[0] - q[0]);
     if (pts.some(([, y]) => y > H + 4)) {
-      for (const x of xs) {
+      const holes = high.map((o) => {
+        const p = o.points ?? [[o.start, o.bottom], [o.start + o.width, o.bottom], [o.start + o.width, o.bottom + o.height], [o.start, o.bottom + o.height]];
+        return { p, edges: p.map((q, i) => [q, p[(i + 1) % p.length]]), cx: p.reduce((s, q) => s + q[0], 0) / p.length, cy: p.reduce((s, q) => s + q[1], 0) / p.length };
+      });
+      // what a hole takes out of an upright `w` wide at x: [from, to], or null
+      const taken = (h, x, w) => {
+        let lo = 1e9, hi = -1e9;
+        for (let i = 0; i <= 4; i++) {
+          const u = x + (i / 4 - 0.5) * (w - 0.1);
+          for (const [[xa, ya], [xb, yb]] of h.edges) if (Math.abs(xb - xa) > 0.01 && u >= Math.min(xa, xb) && u <= Math.max(xa, xb)) { const y = ya + ((yb - ya) * (u - xa)) / (xb - xa); lo = Math.min(lo, y); hi = Math.max(hi, y); }
+        }
+        return hi >= lo ? [lo - T, hi + T * 1.2] : null; // (clear of the members along its edges)
+      };
+      // an upright from the top plate to the raked plate (or the ridge beam), stopping either
+      // side of the openings it meets
+      const upright = (x, w = T) => {
         const y = topAt(Math.min(L, Math.max(0, x)));
-        if (y > H + 3) stud(x, H, y - T);
+        if (y <= H + 3) return;
+        const r = raised.find((o) => x > o.a && x < o.b); // (over a tall window: from its header)
+        let segs = [[r ? r.head + r.hh : H, ridge && x + w / 2 > ridge.a && x - w / 2 < ridge.b ? Math.min(ridge.y, y - T) : y - T]];
+        for (const h of holes) { const c = taken(h, x, w); if (c) segs = segs.flatMap(([a, b]) => [[a, Math.min(b, c[0])], [Math.max(a, c[1]), b]]); }
+        for (const [a, b] of segs) if (b - a > 0.3) fm.add([x, a, zc], [x, b, zc], along, w, d);
+      };
+      // the openings' own frames: a stud at each upright edge, and 2×s along the sill and the
+      // sloped head; a solid post fills the gap between two openings side by side
+      const kings = [];
+      for (const h of holes) for (const [[xa, ya], [xb, yb]] of h.edges) {
+        if (Math.abs(xb - xa) < 0.01) { kings.push(xa + (xa > h.cx ? T / 2 : -T / 2)); continue; }
+        const [p, q] = xa < xb ? [[xa, ya], [xb, yb]] : [[xb, yb], [xa, ya]], len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        const dir = [(q[0] - p[0]) / len, (q[1] - p[1]) / len], up1 = (p[1] + q[1]) / 2 > h.cy ? 1 : -1, n = [-dir[1] * up1, dir[0] * up1];
+        const past = (x) => (h.edges.some(([a, b]) => Math.abs(a[0] - b[0]) < 0.01 && Math.abs(a[0] - x) < 0.01) ? 0 : 1.5); // (a little past a pointed corner)
+        const at = (e, s, x) => [e[0] + n[0] * (T / 2) + dir[0] * s * past(x), e[1] + n[1] * (T / 2) + dir[1] * s * past(x), zc];
+        fm.add(at(p, -1, p[0]), at(q, 1, q[0]), [n[0], n[1], 0], T, d);
       }
+      kings.sort((p, q) => p - q);
+      kings.forEach((x, i) => {
+        upright(x);
+        const w = kings[i + 1] - x - T;
+        if (w > 0.2 && w < 6 && !holes.some((h) => taken(h, (x + kings[i + 1]) / 2, w))) upright((x + kings[i + 1]) / 2, w);
+      });
+      const posted = (x) => kings.some((k, i) => Math.abs(k - x) < T || (kings[i + 1] - k < 8 && x > k && x < kings[i + 1]));
+      const byKing = (x) => raised.some((o) => Math.abs(x - o.a - T / 2) < T || Math.abs(x - o.b + T / 2) < T);
+      for (const x of xs) if (!posted(x) && !byKing(x) && !atPost(x)) upright(x);
+      if (ridge && !posted(px)) upright(px, post);
       for (let i = 0; i + 1 < pts.length; i++) {
         const [xa, ya] = pts[i], [xb, yb] = pts[i + 1];
         if (Math.max(ya, yb) > H + 3) fm.add([xa, Math.max(ya, H + T) - T / 2, zc], [xb, Math.max(yb, H + T) - T / 2, zc], rakeNormal(xa, ya, xb, yb), T, d);
@@ -169,6 +222,7 @@ export function wallFraming(mat, L, t, H, ops, topAt, cuts = []) {
     }
   }
   const m = fm.mesh(mat, 'wall framing');
+  m.userData.openings = allOps; // (to check nothing crosses them)
   return m;
 }
 
