@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildRoom } from './roomBuilder.js';
 import { buildHouse } from './houseBuilder.js';
@@ -15,6 +15,7 @@ import { overlapReport, resolveOverlaps } from './overlapCheck.js';
 import { addBlueprintLines, addSectionLines, planDrawing } from './blueprint.js';
 import { gableGeometry } from './roofBuilder.js';
 import { Realism, HAZE } from './realism.js';
+import { buildingHeights, totalHeight, floorHeights, roomHeights, dimHtml } from './elevationDims.js';
 
 const $ = (s) => document.querySelector(s);
 const viewport = $('#viewport');
@@ -594,7 +595,8 @@ function onSheet(l) {
 function applyLabelVisibility() {
   if (!room) return;
   // "Room name" off hides the room boxes (name and size) everywhere, even with All labels on
-  if (room.dimensions) room.dimensions.visible = opts.dimensions;
+  if (room.dimensions) room.dimensions.visible = opts.dimensions && !(opts.blueprint && ELEVATIONS.includes(sheet)); // (the elevations have their own)
+  if (room.heights) room.heights.visible = opts.blueprint && opts.dimensions && ELEVATIONS.includes(sheet);
   // "Dimensions" off hides the dimension lines and their figures (not the stair's UP / DN)
   const hidden = (c) => (!opts.roomNames && c.contains('room')) || (!opts.dimensions && c.contains('dimension') && !c.contains('stair'));
   // version labels (side by side) always show
@@ -619,7 +621,8 @@ const OPPOSITE = { north: 'south', south: 'north', east: 'west', west: 'east' };
 //  • Roof plan: the building seen from straight above.
 //  • Front, Back, Left, Right: elevations square on to each side (left and right as you
 //    face the front), with a ground line. In a single room's view they are interior
-//    elevations: cut through the middle of the room, looking at the far wall.
+//    elevations: cut through the middle of the room, looking at the far wall. Dimensions adds
+//    wall, ceiling and total heights beside them (js/elevationDims.js).
 // Every surface is filled flat in the paper colour, so lines behind it stay hidden, and
 // each mesh shows its edge lines (js/blueprint.js). Glass gets no fill. The plumbing and
 // wiring layers keep their colours. Lines are made the first time they are needed and kept.
@@ -655,7 +658,7 @@ function setCut(plane) {
   for (const m of bp.cutMats) { m.clippingPlanes = bp.planes; m.needsUpdate = true; }
 }
 const roomOnly = () => !!(room.clip && !room.level); // a single room, not a whole floor
-const blueprintSkip = () => [room.plumbing, room.wiring, room.hvac, room.plan?.group, room.plan2?.group, room.gradeLine].filter(Boolean);
+const blueprintSkip = () => [room.plumbing, room.wiring, room.hvac, room.plan?.group, room.plan2?.group, room.gradeLine, room.heights].filter(Boolean);
 
 function applyBlueprint() {
   const on = opts.blueprint;
@@ -748,6 +751,89 @@ function ensureGradeLine() {
   room.root.add(room.gradeLine);
   return room.gradeLine;
 }
+// The height dimensions on an elevation (the Dimensions checkbox): strings of dimensions to
+// the right of the building, or of each house when several stand side by side. The columns
+// are a fixed number of pixels apart at the scale the sheet opens at. Returns that layout:
+// the scale (inches per pixel) and where the middle of the screen falls, so everything fits
+// clear of the control panel and the title block.
+const DIM_COL = { wide: 142, narrow: 100 };
+function layoutHeights(side, f, grade, top) {
+  const cfg = room.cfg, d = PLAN_OUT[side], beside = RIGHT_OF[side], r = PLAN_OUT[beside], sign = r[0] || r[1];
+  const narrow = window.innerWidth <= 640, pitch = narrow ? DIM_COL.narrow : DIM_COL.wide, twins = room.twinOffsets || [];
+  const along = (x, z) => (r[0] ? x : z) * sign; // position along the view, left to right
+  const e0 = Math.min(along(f.x0, f.z0), along(f.x1, f.z1)), e1 = Math.max(along(f.x0, f.z0), along(f.x1, f.z1));
+  // what sticks out past the walls on each side: roof overhangs, porch roofs and canopies
+  const past = (c, s) => (roomOnly() ? 0 : Math.max((s === 'east' || s === 'west') === (c.roof.ridge !== 'z') ? c.roof.rake ?? 0 : c.roof.overhang ?? 0, ...(c.fixtures || []).filter((x) => x.kind === 'awning' && x.facing === s).map((x) => x.depth + 6)));
+  const sets = [];
+  if (roomOnly()) sets.push({ at: e1, cols: roomHeights(cfg, room.floor === 2, ROOMS.find((e) => e.id === $('#room-select').value)?.focus) });
+  else if (['crawl', 1, 2].includes(room.level)) sets.push({ at: e1 + (room.level === 2 ? past(cfg, beside) : 0), cols: floorHeights(cfg, room.level, side, beside) });
+  else {
+    const homes = [[cfg, 0], ...twins.map((o, i) => [(cfg.twins || [cfg.twin])[i].config, o])];
+    // several houses: the total height of each one, or from the side just the nearest house
+    const several = homes.length > 1, seen = !several || !d[0] ? homes : [d[0] > 0 ? homes.at(-1) : homes[0]];
+    for (const [c, o] of seen) {
+      const g = c.footprint, x = r[0] > 0 ? Math.max(...g.map((q) => q[2])) + o : -(Math.min(...g.map((q) => q[0])) + o);
+      sets.push({ at: (d[0] ? e1 : x) + past(c, beside), lift: grade - (c.grade ?? 0), cols: several && !d[0] ? totalHeight(c) : buildingHeights(c, side, beside), several: several && !d[0] });
+    }
+  }
+  for (const s of sets) if (narrow) s.cols = s.cols.filter((c) => c.phone);
+  if (!sets.some((s) => s.cols.length)) return null;
+  top = Math.max(top, ...sets.flatMap((s) => s.cols.flatMap((c) => c.list.map((q) => q.b + (s.lift || 0)))));
+  const last = sets.reduce((a, b) => (b.at > a.at ? b : a)), cols = last.cols.length * pitch;
+  // the free part of the window
+  const hud = $('#hud').getBoundingClientRect(), tb = $('#title-block').getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
+  let x0 = narrow ? 8 : hud.right + 12, y0 = narrow ? hud.bottom + 12 : 16, y1 = (tb.height ? tb.top : H) - 16;
+  if (y1 - y0 < 120) { y0 = 16; y1 = H - 16; }
+  const left = e0 - (roomOnly() ? 0 : past(cfg, OPPOSITE[beside])), span = last.at - left;
+  const s = Math.max(span / Math.max(120, W - x0 - cols - 24), (top - grade + 16) / (y1 - y0));
+  const used = span / s + cols, start = x0 + Math.max(0, (W - x0 - 12 - used) / 2);
+  drawHeights(sets, { d, r, sign, s, pitch, out: (d[0] ? (d[0] > 0 ? f.x1 : -f.x0) : d[1] > 0 ? f.z1 : -f.z0) + 240 });
+  return { s, across: (left + (W / 2 - start) * s) * sign, y: (grade + top) / 2 + ((y0 + y1) / 2 - H / 2) * s };
+}
+function drawHeights(sets, { d, r, sign, s, pitch, out }) {
+  clearHeights();
+  const g = (room.heights = new THREE.Group()), pts = [];
+  g.name = 'elevation dimensions';
+  const at = (u, y) => (d[0] ? new THREE.Vector3(out * d[0], y, u * sign) : new THREE.Vector3(u * sign, y, out * d[1]));
+  const line = (u0, a, u1, b) => pts.push(at(u0, a), at(u1, b));
+  for (const set of sets) {
+    const lift = set.lift || 0;
+    set.cols.forEach((c, i) => {
+      const u = set.at + (set.several ? 24 : (14 + i * pitch) * s), t = set.several ? 14 : 5 * s;
+      for (const q of c.list) {
+        const a = q.a + lift, b = q.b + lift;
+        line(u, a, u, b);
+        for (const y of [a, b]) { line(u - t, y, u + t, y); line(u - t * 0.8, y - t * 0.8, u + t * 0.8, y + t * 0.8); } // extension line and slash
+        const el = document.createElement('div');
+        el.className = `dim-label dimension height${set.several ? ' several' : ''}`;
+        el.innerHTML = dimHtml(q);
+        const o = new CSS2DObject(el);
+        o.position.copy(at(u, set.several ? b : (a + b) / 2));
+        // (several houses: over its line, clear of the version names)
+        // beside its line; a short dimension's label hangs below it, clear of the next one up
+        if (set.several) o.center.set(0.5, 1.2); else o.center.set(-0.09, b - a < 34 * s ? (b < 60 ? 0 : 1) : 0.5);
+        g.add(o);
+      }
+    });
+    // faint level lines from the house out to its dimensions
+    if (!set.several) for (const y of new Set(set.cols.flatMap((c) => c.list.flatMap((q) => [q.a, q.b])))) {
+      const far = Math.max(...set.cols.map((c, i) => (c.list.some((q) => q.a === y || q.b === y) ? i : -1)));
+      const u1 = set.at + (14 + far * pitch) * s;
+      for (let u = set.at - 4 * s; u < u1; u += 9 * s) line(u, y + lift, Math.min(u + 4 * s, u1), y + lift);
+    }
+  }
+  const lines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), (heightLine ??= new THREE.LineBasicMaterial({ color: BLUEPRINT.line, toneMapped: false })));
+  lines.raycast = () => {};
+  g.add(lines);
+  room.root.add(g);
+}
+let heightLine = null;
+function clearHeights() {
+  if (!room?.heights) return;
+  for (const o of [...room.heights.children]) { room.heights.remove(o); o.geometry?.dispose(); }
+  room.heights.removeFromParent();
+  room.heights = null;
+}
 // what shows on the current sheet beyond the model itself
 function showSheetLayers() {
   const plan = opts.blueprint && PLANS.includes(sheet);
@@ -775,6 +861,8 @@ function setSheet(name) {
   const grade = roomOnly() ? 0 : room.cfg.grade ?? 0, top = room.roof?.top ?? (room.bounds.y0 || 0) + H;
   const aspect = window.innerWidth / window.innerHeight, m = roomOnly() ? 24 : 66;
   let pos, target, half, cut = null;
+  clearHeights();
+  updateTitleBlock(); // (the layout below keeps clear of it)
   if (PLANS.includes(name) || name === 'roof') {
     target = [cx, planFloor(name), cz];
     pos = [cx, top + 400, cz + 0.01]; // straight down, plan north up the screen
@@ -801,6 +889,15 @@ function setSheet(name) {
       for (const u of [...us].sort((a, b) => a - b)) pts.push(d[0] ? new THREE.Vector3(out, y(u), u) : new THREE.Vector3(u, y(u), out));
       gl.geometry.dispose();
       gl.geometry = new THREE.BufferGeometry().setFromPoints(pts.slice(1).flatMap((p, i) => [pts[i], p]));
+    }
+    if (opts.dimensions && room.cfg.roof && room.cfg.upper && !$('#room-select').value.endsWith('-layers')) {
+      const whole = !roomOnly() && !['crawl', 1].includes(room.level), lo = roomOnly() || room.level === 2 || room.level === 'crawl' ? room.bounds.y0 || 0 : grade;
+      const L = layoutHeights(sheetSide(name), f, lo, whole ? Math.max(top, gableGeometry(room.cfg.roof).ridgeY) : (room.bounds.y0 || 0) + H);
+      if (L) {
+        target = d[0] ? [cx, L.y, L.across] : [L.across, L.y, cz];
+        pos = [d[0] ? pos[0] : L.across, L.y, d[0] ? L.across : pos[2]];
+        half = (L.s * window.innerHeight) / 2 / 1.08;
+      }
     }
   }
   ortho.position.set(...pos).multiplyScalar(IN);
@@ -879,7 +976,7 @@ function showAwnings() {
 }
 $('#t-awnings').addEventListener('change', (e) => { opts.awnings = e.target.checked; showAwnings(); });
 $('#t-roomnames').addEventListener('change', (e) => { opts.roomNames = e.target.checked; applyLabelVisibility(); });
-$('#t-dimensions').addEventListener('change', (e) => { opts.dimensions = e.target.checked; applyLabelVisibility(); });
+$('#t-dimensions').addEventListener('change', (e) => { opts.dimensions = e.target.checked; if (opts.blueprint && ELEVATIONS.includes(sheet)) setSheet(sheet); else applyLabelVisibility(); });
 $('#t-cutaway').addEventListener('change', (e) => (opts.cutaway = e.target.checked));
 $('#t-roof').addEventListener('change', (e) => (opts.roof = e.target.checked));
 $('#t-ceiling').addEventListener('change', (e) => (opts.ceiling = e.target.checked));
