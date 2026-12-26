@@ -66,6 +66,11 @@ lineInside(v12);
   for (const w of U.walls) for (const o of w.openings || []) {
     if (o.notes) o.notes = o.notes.replace(/Bedroom 3/, 'Bedroom 2').replace(' (version 9)', '');
   }
+  // the patio's screens stop 7′-6″ up, about 5″ under the eave soffit (version 6's run up behind it),
+  // which also leaves room for real headers over them
+  for (const w of U.walls) for (const o of w.openings || []) {
+    if (o.type === 'screen' && !o.shape) { o.height = 90 - o.bottom; w.notes = 'Screened: a 36″ wall (the guard) with insect screen above it, between posts, up to 7′-6″: about 5″ under the soffit.'; }
+  }
   // U11 stands 5½″ further north than in version 9: clear of the post under the ridge beam, with
   // its own studs beside it (the 4½″ between it and U6 is two jack studs and a shared king stud)
   const u11 = U.walls.find((w) => w.id === 'East wall (2nd floor)').openings.find((o) => o.id === 'U11');

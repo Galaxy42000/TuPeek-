@@ -421,13 +421,13 @@ export default {
      "product": "",
      "by": "",
      "marks": [],
-     "qty": 42,
+     "qty": 44,
      "unit": "sheet",
      "price": 29,
      "basis": "My estimate",
-     "measured": 37.3,
+     "measured": 38.5,
      "waste": 0.12,
-     "note": "1,194 sq ft, from the top of the block up"
+     "note": "1,232 sq ft, from the top of the block up"
     },
     {
      "id": "second-floor-w-roof-sheathing-5-8-plywood-4-8",
@@ -481,11 +481,11 @@ export default {
      "product": "",
      "by": "",
      "marks": [],
-     "qty": 1762,
+     "qty": 1849,
      "unit": "sq ft",
      "price": 0.28,
      "basis": "My estimate",
-     "measured": 1531.6,
+     "measured": 1607.6,
      "waste": 0.15,
      "note": ""
     }
@@ -678,13 +678,13 @@ export default {
      "product": "",
      "by": "",
      "marks": [],
-     "qty": 1716,
+     "qty": 1801,
      "unit": "sq ft",
      "price": 2.75,
      "basis": "My estimate",
-     "measured": 1531.6,
+     "measured": 1607.6,
      "waste": 0.12,
-     "note": "1,194 sq ft outside and 338 sq ft inside the patio. No price for the material alone was found; guides give about $4 to $10 a sq ft with labor. Darker colors cost more"
+     "note": "1,232 sq ft outside and 376 sq ft inside the patio. No price for the material alone was found; guides give about $4 to $10 a sq ft with labor. Darker colors cost more"
     },
     {
      "id": "vinyl-siding-vinyl-corners-j-channel-and-starter-strip",
@@ -2584,11 +2584,11 @@ export default {
      "product": "",
      "by": "",
      "marks": [],
-     "qty": 265,
+     "qty": 225,
      "unit": "sq ft",
      "price": 15,
      "basis": "My estimate",
-     "measured": 251.7,
+     "measured": 213.7,
      "waste": 0.05,
      "note": "10 panels and the 2 triangles in the gable"
     },

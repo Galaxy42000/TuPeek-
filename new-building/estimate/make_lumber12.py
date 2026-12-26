@@ -63,10 +63,10 @@ lum('2×6', 12, 6, G2, 'Sloped plates at the three gables, about 11′-2″', .1
 short = [(2, 57), (2, 57), (5, 21), (2, 7.8), (1, 51), (4, 33), (1, 13.8), (6, 21), (1, 25), (1, 36), (1, 47), (1, 68), (1, 79),
          (1, 48), (1, 59), (1, 66), (1, 55), (30, 33), (12, 13.5), (3, 12), (2, 78.4)]
 sills = [(4, 48), (2, 48), (2, 36), (2, 30), (1, 36), (6, 42.7), (4, 50), (2, 97.5), (2, 117)]
-flats = [(12, 45.7), (8, 53)]
-lum('2×6', 12, pack(short + sills + flats, 12), G2, 'Sills, short studs, knee walls, screen frames, flat headers over the patio screens', .08)
+over = [(44, 7.8)]                                      # over the screens' headers
+lum('2×6', 12, pack(short + sills + over, 12), G2, 'Sills, short studs, knee walls and screen frames', .08)
 lum('2×6', 12, pack([(3*13, 14.5)], 12), G2, 'Blocking halfway up the tall gable walls', .1)
-lum('2×8', 12, pack([(3*n, L) for n, L in [(4, 51), (2, 33), (2, 39), (2, 39)]], 12), G2, 'Window and door headers, three boards thick', .08)
+lum('2×8', 12, pack([(3*n, L) for n, L in [(4, 51), (2, 33), (2, 39), (2, 39), (6, 45.7), (4, 53)]], 12), G2, 'Headers over windows, patio door and patio screens, three boards thick', .08)
 # ---- D: roof ----
 sec('D', 'Roof', '8-in-12 gable, 43′ along the ridge with 18″ gable overhangs, 24″ eaves. Rafters at 16″ on center.')
 lum('2×12', 16, 66, G2, 'Rafters, 14′-5″ along the slope: 58 common, 4 at the end walls (ripped to 7¾″), 4 at the overhangs', .04)
@@ -85,11 +85,11 @@ item('Engineered post, 3½″ × 5¼″', '16′', 'PSL or equal', 1, 'pc', 'Und
 item('Engineered post, 5¼″ × 5¼″', '10′', 'PSL or equal', 2, 'pcs', 'First floor, below the two middle ridge posts')
 # ---- F: sheathing ----
 roof = 2*(144.25*math.hypot(12, 8)/12)*43/12
-wall_out, wall_patio = 1194, 338
+wall_out, wall_patio = 1232, 376
 floor = 480*240.5/144 - 124*44/144
 PLY = [
  ('Roof sheathing', '⅝″ (19/32)', 'CDX plywood, exposure 1, 40/20', roof, 45, 'Laid across the rafters, four rows on each side'),
- ('Wall sheathing', '½″ (15/32)', 'CDX plywood, exposure 1, 32/16', wall_out + wall_patio, 56, f'{wall_out:,} sq ft outside, from the top of the block to the roof, and {wall_patio} sq ft inside the screened patio'),
+ ('Wall sheathing', '½″ (15/32)', 'CDX plywood, exposure 1, 32/16', wall_out + wall_patio, 59, f'{wall_out:,} sq ft outside, from the top of the block to the roof, and {wall_patio} sq ft inside the screened patio'),
  ('Subfloor', '¾″ (23/32)', 'Tongue-and-groove, 24 on center rated', floor, 28, 'Whole second floor including the screened patio, less the stair opening'),
 ]
 # ---- G: hardware ----
@@ -101,7 +101,7 @@ item('Heavy hangers for a triple 2×12', '', 'Galvanized', 2, 'each', 'Stair ope
 item('Sill seal foam, 7½″ wide', '', '', 120, 'ft', 'Between the block and the sill plate')
 item('Plywood edge clips, ⅝″', '', '', 250, 'each', 'Roof sheathing')
 item('Subfloor adhesive, 28 oz', '', '', 14, 'tubes', '')
-item('House wrap, 9′ × 100′', '', 'With tape', 2, 'rolls', 'About 1,530 sq ft of wall')
+item('House wrap, 9′ × 100′', '', 'With tape', 2, 'rolls', 'About 1,610 sq ft of wall')
 
 if __name__ == '__main__':
     wb = Workbook(); ws = wb.active; ws.title = 'Lumber bid list'

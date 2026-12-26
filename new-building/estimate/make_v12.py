@@ -15,11 +15,11 @@ roof = 2*(120.25+24)/12*SL*43                # 2 ft eaves, 18 in. rakes
 WIN1 = [32]*7 + [24]; SF = (193, 52)
 open1 = (sum(WIN1)*48 + SF[0]*SF[1] + 3*36*84)/144
 open2 = (30*30 + 2*48*72 + 2*36*60 + 30*30 + 2*48*72)/144
-screens = (6*42.67*66 + 4*50*66 + 2*96*64/2)/144
+screens = (6*42.67*54 + 4*50*54 + 2*96*64/2)/144
 patio_op = (36*30 + 36*84)/144
 gable = W*(120.25*8/12/12)/2
 siding = PER*(PLATE-BLOCK)/12 + 2*gable - open2 - screens
-patio_face = 19*9 + 19*6.33/2 - patio_op + 45*3
+patio_face = 19*9 + 19*6.33/2 - patio_op + 45*3 + (6*42.67 + 4*50)*12/144   # with the band over the screens
 block_face = PER*(BLOCK+4)/12 - open1        # from the ground, 4 in. below the floor
 floor_in = 38.73*18.77; hole = 124*44/144
 short = (PER*12/16 + 12)*8.25/12/16          # 8 1/4 in. studs, in 16 ft boards
