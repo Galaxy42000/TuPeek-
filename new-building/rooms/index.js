@@ -9,6 +9,7 @@ import v9 from './building9.js';
 import v10 from './building10.js';
 import v11 from './building11.js';
 import v12 from './building12.js';
+import { livingArea } from './area.js';
 
 // Views in the room menu: all versions side by side, then each version on its own:
 // the whole building, each floor and every room (unless it has menu: false).
@@ -19,7 +20,7 @@ const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g
 const version = (n, cfg, load) => {
   const p = `V${n} · `, id = (s) => `v${n}-${s}`;
   return [
-    { id: id('building'), name: `${p}Whole building`, load, group: `Version ${n}` },
+    { id: id('building'), name: `${p}Whole building`, load, group: `Version ${n}`, area: livingArea(cfg) },
     ...(cfg.crawl ? [{ id: id('crawl-space'), name: `${p}Crawl space and drains`, load, focus: 'level:0', group: `Version ${n}` }] : []),
     ...(cfg.slabWork ? [{ id: id('under-slab-plumbing'), name: `${p}Under-slab plumbing`, load, focus: 'level:0', group: `Version ${n}` }] : []),
     ...(cfg.hvac ? [{ id: id('heating'), name: `${p}Heating and cooling`, load, focus: 'hvac', group: `Version ${n}` }] : []),

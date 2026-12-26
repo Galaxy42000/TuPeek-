@@ -86,6 +86,9 @@ button.icon { padding: 2px 8px; background: transparent; border-color: transpare
 .toggles.parts { border-top: 1px solid rgba(120, 135, 150, 0.35); padding-top: 8px; }
 .toggles.parts .parts-title { flex-basis: 100%; font-weight: 600; }
 .hint { margin: 8px 0 0; color: var(--muted); font-size: 12.5px; }
+.size-note { border-top: 1px solid rgba(120, 135, 150, 0.35); padding-top: 8px; }
+.size-note b { color: var(--text); font-size: 13.5px; }
+.size-note[hidden] { display: none; }
 .walk-hint { display: none; }
 body.walking .walk-hint { display: block; }
 body.walking .orbit-hint { display: none; }

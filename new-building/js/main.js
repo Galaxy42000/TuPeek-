@@ -121,6 +121,7 @@ async function loadRoom(id) {
   room = { ...built, cfg, env: null };
   document.title = `${entry.name} · ${$('.brand').textContent}`;
   $('#room-select').value = entry.id;
+  showSize(entry);
 
   const { H, floor: f } = built.bounds;
   const c = new THREE.Vector3((f.x0 + f.x1) / 2, 0, (f.z0 + f.z1) / 2).multiplyScalar(IN);
@@ -1022,6 +1023,17 @@ const groups = {};
 for (const r of ROOMS) {
   const parent = r.group ? (groups[r.group] ??= sel.appendChild(Object.assign(document.createElement('optgroup'), { label: r.group }))) : sel;
   parent.appendChild(new Option(r.name, r.id));
+}
+// the house's size: the last line of each version's list, and a note under the controls
+const sqft = (n) => `${n.toLocaleString('en-US')} sq ft`;
+for (const r of ROOMS) {
+  if (r.area) groups[r.group].appendChild(Object.assign(new Option(`House size: ${sqft(r.area.total)}`, ''), { disabled: true }));
+}
+const sizeNote = $('.hud-body').appendChild(Object.assign(document.createElement('p'), { className: 'hint size-note', hidden: true }));
+function showSize(entry) {
+  const a = ROOMS.find((r) => r.area && r.group === entry.group)?.area;
+  sizeNote.hidden = !a;
+  if (a) sizeNote.innerHTML = `<b>House size: ${sqft(a.total)}</b><br>First floor ${a.first.area}${a.second ? `, second floor ${a.second.area}` : ''}. Measured to the outside of the walls; porches and patios not counted.`;
 }
 sel.addEventListener('change', () => (location.hash = sel.value));
 window.addEventListener('hashchange', () => loadRoom(location.hash.slice(1)));
