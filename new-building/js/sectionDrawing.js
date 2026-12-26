@@ -189,22 +189,67 @@ function slabCut(p, P, a, b, trenches, bottom) {
 // Details from above, 3 times the size of the sheet they go on: how each kind of wall is
 // layered and spaced, every layer dimensioned. (Across the sheet: outside to inside; up it:
 // along the wall.)  list: [[which wall, x, y of its title], …]; of: what the scale is against
+// a ¼″ × 4″ flat-head masonry screw, its head flush with the strip's face at u = s
+const SCREW = { long: 4, shell: 1.25 };
+function masonryScrew(p, s, y) {
+  const e = s - SCREW.long, r = 0.125;
+  p.cut([[s, y + 0.25], [s - 0.2, y + r], [e + 0.2, y + r], [e, y], [e + 0.2, y - r], [s - 0.2, y - r], [s, y - 0.25]], null, 0.4);
+  if (p.s > 3) for (let u = e + 0.3; u < e + 2; u += 0.22) p.line('thin', [u, y - 0.19], [u + 0.1, y + 0.19]);
+}
+// How the furring is fastened, from (x, y) down: one strip cut from top to bottom, then the
+// wall seen from the room before the drywall goes on.
+function furringDetail(p, t, x, y) {
+  const Z = 4, H = 26, a = t + 2, s = a + 0.75, d = s + 0.5, rows = [5, 21], low = y - 20 - H * Z;
+  p.view(1, 0, 0); p.title('FASTENING THE FURRING STRIPS', '4 TIMES THE SIZE OF THE SECTION, CUT DOWN THROUGH ONE STRIP', [x, y]);
+  p.view(Z, x, low);
+  // the block: its two face shells with the hollow cells between them, a joint every 8″
+  for (const [q, r] of [[0, 0.8], [1.2, 8.8], [9.2, 16.8], [17.2, 24.8], [25.2, H]]) for (const [m, n] of [[0, SCREW.shell], [t - SCREW.shell, t]]) p.cut(rect(m, q, n, r), 'block', 0.6);
+  p.cut(rect(t, 0, a, H), 'foam', 0.5); p.cut(rect(a, 0, s, H), 'grain', 0.6); p.cut(rect(s, 0, d, H), 'gypsum', 0.5);
+  for (const v of rows) masonryScrew(p, s, v);
+  p.cut([[d, 13.2], [d - 0.15, 13.07], [d - 1, 13], [d - 0.15, 12.93], [d, 12.8]], null, 0.4); // a drywall screw
+  const column = [
+    [['1×3 STRIP, STRAIGHT UP AND DOWN, OVER THE TAPED FOAM', '(R-13 FOAM)'], [a + 0.4, 24.4], 0],
+    [['¼″ × 4″ FLAT-HEAD MASONRY SCREW, HEAD FLUSH:', '¾″ STRIP + 2″ FOAM + 1¼″ INTO THE BLOCK'], [a + 1, rows[1]], 18],
+    [['3/16″ HOLE, DRILLED 1½″ INTO THE BLOCK', 'THROUGH STRIP AND FOAM, DUST CLEARED OUT'], [t - 0.7, rows[1] - 0.1], 36],
+    [['1″ DRYWALL SCREW: STOPS IN THE STRIP, SHORT OF THE FOIL'], [d - 0.4, 13], 56],
+    [['HOLLOW CELL. THE SCREW HOLDS IN THE BLOCK’S 1¼″ FACE:', 'SET IT AT MID-BLOCK, CLEAR OF THE JOINTS'], [t - SCREW.shell - 0.8, rows[0] + 1.6], 70],
+    [['TRY A FEW SCREWS IN THE OLD BLOCK FIRST'], [s - 3.6, rows[0]], 92]];
+  for (const [text, target, down] of column) { const [u, v] = p.p(target); p.note(text, target, [x + d * Z + 16 - u, low + H * Z - 6 - down - v]); }
+  p.dims(rows, x - 9, { upright: true, from: x - 2 });
+  p.dims([t - SCREW.shell, t, a, s, d], low - 9, { from: low - 2 });
+  // the wall from the room
+  const y2 = low - 62, W = 40, T = 56, base = y2 - 18 - T, at = [4, 20, 36], up = [4, 20, 36, 52];
+  p.view(1, 0, 0); p.title('STRIPS AND SCREWS, FROM THE ROOM', 'SAME SCALE AS THE SECTION, BEFORE THE DRYWALL', [x, y2]);
+  p.view(1, x, base);
+  for (let v = 8; v < T; v += 8) p.dashed('light', [0, v], [W, v], 2, 2); // the block's joints, behind the foam
+  p.line('thin', [0, 0], [W, 0]); p.line('thin', [0, 48.1], [W, 48.1]);
+  for (const u of at) { p.cut(rect(u - 1.25, 0, u + 1.25, T), null, 0.5); for (const v of up) { p.line('thin', [u - 0.8, v - 0.8], [u + 0.8, v + 0.8]); p.line('thin', [u - 0.8, v + 0.8], [u + 0.8, v - 0.8]); } }
+  p.note(['A SCREW EVERY 16″: EVERY SECOND BLOCK, AT ITS MIDDLE'], [at[2], up[3]], [16, 1]);
+  p.note(['FOAM SEAM, TAPED'], [at[2] + 3, 48.1], [13, -8]);
+  p.note(['BLOCK JOINTS BEHIND THE FOAM (DASHED)'], [at[2] + 3, 32], [13, -4]);
+  p.note(['LOWEST SCREW ABOUT 4″ ABOVE THE SLAB'], [at[2], up[0]], [16, 8]);
+  p.dims(up, x - 9, { upright: true, from: x - 2 }); p.dims(at, base - 9, { from: base - 2 });
+}
+// Under each material, what it adds: usual handbook figures (hollow block 1.1, drywall 0.45,
+// ½″ plywood 0.6, vinyl siding 0.6, a ¾″ space facing foil 2.8). WHOLE: the wall with its air
+// films, less what the strips and screws, or 2×6s over a quarter of it, let through.
+const WHOLE = { first: 'WHOLE WALL: ABOUT R-17', second: 'WHOLE WALL: ABOUT R-17, COUNTING THE STUDS', inside: 'NOT INSULATED, HEATED BOTH SIDES' };
 function wallDetails(p, t, list, of) {
   const L = 34, S = 3, sub = `3 TIMES THE SIZE OF THE ${of}`;
   for (const [kind, x, y] of list) {
-    const start = (title, note) => { p.view(1, 0, 0); p.title(title, note, [x, y - 4]); p.view(S, x + 4, y - 30 - L * S); };
+    const start = (title, note) => { p.view(1, 0, 0); p.title(title, note, [x, y - 4]); p.text(WHOLE[kind], [x, y - 21], TXT.note, { align: -1, bold: true }); p.view(S, x + 4, y - 30 - L * S); };
     if (kind === 'first') {
       start('FIRST-FLOOR WALL, FROM ABOVE', sub);
       const a = t + 2, s = a + 0.75, d = s + 0.5;
       for (const [q, r] of [[0, 7.8], [8.2, 23.8], [24.2, L]]) { p.cut(rect(0, q, t, r), 'block'); for (const [m, n] of q === 0 ? [[-1, 6.5]] : r === L ? [[25.6, L + 1]] : [[9.6, 15.3], [16.7, 22.4]]) p.cut(rect(1.3, Math.max(0, m), t - 1.3, Math.min(L, n)), null, 0.4); }
       p.cut(rect(t, 0, a, L), 'foam', 0.5); p.cut(rect(a, 0, s, L), null, 0.4); p.cut(rect(s, 0, d, L), 'gypsum', 0.5);
       for (const y of [8, 24]) p.cut(rect(a, y - 1.25, s, y + 1.25), 'wood', 0.6);
-      p.line('thin', [s, 8], [t - 2, 8]); p.line('thin', [s, 24], [t - 2, 24]);
-      p.note(['EXISTING BLOCK, 7⅝″, BARE OUTSIDE'], [t - 1, 31], [44, 6]);
-      p.note(['2″ FOIL-FACED FOAM, R-13, SEAMS TAPED'], [t + 1, 28], [38, 3]);
-      p.note(['1×3 FURRING STRIPS AT 16″,', 'SCREWED THROUGH THE FOAM INTO THE BLOCK'], [a + 0.4, 23.4], [33, 2]);
-      p.note(['½″ DRYWALL, PAINTED'], [s + 0.3, 17.5], [32, 0]);
-      p.note(['¾″ SPACE BETWEEN THE STRIPS, FOR WIRES'], [a + 0.4, 13.5], [33, -4]);
+      for (const y of [8, 24]) masonryScrew(p, s, y);
+      p.note(['EXISTING BLOCK, 7⅝″, BARE OUTSIDE', '(R-1)'], [t - 1, 31], [44, 6]);
+      p.note(['2″ FOIL-FACED FOAM, SEAMS TAPED', '(R-13)'], [t + 1, 28], [38, -1]);
+      p.note(['1×3 FURRING STRIPS AT 16″,', '¼″ × 4″ SCREWS THROUGH THE FOAM INTO THE BLOCK'], [a + 0.4, 23.4], [33, -4]);
+      p.note(['½″ DRYWALL, PAINTED', '(R-0.5)'], [s + 0.3, 17.5], [32, -4]);
+      p.note(['¾″ SPACE BETWEEN THE STRIPS, FOR WIRES', '(R-2.8, FACING THE FOIL)'], [a + 0.4, 13.5], [33, -9]);
       p.dims([0, t, a, s, d], p.oy - 9, { from: p.oy - 2 });
       p.dims([0, t, d], p.oy - 50, {}); p.dims([0, d], p.oy - 78, {});
       p.dims([8, 24], p.ox - 9, { upright: true, from: p.ox - 2 });
@@ -214,18 +259,18 @@ function wallDetails(p, t, list, of) {
       p.cut(rect(0, 0, 0.5, L), 'grain', 0.5); p.cut(rect(0.5, 0, 6, L), null, 0.5); p.cut(rect(6, 0, 6.5, L), 'gypsum', 0.5);
       for (const y of [8, 24]) p.cut(rect(0.5, y - 0.75, 6, y + 0.75), 'wood', 0.6);
       for (const [q, r] of [[0, 7.2], [8.8, 23.2], [24.8, L]]) p.batts([0.7, q], [0.7, r], [5.1, 0]);
-      p.note(['BOARD AND BATTEN VINYL SIDING, HOUSE WRAP'], [-0.4, 31], [40, 6]);
-      p.note(['½″ PLYWOOD'], [0.25, 28], [38, 3]);
-      p.note(['2×6 STUDS AT 16″'], [4.5, 24], [26, 0]);
-      p.note(['R-21 BATTS, 5½″'], [4.5, 17.5], [26, 0]);
-      p.note(['½″ DRYWALL, PAINTED'], [6.25, 12], [20, -2]);
+      p.note(['BOARD AND BATTEN VINYL SIDING, HOUSE WRAP', '(R-0.6)'], [-0.4, 31], [40, 6]);
+      p.note(['½″ PLYWOOD', '(R-0.6)'], [0.25, 28], [38, 0]);
+      p.note(['2×6 STUDS AT 16″'], [4.5, 24], [26, -6]);
+      p.note(['BATTS, 5½″', '(R-21)'], [4.5, 17.5], [26, 0]);
+      p.note(['½″ DRYWALL, PAINTED', '(R-0.5)'], [6.25, 12], [20, -4]);
       p.dims([0, 0.5, 6, 6.5], p.oy - 9, { from: p.oy - 2 }); p.dims([0, 6.5], p.oy - 40, {});
       p.dims([8, 24], p.ox - 12, { upright: true, from: p.ox - 5 });
     } else {
       start('INSIDE WALL, FROM ABOVE', sub);
       p.cut(rect(0, 0, 0.5, L), 'gypsum', 0.5); p.cut(rect(0.5, 0, 4, L), null, 0.5); p.cut(rect(4, 0, 4.5, L), 'gypsum', 0.5);
       for (const y of [8, 24]) p.cut(rect(0.5, y - 0.75, 4, y + 0.75), 'wood', 0.6);
-      p.note(['½″ DRYWALL, BOTH SIDES'], [4.25, 28], [20, 3]);
+      p.note(['½″ DRYWALL, BOTH SIDES', '(R-0.5 EACH)'], [4.25, 28], [20, 3]);
       p.note(['2×4 STUDS AT 16″'], [3, 24], [22, 0]);
       p.dims([0, 0.5, 4, 4.5], p.oy - 9, { from: p.oy - 2 }); p.dims([0, 4.5], p.oy - 50, {});
       p.dims([8, 24], p.ox - 9, { upright: true, from: p.ox - 2 });
@@ -244,6 +289,15 @@ export function planDetails(cfg, kinds, colors, { x, y, z }) {
   return { group, area: { x0: x, x1: area.x1 + dx, z0: z, z1: dz - area.y0 } };
 }
 
+// The vented ridge, cut across: the plywood and metal stop RIDGE.slot past the ridge beam on
+// each side, so air from the gap over the batts gets past the beam, and a metal cap covers the
+// opening, held up on perforated closures the air leaves through.
+const RIDGE = { slot: 1.5, cap: 8, lift: 1.3, t: 0.4 };
+function ridgeVent(p, g, weight) {
+  const { cap, lift, t } = RIDGE, y = (d) => g.h(g.vm - d);
+  p.cut([[g.vm - cap, y(cap) + lift], [g.vm, g.ridgeY + lift], [g.vm + cap, y(cap) + lift], [g.vm + cap, y(cap) + lift + t], [g.vm, g.ridgeY + lift + t], [g.vm - cap, y(cap) + lift + t]], null, weight);
+  for (const k of [-1, 1]) { const z = [[g.vm + k * (cap - 1.6), y(cap - 1.6)], [g.vm + k * (cap - 0.6), y(cap - 0.6)], [g.vm + k * (cap - 0.6), y(cap - 0.6) + lift], [g.vm + k * (cap - 1.6), y(cap - 1.6) + lift]]; p.cut(z, null, weight * 0.6); if (p.s > 1) p.hatch(z, 90, 1); }
+}
 // ---------- Section A: west to east, looking north ----------
 function sectionA(cfg) {
   const p = new Pen(), P = parts(cfg), z = cfg.sections.ew, { W, F2, CH, JB, JT, slab, G, WT, g, drop } = P, IN1 = P.t + 3.25, peak = g.ridgeY - drop;
@@ -279,6 +333,8 @@ function sectionA(cfg) {
   for (const [a, w] of [[0.5, 5.5], [pw.x0 + 0.5, 5.5], [W - 6, 5.5], ...P.U.walls.filter((q) => q.id.startsWith('Bath 2 |')).map((q) => [q.x0 + 0.5, 3.5])]) { const post = rect(a, F2 + 1.5, a + w, top); p.cut(post, null, 0.6); p.hatch(post, 90, 1.4); }
   // the roof along the ridge: beam, rafter ends and deck, ceiling
   p.cut(rect(-K, beam[1], W + K, g.ridgeY), null);
+  const cap = [g.ridgeY + RIDGE.lift, g.ridgeY + RIDGE.lift + RIDGE.t];
+  p.hatch(rect(-K, g.ridgeY, W + K, cap[0]), 90, 3); p.cut(rect(-K, cap[0], W + K, cap[1]), null, 0.5); // the ridge vent's perforated closure beyond, under its cap
   p.cut(rect(-K, beam[0], W + K, beam[1]), 'grain');
   for (const [a, b] of [[6.5, pw.x0], [pw.x1, W - 6.5]]) p.cut(rect(a, peak, b, peak + 1.5), 'gypsum', 0.4);
   for (const x of [-K, W + K - 0.75]) p.cut(rect(x, g.ridgeY - 10, x + 0.75, g.ridgeY + 0.6), null, 0.5);
@@ -287,6 +343,7 @@ function sectionA(cfg) {
   const name = (s, x, y) => p.say(s, [x, y], TXT.room, { bold: true });
   name('BEDROOM 1', 81, 62); name('KITCHEN, DINING & LIVING', 365, 62); name('SCREENED PATIO', 78, F2 + 122); name('BATH 2', 186, F2 + 122); name('BEDROOM 2', 347, F2 + 122);
   p.note(['GLULAM RIDGE BEAM, 5⅛″ WIDE.', 'DEPTH AND POSTS BY ENGINEER'], [W - 60, beam[0] + 6], [-34, -34]);
+  p.note(['VENTED RIDGE CAP, FULL LENGTH'], [W + 4, cap[1]], [26, 14]);
   p.note(['POSTS UNDER THE BEAM, IN THE WALLS'], [pw.x1 - 3, F2 + 150], [-26, 8]);
   p.note(['2×12 JOISTS AT 12″, ¾″ SUBFLOOR'], [260.6, JB + 6], [14, -28]);
   p.note(['R-38 BATTS UNDER THE PATIO'], [62, JB + 5], [12, -28]);
@@ -309,6 +366,7 @@ function sectionA(cfg) {
   p.dims([-K, 0, W, W + K], g.ridgeY + 46);
   p.title('SECTION A: WEST TO EAST, LOOKING NORTH', `CUT ALONG THE RIDGE, ${fmtFt(z)} FROM THE OUTSIDE OF THE NORTH WALL`, [0, b - 48]);
 
+  furringDetail(p, P.t, W + 190, g.ridgeY + 10);
   wallDetails(p, P.t, [['first', -60, b - 68], ['second', 200, b - 68], ['inside', 400, b - 68]], 'SECTION');
   return p;
 }
@@ -369,7 +427,7 @@ function sectionB(cfg) {
     for (const [a, b] of runs) {
       if (a === -O) p.cut([[v(a + 0.75), h(v(a + 0.75)) - deck], [v(b), h(v(b)) - deck], [v(b), h(v(b)) - raft], [v(vk), y1], [v(a + 0.75), y1]], null, 0.7);
       else p.cut(band(a, b, deck, raft), null, 0.7);
-      p.cut(band(a, b === g.vm - half ? g.vm : b, 0, deck), null, 0.6);
+      p.cut(band(a, b === g.vm - half ? b - RIDGE.slot : b, 0, deck), null, 0.6); // (open beside the ridge beam)
       const c = Math.max(a, 6.5) + (a > 0 ? 3 : 0), e = b - (holes && b === holes[0] ? 3 : 0), vent = deck + 1.75 * P.sec;
       p.line('thin', [v(c), h(v(c)) - vent], [v(e), h(v(e)) - vent]);
       p.batts([v(c), h(v(c)) - vent - 0.2], [v(e), h(v(e)) - vent - 0.2], [0, -(raft - vent - 0.5)]);
@@ -389,6 +447,7 @@ function sectionB(cfg) {
   }
   const bt = g.ridgeY - 1.35;
   p.cut(rect(g.vm - half, bt - R.ridgeBeam.depth, g.vm + half, bt), 'wood', 0.9);
+  ridgeVent(p, g, 0.6);
   // the porch roof
   const pb = porch.bottom, pt = pb + porch.thickness, ph = pt + porch.slope * porch.depth;
   p.cut([[D, pb], [pz, pb], [pz, pt], [D, ph]], null, 0.8); p.line('thin', [D + 2, pb + 1], [pz - 2, pb + 1]); p.line('thin', [D + 2, ph - 1.8], [pz - 2, pt - 1.3]);
@@ -400,13 +459,17 @@ function sectionB(cfg) {
   p.note(['2×12 RAFTERS AT 16″, R-30 BATTS (9½″),', '1¾″ VENT GAP ABOVE THEM'], [200, h(200) - 8], [44, 40]);
   p.note(['BLACK STANDING-SEAM METAL', 'ON ⅝″ PLYWOOD'], [150, h(150)], [34, 26]);
   p.note(['GLULAM RIDGE BEAM,', 'SIZE BY ENGINEER'], [g.vm - 1, bt - 9], [-12, -35]);
+  p.note(['VENTED RIDGE CAP'], [g.vm - 1, g.ridgeY + 1.5], [-8, 12]);
   p.note(['SKYLIGHT, 6″ CURB'], [sky[1] + 26, h(sky[1] + 26) + 8], [-24, 30]);
   p.note(['2×12 JOISTS AT 12″, ¾″ SUBFLOOR'], [60, JB + 5], [12, -26]);
   p.note(['4″ SLAB (EXISTING)'], [100, slab - 2], [14, -22]);
   p.note(['NEW DRAIN, SLAB PATCHED'], [m[1] + 4, -18], [-14, -14]);
   p.note(['EXISTING FOOTING: SIZE AND DEPTH NOT KNOWN.', 'DIG TO CHECK'], [D + 3, P.foot - 4], [22, 4]);
-  // each roof slope
-  for (const v of [8, D - 4]) { const up = v < g.vm ? 1 : -1, y = h(v) + 16, r = 24, k = r * R.pitch, a = v - (up * r) / 2, b = v + (up * r) / 2; p.line('thin', [a, y], [b, y + k], [a, y + k], [a, y]); p.say('12', [v, y + k + 4.6], TXT.dim); p.say(String(+(R.pitch * 12).toFixed(1)), [a - up * 5, y + k / 2], TXT.dim); }
+  // the slope of each roof: the two of the house, the porch's and the north awning's
+  const mark = (v, y, up, pitch, r = 24) => { const k = r * pitch, a = v - (up * r) / 2, b = v + (up * r) / 2; p.line('thin', [a, y], [b, y + k], [a, y + k], [a, y]); p.say('12', [v, y + k + 4.6], TXT.dim); p.say(String(+(pitch * 12).toFixed(1)), [a - up * 5, y + k / 2], TXT.dim); };
+  for (const v of [8, D - 4]) mark(v, h(v) + 16, v < g.vm ? 1 : -1, R.pitch);
+  mark(D + porch.depth * 0.56, pt + porch.slope * porch.depth * 0.44 + 8, -1, porch.slope);
+  mark(-canopy.depth / 2, canopy.bottom + canopy.thickness + (canopy.slope * canopy.depth) / 2 + 5, 1, canopy.slope);
   // dimensions
   p.dims([slab - P.slabT, 0, P.BT, JB, F2, WT, peak, g.ridgeY], -62, { upright: true, from: -4 });
   p.dims([G, F2, P.soffit], -62 - GAP * 1.7, { upright: true });
@@ -433,8 +496,8 @@ function sectionB(cfg) {
   p.cut(rect(t, slab - 4, 27, slab), 'concrete'); p.hatch(rect(t, slab - 9, 27, slab - 4), 60, 9);
   p.cut(rect(d, slab, 27, 0), 'grain', 0.5);
   p.cut(rect(t, slab, a, 24), 'foam', 0.5); p.cut(rect(a, slab, s, 24), 'grain', 0.5); p.cut(rect(s, slab + 0.5, d, 24), 'gypsum', 0.5); p.cut(rect(d, 0, d + 0.6, 4), null, 0.5);
-  p.note(['EXISTING BLOCK, 7⅝″'], [t - 1, 21], [62, 6]); p.note(['2″ FOAM, SEALED TO THE SLAB'], [t + 1, 18.5], [56, 5]); p.note(['1×3 FURRING STRIP, ¾″'], [a + 0.4, 16], [52, 4]); p.note(['½″ DRYWALL, ½″ OFF THE SLAB'], [s + 0.3, 13.5], [51, 3]);
-  p.note(['PLANK FLOOR'], [20, -0.5], [20, 14]); p.note(['4″ SLAB'], [20, -3.5], [28, -14]);
+  p.note(['EXISTING BLOCK, 7⅝″', '(R-1)'], [t - 1, 21], [62, 6]); p.note(['2″ FOAM, SEALED TO THE SLAB', '(R-13)'], [t + 1, 18.5], [56, -1]); p.note(['1×3 FURRING STRIP, ¾″'], [a + 0.4, 16], [52, -8]); p.note(['½″ DRYWALL, ½″ OFF THE SLAB', '(R-0.5)'], [s + 0.3, 13.5], [51, -10]);
+  p.note(['PLANK FLOOR'], [20, -0.5], [20, 8]); p.note(['4″ SLAB'], [20, -3.5], [28, -14]);
   p.dims([0, t, a, s, d], p.oy - 18 * S - 8, { from: p.oy - 18 * S - 2 }); p.dims([0, d], p.oy - 18 * S - 46, {});
   p.dims([slab - 4, slab, 0], p.ox - 32, { upright: true, from: p.ox - 28 }); p.dims([G, 0], p.ox - 58, { upright: true });
 
@@ -445,8 +508,8 @@ function sectionB(cfg) {
   p.cut(rect(1.5, JB, 27, JT), 'grain', 0.6); p.cut(rect(0, JB, 1.5, JT), 'wood', 0.6); p.cut(rect(0, JT, 27, JT + 0.75), null, 0.6); p.cut(rect(6.5, JT + 0.75, 27, F2), 'grain', 0.5); p.cut(rect(d, CH, 27, JB), 'gypsum', 0.5);
   p.cut(rect(0, JT + 0.75, 0.5, 134), 'grain', 0.5); p.cut(rect(0.5, JT + 0.75, 6, 134), null, 0.5); p.cut(rect(0.5, JT + 0.75, 6, JT + 2.25), 'wood', 0.5); p.batts([0.7, JT + 2.5], [0.7, 133.8], [5.1, 0]); p.cut(rect(6, F2, 6.5, 134), 'gypsum', 0.5);
   p.cut(rect(-0.75, P.BT - 0.5, 0, 134), null, 0.5);
-  p.note(['2×6 WALL, R-21 BATTS, 6½″'], [5, 130], [72, 2]); p.note(['¾″ SUBFLOOR, WOOD FLOOR'], [16, JT + 0.6], [42, 12]); p.note(['2×12 JOIST ON THE SHORT WALL'], [16, JB + 6], [42, 0]); p.note(['½″ DRYWALL CEILING'], [20, CH + 0.4], [30, -8]);
-  p.note(['12¾″ WALL OF 2×8s ON A TREATED SILL,', 'BOLTED TO THE BLOCK'], [6.5, P.BT + 5], [68, -6]); p.note(['BLOCK, FOAM, STRIPS AND DRYWALL'], [t + 1, 90], [66, -2]);
+  p.note(['2×6 WALL WITH BATTS, 6½″', '(R-21 BATTS)'], [5, 130], [72, 2]); p.note(['¾″ SUBFLOOR, WOOD FLOOR'], [16, JT + 0.6], [42, 12]); p.note(['2×12 JOIST ON THE SHORT WALL'], [16, JB + 6], [42, 0]); p.note(['½″ DRYWALL CEILING'], [20, CH + 0.4], [30, -8]);
+  p.note(['12¾″ WALL OF 2×8s ON A TREATED SILL,', 'BOLTED TO THE BLOCK', '(R-21 BATTS + R-13 FOAM)'], [6.5, P.BT + 5], [68, -2]); p.note(['BLOCK, FOAM, STRIPS AND DRYWALL', '(R-13 FOAM)'], [t + 1, 90], [66, -2]);
   p.dims([P.BT, JB, JT, F2], p.ox - 14, { upright: true, from: p.ox - 5 }); p.dims([P.BT, F2], p.ox - 44, { upright: true });
   p.dims([0, t, d], p.oy + 86 * S - 8, { from: p.oy + 86 * S - 2 });
 
@@ -459,9 +522,39 @@ function sectionB(cfg) {
   for (const y of [WT - 3, WT - 1.5]) p.cut(rect(0.5, y, 6, y + 1.5), 'wood', 0.6);
   p.cut(rect(-O + 0.75, P.soffit - 0.5, 0, P.soffit), 'grain', 0.5); p.cut(rect(-O, P.soffit - 0.5, -O + 0.75, h(-O) - 0.6), null, 0.5);
   const gq = R.gutters.runs[0].top - 0.5; p.line('thin', [-O - 0.4, gq], [-O - 0.4, gq - 5], [-O - 4, gq - 5], [-O - 6.2, gq - 2], [-O - 6.2, gq], [-O - 0.4, gq]);
-  p.note(['STANDING-SEAM METAL ON ⅝″ PLYWOOD'], [14, h(14) - 0.5], [26, 4]); p.note(['1¾″ VENT GAP, OPEN TO THE SOFFIT'], [14, h(14) - deck - 1], [26, -4]); p.note(['R-30 BATTS, 9½″, BETWEEN 2×12s'], [14, h(14) - 9], [26, -6]); p.note(['½″ DRYWALL ON STRIPS'], [14, h(14) - drop + 0.8], [26, -8]);
+  p.note(['STANDING-SEAM METAL ON ⅝″ PLYWOOD'], [14, h(14) - 0.5], [26, 4]); p.note(['1¾″ VENT GAP, OPEN TO THE SOFFIT'], [14, h(14) - deck - 1], [26, -4]); p.note(['BATTS, 9½″, BETWEEN 2×12s', '(R-30)'], [14, h(14) - 9], [26, -6]); p.note(['½″ DRYWALL ON STRIPS'], [14, h(14) - drop + 0.8], [26, -8]);
   p.note(['DOUBLE 2×6 PLATE, RAFTERS NOTCHED OVER IT'], [5, WT - 2], [53, -20]); p.note(['VENTED CEDAR SOFFIT, RAFTER TAILS CUT LEVEL'], [-3, P.soffit - 0.3], [77, -14]);
   p.dims([-O, 0], p.oy + 206 * S - 4, {}); p.dims([0, 6.5], p.oy + 206 * S - 8, { from: p.oy + 206 * S - 2 });
+
+  // the ridge vent, beside the roof
+  const rx = pz + 172, ry = g.ridgeY + 10, w = 14, low = g.ridgeY - 24, Z = 4;
+  p.view(1, 0, 0); p.title('RIDGE VENT', '4 TIMES THE SIZE OF THE SECTION', [rx, ry]); p.view(Z, rx - (g.vm - w) * Z, ry - 22 - (g.ridgeY + 2) * Z);
+  for (const k of [-1, 1]) {
+    const v = (q) => g.vm + k * q, y = (q) => h(g.vm - q), strip = (q0, q1, a0, b0) => [[v(q0), y(q0) - a0], [v(q1), y(q1) - a0], [v(q1), y(q1) - b0], [v(q0), y(q0) - b0]];
+    p.cut(strip(half, w, deck, raft), null, 0.7);
+    p.line('thin', [v(half), y(half) - vent], [v(w), y(w) - vent]);
+    p.batts([v(half + 0.3), y(half + 0.3) - vent - 0.2], [v(w), y(w) - vent - 0.2], [0, -(raft - vent - 0.5)]);
+    p.cut(strip(half + RIDGE.slot, w, 0, deck), null, 0.6);
+    p.cut(strip(0, w, raft, drop), 'gypsum', 0.5);
+    // the way the air goes: up the gap, through the slot and out under the cap
+    const mid = (deck + vent) / 2, q = half + RIDGE.slot / 2, out = [v(RIDGE.cap + 3), y(RIDGE.cap + 3) + 0.65], path = [[v(w - 1), y(w - 1) - mid], [v(q + 0.4), y(q + 0.4) - mid], [v(q), y(q) + 0.65], out];
+    p.line('thin', ...path); p.line('thin', [out[0] - k * 1.1, out[1] + 1.1], out, [out[0] - k * 1.3, out[1] - 0.1]);
+  }
+  p.cut(rect(g.vm - half, bt - R.ridgeBeam.depth, g.vm + half, bt), 'wood', 0.9);
+  ridgeVent(p, g, 0.7);
+  const at = (q, d) => [g.vm + q, h(g.vm - q) - d];
+  // (its notes in a column on the right)
+  const column = [
+    [['METAL RIDGE CAP'], at(4, -1.6), 0],
+    [['PERFORATED CLOSURE, AIR OUT'], at(RIDGE.cap - 1, -0.6), 14],
+    [['1½″ SLOT IN THE PLYWOOD AND', 'METAL, EACH SIDE OF THE BEAM'], at(half + 0.9, 0.3), 28],
+    [['1¾″ VENT GAP, FROM THE SOFFIT'], at(12, (deck + vent) / 2), 48],
+    [['BATTS, 9½″', '(R-30)'], at(12, 8), 64],
+    [['½″ DRYWALL ON STRIPS'], at(12, drop - 0.8), 80],
+    [['GLULAM RIDGE BEAM, SIZE BY ENGINEER'], [g.vm + 1, bt - R.ridgeBeam.depth + 1], 96]];
+  for (const [text, target, down] of column) { const [x, y] = p.p(target); p.note(text, target, [rx + 2 * w * Z + 16 - x, ry - 20 - down - y]); }
+  p.dims([g.vm - half - RIDGE.slot, g.vm - half, g.vm + half, g.vm + half + RIDGE.slot], p.oy + low * Z - 4, { from: p.oy + low * Z + 6 });
+  furringDetail(p, P.t, rx, ry - 160);
   return p;
 }
 

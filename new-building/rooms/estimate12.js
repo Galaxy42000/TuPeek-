@@ -1586,7 +1586,7 @@ export default {
      "basis": "My estimate",
      "measured": 529.8,
      "waste": 0.1,
-     "note": "At 16″, to hold the foam and the drywall"
+     "note": "At 16″, to hold the foam and the drywall. ¼″ × 4″ flat-head masonry screws every 16″: about 440"
     },
     {
      "id": "insulation-foil-tape-canned-foam-and-sealant",

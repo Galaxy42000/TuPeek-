@@ -270,7 +270,7 @@ export function buildInsulation(root, cfg, { tag, label, M, Y, detail }) {
       const strips = [];
       for (let x = lo + 0.5; x < Math.min(hi, ks) - 2.5; x += 16) strips.push(...cutAll([[x, x + 2.5, foot, CH]], holes));
       for (const [a, b, y0, y1] of holes) if (b < ks) strips.push([a - 2.5, b + 2.5, y1, Math.min(CH, y1 + 2.5)], ...(y0 > 0 ? [[a - 2.5, b + 2.5, y0 - 2.5, y0]] : []));
-      add(put(boxes(strips.map(([a, b, y0, y1]) => [a, y0, LN.depth + 0.02, b, y1, LN.depth + LN.strap]), COLORS.strip)), { part: 'strips', id: `${w.id} (strips, inside)`, type: '3. 1×3 strips at 16″', depth: LN.strap, materials: ['insideFoam'], notes: 'Screwed through the foam into the block, with more round each opening.' });
+      add(put(boxes(strips.map(([a, b, y0, y1]) => [a, y0, LN.depth + 0.02, b, y1, LN.depth + LN.strap]), COLORS.strip)), { part: 'strips', id: `${w.id} (strips, inside)`, type: '3. 1×3 strips at 16″', depth: LN.strap, materials: ['insideFoam'], notes: 'Fastened through the foam into the block with ¼″ × 4″ flat-head masonry screws every 16″ (1¼″ into the block, at mid-block, clear of the joints), with more strips round each opening. ⚠ Try a few screws in the old block first.' });
       const z0 = LN.depth + LN.strap;
       add(put(boxes(cutAll([[lo, hi, foot + 0.5, CH]], holes).map(([a, b, y0, y1]) => [a, y0, z0 + 0.02, b, y1, z0 + LN.board]), '#e9e7e1', { edges: false })), { part: 'board', id: `${w.id} (drywall)`, type: '4. Drywall, ½″', depth: LN.board, materials: ['insideFoam'], notes: 'Screwed to the strips, held ½″ up off the slab so it cannot soak up damp. It also protects the foam from fire, which the code requires.' });
     }

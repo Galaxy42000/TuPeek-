@@ -156,7 +156,7 @@ sec('Electrical', [
 ])
 sec('Insulation', [
  ('Polyiso foam, 2″ foil-faced, 4×8, inside the block', cmu_in/32, .1, 'sheet', 44, C, f'{cmu_in:,.0f} sq ft of first-floor wall, about R-13'),
- ('Strips, 1×3, and long screws into the block', cmu_in/1.33, .1, 'ft', .95, E, 'At 16″, to hold the foam and the drywall'),
+ ('Strips, 1×3, and long screws into the block', cmu_in/1.33, .1, 'ft', .95, E, f'At 16″, to hold the foam and the drywall. ¼″ × 4″ flat-head masonry screws every 16″: about {round(cmu_in/1.33*1.1/1.33, -1):.0f}'),
  ('Foil tape, canned foam and sealant', 1, 0, 'set', 380, E, 'Every seam and edge sealed, so room air cannot reach the cold block'),
  ('Roof batts, R-30 high density', in_roof, .08, 'sq ft', 1.5, E, 'Between the 2×12 rafters'),
  ('Vent baffles', 1, 0, 'set', 250, A, 'Keep the 1¾″ air gap over the batts'),

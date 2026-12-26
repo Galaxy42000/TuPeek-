@@ -5,7 +5,7 @@
 export const LINING = { depth: 2, strap: 0.75, board: 0.5 };
 export const INSIDE = LINING.depth + LINING.strap + LINING.board; // 3¼″
 
-export const LINING_NOTE = `Insulated inside: 2″ of foil-faced rigid foam (polyiso, about R-13), its seams and edges taped and sealed so room air cannot reach the cold block, and its bottom edge sealed down to the slab; 1×3 strips at 16″ screwed through it into the block, and ½″ drywall, which also keeps fire off the foam. ${INSIDE === 3.25 ? '3¼″' : INSIDE + '″'} thick in all. Wires run in shallow boxes in the strips' depth.`;
+export const LINING_NOTE = `Insulated inside: 2″ of foil-faced rigid foam (polyiso, about R-13), its seams and edges taped and sealed so room air cannot reach the cold block, and its bottom edge sealed down to the slab; 1×3 strips at 16″ fastened through it into the block with ¼″ × 4″ masonry screws every 16″, and ½″ drywall, which also keeps fire off the foam. ${INSIDE === 3.25 ? '3¼″' : INSIDE + '″'} thick in all. Wires run in shallow boxes in the strips' depth.`;
 
 // put the lining on version `v` and move what stands against the outside walls in to its face
 export function lineInside(v) {
