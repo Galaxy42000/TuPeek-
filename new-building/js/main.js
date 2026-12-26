@@ -152,7 +152,7 @@ async function loadRoom(id) {
   if (crawl && !opts.plumbing) { opts.plumbing = opts.plumbingAuto = true; } else if (!crawl && opts.plumbingAuto) opts.plumbing = opts.plumbingAuto = false;
   $('#t-plumbing').checked = opts.plumbing;
   if (crawl) applyLabelVisibility(); // (the drains' labels)
-  document.querySelector('[data-sheet="plan"]').textContent = crawl ? 'Crawl space' : '1st floor';
+  document.querySelector('[data-sheet="plan"]').textContent = crawl ? (cfg.slabWork ? 'Under slab' : 'Crawl space') : '1st floor';
   $('#plumbing-toggle').hidden = !room.plumbing;
   if (room.plumbing) room.plumbing.visible = opts.plumbing;
   // the Heating view opens with the system on, in the same way
@@ -841,8 +841,8 @@ function layoutPlan(name, y) {
     if (!level(c)?.walls || (name === 'roof' && !c.roof)) continue;
     const clear = Object.fromEntries(Object.keys(PLAN_OUT).map((s) => [s, room.level === 'crawl' ? 0 : sticksOut(c, s)]));
     if (name === 'roof') { const r = roofStrings(c); sets.push({ ...r, dx, clear: { north: Math.max(0, clear.north - (c.roof.z0 - r.box.z0)), west: Math.max(0, clear.west - (c.roof.x0 - r.box.x0)) } }); continue; }
-    if (room.level === 'crawl') { sets.push({ ...crawlStrings(c), dx, clear, note: 'DIMENSIONS TO OUTSIDE FACE OF BLOCK AND CENTERS OF POSTS AND GIRDERS' }); continue; }
-    sets.push({ ...floorStrings(level(c)), dx, clear, note: homes.length > 1 ? null : `DIMENSIONS TO OUTSIDE FACE OF ${name === 'plan' ? 'BLOCK' : 'WALLS'}${name === 'plan' && c.insulationView ? ' (BEFORE FOAM AND FACING)' : ''}, EDGES OF OPENINGS AND CENTERS OF INSIDE WALLS` });
+    if (room.level === 'crawl') { sets.push({ ...crawlStrings(c), dx, clear, note: `DIMENSIONS TO OUTSIDE FACE OF BLOCK AND CENTERS OF ${c.slabWork ? 'DRAINS' : 'POSTS AND GIRDERS'}` }); continue; }
+    sets.push({ ...floorStrings(level(c)), dx, clear, note: homes.length > 1 ? null : `DIMENSIONS TO OUTSIDE FACE OF ${name === 'plan' ? 'BLOCK' : 'WALLS'}${name === 'plan' && c.palette.exteriorFoam ? ' (BEFORE FOAM AND FACING)' : ''}, EDGES OF OPENINGS AND CENTERS OF INSIDE WALLS` });
   }
   const p = new THREE.Vector3();
   if (name !== 'roof') for (const l of room.labels) {
@@ -970,7 +970,7 @@ function applyBackdrop() {
 }
 
 function sheetTitle(name) {
-  if (name === 'plan' && room?.level === 'crawl') return 'Crawl space: floor framing and drains';
+  if (name === 'plan' && room?.level === 'crawl') return room.cfg.slabWork ? 'Under the slab: trenches, drains and water lines' : 'Crawl space: floor framing and drains';
   if (name === 'plan') return `${room?.cfg.upper ? 'First floor' : 'Floor'} plan · cut at ${fmtFt(CUT)}`;
   if (name === 'plan2') return `Second floor plan · cut at ${fmtFt(CUT)}`;
   if (name === 'roof') return 'Roof plan';

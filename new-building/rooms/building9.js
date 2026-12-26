@@ -6,7 +6,7 @@ import { raiseFloor } from './crawl9.js';
 import { heat9 } from './heat9.js';
 import { insulateRoof } from './roofFoam.js';
 import { flight } from './crawlShared.js';
-import { wrapOutside, insulationView, OUT_STONE as OUT } from './exteriorFoam.js';
+import { wrapOutside, insulationView, OUT_STONE } from './exteriorFoam.js';
 
 // ============================================================================
 //  3088 DELPS — VERSION 9: designed for the site. The existing block cottage sits in
@@ -29,13 +29,21 @@ import { wrapOutside, insulationView, OUT_STONE as OUT } from './exteriorFoam.js
 //  Inches, plan directions, as in building.js.
 // ============================================================================
 
+// The house, on whatever floor it is given (version 12 is this house on its existing slab):
+//  floor(v, { veneer, roofAt }): sets the first floor and the ground up;
+//  heat(v, { veneer, coverColor }): the heating, cooling and hot water;
+//  porchTop: the porch's paving, from the finished floor; porchNote, stoopNote: about it;
+//  bareBlock: the first floor's block left bare outside: no stone, foam or furring;
+//  rafters: { depth, roofDepth, ceilingNote }: other rafters, with batts only (no foam under them)
+export function siteHouse({ floor, heat, porchTop: PF, porchNote, stoopNote, bareBlock = false, rafters = null }) {
+const OUT = bareBlock ? 0 : OUT_STONE;
 const v9 = structuredClone(v6);
 v9.id = 'building-v9';
 v9.name = '3088 Delps · Version 9';
 v9.versionLabel = 'Version 9<br><small>Mountain modern · site design</small>';
 v9.style = { ...v9.style, exterior: 'Mountain modern' };
 
-const D = 240.5, EXTU = 6.5, PITCH = 8 / 12, ROOF_DEPTH = 13.5;
+const D = 240.5, EXTU = 6.5, PITCH = 8 / 12, ROOF_DEPTH = rafters?.roofDepth ?? 13.5;
 const PORCH = 72; // front porch (roof and slab) depth, 6′-0″
 Object.assign(v9.palette, {
   siding: '#868b8f', // above the stone, the second floor and gables: mid grey vertical metal siding
@@ -60,7 +68,10 @@ Object.assign(v9.roof, {
   notes: 'Gable roof, 8-in-12, black standing-seam metal: sheds snow and leaves, no valleys. 2′ eaves and 1′-6″ rakes with cedar soffits. ⚠ Snow load for the site to be confirmed; 6″ gutters with guards on both eaves.',
 });
 U.ceilingNotes = 'Vaulted: 9′-0″ at the north and south walls, rising with the 8-in-12 roof to about 15′-0″ under the ridge.';
-insulateRoof(v9);
+if (rafters) {
+  v9.roof.rafterDepth = rafters.depth;
+  U.ceilingNotes += ` ${rafters.ceilingNote}`;
+} else insulateRoof(v9);
 v9.roof.ladder = 24; // ladder framing at the gable ends: 2×4s at 24″ out to the outside rafters
 
 // covered front porch along the south side, and a canopy over the north door
@@ -68,7 +79,7 @@ const awnings = v9.fixtures.filter((f) => f.kind === 'awning');
 const south = awnings.find((f) => f.facing === 'south'), north = awnings.find((f) => f.facing === 'north');
 Object.assign(south, {
   id: 'Front porch', type: 'Covered front porch', x: 12, width: 456, depth: PORCH, bottom: 100, thickness: 8, slope: 3 / 12,
-  posts: true, postBase: -7, postSpacing: 152, // (down to the porch floor; four posts, none over the sewer at 20′-0″ or in front of a door)
+  posts: true, postBase: PF, postSpacing: 152, // (down to the porch floor; four posts, none over the sewer at 20′-0″ or in front of a door)
    postSize: 7.5, postColor: '#9a6f45', slats: '#b98654', materials: ['porchRoof'],
   notes: 'Covered porch the length of the south side, 6′-0″ deep, its roof sloped 3-in-12 to shed snow and leaves, on four 8×8 cedar posts about 12′-5″ apart; cedar ceiling with LED downlights; stone-paved floor. Keeps both entry doors (D3 and D4) out of the weather. ⚠ Footings for the posts and the ledger on the block to be engineered.',
 });
@@ -76,6 +87,11 @@ Object.assign(north, { slope: 3 / 12, bottom: 96, rodTop: 134, slats: '#b98654' 
 // the stone runs up to the top of the porch roof where it meets the south wall (10′-6″ above
 // the floor), all the way round; its cap finishes there
 v9.palette.wainscot.height = south.bottom + south.thickness + south.slope * south.depth - v9.palette.wainscot.cap;
+if (bareBlock) {
+  delete v9.palette.wainscot;
+  delete v9.palette.cmuClad;
+  v9.surfaces.masonry = ['cmuBare'];
+}
 // two triangular screened windows in the west gable, over the patio's screens: one under
 // each slope of the roof, either side of a post under the ridge, from 4″ over the top of the
 // wall (9′-0″) to 6″ under the roof
@@ -103,29 +119,30 @@ v9.palette.wainscot.height = south.bottom + south.thickness + south.slope * sout
   if (br3.notes) br3.notes = br3.notes.replace('U6 to the east', 'U6 and U11 to the east');
 }
 
-// the first floor raised over the crawl space (after everything placed from the old floor)
-raiseFloor(v9, { veneer: OUT, roofAt: (z) => v9.roof.plate + PITCH * Math.min(z, D - z) });
+// the first floor: raised over the crawl space in this version (after everything placed from the old floor)
+floor(v9, { veneer: OUT, roofAt: (z) => v9.roof.plate + PITCH * Math.min(z, D - z) });
 
 // rigid insulation outside the block, behind the stone; the front porch moves out with the
 // stone's face, so it stays 6′-0″ deep
-wrapOutside(v9, { high: OUT });
-v9.insulationView = insulationView({ coat: 38, foam1: 86, foam2: 146, strips: 190, board: 268, face: 356 }, [104, 308], { coat: 122, foam1: 142, foam2: 164, strips: 186, board: 246, face: 276 });
+if (!bareBlock) wrapOutside(v9, { high: OUT });
+v9.insulationView = bareBlock ? { view: insulationView({}, [0, 0], {}).view } : insulationView({ coat: 38, foam1: 86, foam2: 146, strips: 190, board: 268, face: 356 }, [104, 308], { coat: 122, foam1: 142, foam2: 164, strips: 186, board: 246, face: 276 });
 south.depth = PORCH;
 const DF = D + OUT;
 
-// the porch floor, 7″ below the door sills and one step above the ground, which comes up to
-// 12″ below the subfloor; the same at the north door; stone steps down the bank to the drive
-const PF = -7;
+// the porch floor, a step below the door sills and one above the ground; the same at the
+// north door; where the ground is raised, stone steps down the bank to the drive
 v9.stoneSteps = [
   ...(v9.stoneSteps || []),
   { id: 'Front porch floor', type: 'Paved porch', materials: ['pavedPorch'], box: [12, DF, 468, DF + PORCH], top: PF,
-    notes: 'The covered porch\'s floor, 38′ × 6′-0″, 7″ below the door sills and one step (about 7½″) above the ground along the front. Stone pavers on compacted gravel: they lift out if the sewer, which runs under it at 20′-0″, ever has to be dug up.' },
-  { id: 'North stoop', type: 'Paved stoop', materials: ['pavedPorch'], box: [300.5, -42, 360.5, -OUT], top: PF, notes: 'At the north door, 5′-0″ × 3′-0″, 7″ below the sill and one step above the ground.' },
+    notes: porchNote },
+  { id: 'North stoop', type: 'Paved stoop', materials: ['pavedPorch'], box: [300.5, -42, 360.5, -OUT], top: PF, notes: stoopNote },
 ];
 v9.handrails = [];
 v9.guards = []; // (no railings: nothing here is more than 8″ above the ground)
-bankSteps(v9, 'West steps', 'w', 280.5, 48);
-bankSteps(v9, 'North steps', 'n', 330.5, 48);
+if (v9.grading) {
+  bankSteps(v9, 'West steps', 'w', 280.5, 48);
+  bankSteps(v9, 'North steps', 'n', 330.5, 48);
+}
 
 // 6″ gutters with guards on the main roof's two eaves, falling east, and their downspouts
 gutters9(v9);
@@ -134,6 +151,12 @@ gutters9(v9);
 v9.environment = siteLandscape({ porch: true, porchDepth: PORCH + OUT, trees: false, bank: v9.grading }); // (no trees: an open site)
 
 // heating, cooling and hot water
-heat9(v9, { veneer: OUT, coverColor: '#77787a' });
+heat(v9, { veneer: OUT, coverColor: '#77787a' });
+return v9;
+}
 
-export default v9;
+export default siteHouse({
+  floor: raiseFloor, heat: heat9, porchTop: -7, // (7″ below the sills; the ground comes up to 12″ below the subfloor)
+  porchNote: 'The covered porch\'s floor, 38′ × 6′-0″, 7″ below the door sills and one step (about 7½″) above the ground along the front. Stone pavers on compacted gravel: they lift out if the sewer, which runs under it at 20′-0″, ever has to be dug up.',
+  stoopNote: 'At the north door, 5′-0″ × 3′-0″, 7″ below the sill and one step above the ground.',
+});

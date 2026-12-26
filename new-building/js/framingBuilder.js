@@ -241,7 +241,7 @@ export function blockFraming(mat, L, t, H, ops, topAt, grade = 0) {
     if (b - a > 0.3 && y1 - y0 > J + 0.3) fm.add([a, (y0 + y1 - J) / 2, zc], [b, (y0 + y1 - J) / 2, zc], up, y1 - y0 - J, t);
   };
   const lintels = ops.map((o) => {
-    const y = Math.ceil((o.bottom + o.height) / C - 0.01) * C, h = o.width > 96 ? 2 * C : C;
+    const y = Math.ceil((o.bottom + o.height) / C - 0.01) * C, h = Math.min(o.width > 96 ? 2 * C : C, topAt ? 1e4 : Math.max(C, H - y));
     return { a: Math.max(0, o.start - C), b: Math.min(L, o.start + o.width + C), y, h };
   });
   for (const l of lintels) fm.add([l.a, l.y + (l.h - J) / 2, zc], [l.b, l.y + (l.h - J) / 2, zc], up, l.h - J, t);
@@ -264,6 +264,17 @@ export function blockFraming(mat, L, t, H, ops, topAt, grade = 0) {
     }
   }
   return fm.mesh(mat, 'block wall');
+}
+
+// A short 2×8 wall standing on the block, from y0 up to y1: a treated sill, studs at 16″ and a
+// double top plate, its outside face flush with the block's (z = back).
+export function blockTopFraming(mat, L, y0, y1, back) {
+  const fm = new Members(), d = 7.25, zc = back + d / 2, up = [0, 1, 0];
+  for (const y of [y0 + T / 2, y1 - T / 2, y1 - 1.5 * T]) fm.add([0, y, zc], [L, y, zc], up, T, d);
+  const xs = [];
+  for (let x = T / 2; x < L - T; x += 16) xs.push(x);
+  for (const x of [...xs, L - T / 2]) fm.add([x, y0 + T, zc], [x, y1 - 2 * T, zc], [1, 0, 0], T, d);
+  return fm.mesh(mat, 'framing on the block');
 }
 
 // Floor joists for the second floor (spec, plan inches, world heights):

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { memberMesh, blockFraming } from './framingBuilder.js';
+import { memberMesh, blockFraming, blockTopFraming, framingMaterial } from './framingBuilder.js';
 import { gableGeometry } from './roofBuilder.js';
 
 // The Insulation views (versions with palette.exteriorFoam), drawn on their own with the
@@ -47,7 +47,7 @@ function boxes(list, color, { edges = true, opacity = 1 } = {}) {
 export const INSULATION_PARTS = [['block', 'Block'], ['coat', 'Coating'], ['water', 'Below-ground waterproofing'], ['foam', 'Wall foam'], ['strips', 'Furring strips'], ['face', 'Stone or siding'], ['walls', 'Upstairs walls'], ['roofBatts', 'Roof batts'], ['roofFoam', 'Roof foam'], ['porch', 'Porch floor'], ['labels', 'Labels']];
 
 export function buildInsulation(root, cfg, { tag, label, M, Y, detail }) {
-  const layer = new THREE.Group(), V = cfg.insulationView, F = cfg.palette.exteriorFoam, ws = cfg.palette.wainscot;
+  const layer = new THREE.Group(), V = cfg.insulationView, bareBlock = !cfg.palette.exteriorFoam, F = cfg.palette.exteriorFoam ?? { depth: 0, furring: 0, base: 0, out: 0 }, ws = cfg.palette.wainscot;
   layer.name = 'insulation';
   root.add(layer);
   // G: the ground at the wall; FT: the top of the footing (assumed 3′ below the existing ground)
@@ -75,9 +75,15 @@ export function buildInsulation(root, cfg, { tag, label, M, Y, detail }) {
     // the block
     if (range[0] < -1e3 ? step('foam1') > -1e3 : true) {
       const b0 = Math.max(start, range[0]), b1 = Math.min(ns ? w.x1 : w.z1, range[1]);
-      const m = blockFraming(M.cmuBlock, b1 - b0, t, H, ops.map((o) => ({ start: o[0] - b0, width: o[1] - o[0], bottom: o[2], height: o[3] - o[2] })), null, FT);
+      const m = blockFraming(M.cmuBlock, b1 - b0, t, cfg.blockTop ?? H, ops.map((o) => ({ start: o[0] - b0, width: o[1] - o[0], bottom: o[2], height: o[3] - o[2] })), null, FT);
       m.position.set(b0, 0, side === 'N' ? t : D); // (peeled walls run east–west)
-      add(m, { part: 'block', id: id('block'), type: '1. Concrete block wall', depth: t, materials: ['cmuBlock'], notes: 'The existing 8 × 8 × 16 block and the new courses that raise it. Clean it, patch it and fill the cells at the ground line before the coating goes on.' });
+      add(m, { part: 'block', id: id('block'), type: '1. Concrete block wall', depth: t, materials: ['cmuBlock'], notes: `The existing 8 × 8 × 16 block${cfg.blockTop ? ', 8′ high' : ' and the new courses that raise it'}. Clean it, patch it and fill the cells at the ground line before the coating goes on.` });
+      if (cfg.blockTop) {
+        const wood = blockTopFraming(framingMaterial(), b1 - b0, cfg.blockTop, ns ? cfg.upper.floorFraming.top - cfg.upper.floorFraming.depth : H, -t);
+        wood.position.copy(m.position);
+        wood.rotation.copy(m.rotation);
+        add(wood, { part: 'block', id: id('framing on the block'), type: '1. Short framed wall on the block', depth: 7.25, materials: ['blockTopWall'], notes: 'From the top of the 8′ block up to the second-floor joists. Sheathed flush with the block, so the coating and the foam run straight past the joint.' });
+      }
     }
     // the footing, under all of it
     const w0 = Math.max(-4, range[0]), w1 = Math.min(len + 4, range[1]);
@@ -243,11 +249,30 @@ export function buildInsulation(root, cfg, { tag, label, M, Y, detail }) {
     callout('4″ footing drain in washed stone', from.strips + 74, FT - 32, -(4 * gap + 18), FT - 6, 'water', 1);
     return layer;
   }
+  // the block left bare (no palette.exteriorFoam): just the block, and the short framed wall on
+  // it with batts between its studs
+  const bareWall = (w) => {
+    const side = sideOf(w), ns = side === 'N' || side === 'S', t = 7.625, a0 = ns ? w.x0 : w.z0, L = (ns ? w.x1 : w.z1) - a0, y1 = ns ? cfg.upper.floorFraming.top - cfg.upper.floorFraming.depth : H;
+    const at = { N: [a0, t, 0], S: [a0 + L, D - t, Math.PI], W: [t, a0 + L, Math.PI / 2], E: [W - t, a0, -Math.PI / 2] }[side]; // (its inside face; its outside at -t)
+    const flip = side === 'S' || side === 'W', put = (m) => { m.position.set(at[0], 0, at[1]); m.rotation.y = at[2]; return m; };
+    const ops = (w.openings || []).map((o) => ({ start: flip ? L - o.at - o.width : o.at, width: o.width, bottom: o.bottom ?? 0, height: o.height }));
+    add(put(blockFraming(M.cmuBlock, L, t, cfg.blockTop ?? H, ops, null, FT)), { part: 'block', id: `${w.id} (block)`, type: 'Concrete block wall, bare', depth: t, materials: ['cmuBare'], notes: 'No insulation, inside or out.' });
+    if (!cfg.blockTop) return;
+    add(put(blockTopFraming(framingMaterial(), L, cfg.blockTop, y1, -t)), { part: 'block', id: `${w.id} (framing on the block)`, type: 'Short framed wall on the block', depth: 7.25, materials: ['blockTopWall'] });
+    const fill = [];
+    for (let x = 1.5; x < L - 3; x += 16) fill.push([x + 0.1, cfg.blockTop + 1.6, -t + 0.4, Math.min(x + 14.4, L - 1.6), y1 - 3.1, -t + 7.2]);
+    add(put(boxes(fill, COLORS.wall)), { part: 'walls', id: `${w.id} (batts on the block)`, type: 'Batts in the short wall', materials: ['wallBatts'], notes: 'Batts between the 2×8 studs, and more in the ends of the joist bays above.' });
+  };
   const open = { foam1: -1e4, foam2: -1e4, strips: -1e4, ...(siding ? { cross: -1e4 } : {}) }; // the other walls: up to the strips
+  if (bareBlock) {
+    outside.forEach(bareWall);
+    text('First floor: bare block, not insulated', W * 0.62, 50, -4, 'block');
+  } else {
   for (const w of outside) wall(w, { from: w === north ? V.peel : open });
   const px = V.peel, starts = [0, px.coat, px.foam1, px.foam2, px.strips, Math.min(px.cross ?? 1e4, px.board ?? 1e4), px.face];
   names.forEach((t, i) => callout(t, starts[i] + 14, FT - 18 - (6 - i) * 5, -18, G + 16, keys[i], 1));
   callout('Membrane, drainage board and footing drain, all the way round', W - 6, FT - 26, -18, FT + 14, 'water', 1);
+  }
 
   // ---------- the second floor: batts between the 2×6 studs ----------
   const U = cfg.upper, R = cfg.roof, gg = gableGeometry(R), batts = new THREE.Group();
@@ -273,7 +298,7 @@ export function buildInsulation(root, cfg, { tag, label, M, Y, detail }) {
 
   // ---------- the roof: batts between the 2×10 rafters, foam under them ----------
   // (three bays of the north slope are left without batts, to show the rafters and the foam)
-  const u0 = Math.min(...U.walls.filter((q) => q.exterior && !q.bothOut).map((q) => (q.z1 - q.z0 < 20 ? 1e4 : q.x0))), list = [], c = 0.6 + 0.75 + (R.rafterDepth - 4.125);
+  const u0 = Math.min(...U.walls.filter((q) => q.exterior && !q.bothOut).map((q) => (q.z1 - q.z0 < 20 ? 1e4 : q.x0))), list = [], batt = R.batts?.depth ?? 8.25, c = 0.6 + 0.75 + (R.rafterDepth - batt / 2);
   const bare = u0 + 48, sec = Math.hypot(1, R.pitch), n3 = [gg.along[0], 0, gg.along[1]], foam = [], rafters = [], cR = 0.6 + 0.75 + R.rafterDepth / 2;
   for (let u = gg.u0 + 0.75; u < gg.u1 - 4; u += R.rafterSpacing) {
     const a = Math.max(u + 0.75, u0), b = Math.min(u + R.rafterSpacing - 0.75, gg.u1 - 1.5);
@@ -283,7 +308,7 @@ export function buildInsulation(root, cfg, { tag, label, M, Y, detail }) {
       const ends = [Math.min(q.wall, gg.vm - q.out * -2.75), Math.max(q.wall, gg.vm - q.out * -2.75)];
       let runs = [ends];
       for (const [x0, z0, x1, z1] of U.skylights || []) if (x0 < b && x1 > a) runs = runs.flatMap(([p, r]) => (z1 <= p || z0 >= r ? [[p, r]] : [[p, z0 - 1.5], [z1 + 1.5, r]]));
-      for (const [p, r] of runs) if (r - p > 2) list.push([gg.P((a + b) / 2, q.h(p) - c, p), gg.P((a + b) / 2, q.h(r) - c, r), [gg.along[0], 0, gg.along[1]], b - a, 8.25]);
+      for (const [p, r] of runs) if (r - p > 2) list.push([gg.P((a + b) / 2, q.h(p) - c, p), gg.P((a + b) / 2, q.h(r) - c, r), [gg.along[0], 0, gg.along[1]], b - a, batt]);
     }
   }
   if (R.foam) {
@@ -301,7 +326,7 @@ export function buildInsulation(root, cfg, { tag, label, M, Y, detail }) {
     add(memberMesh(new THREE.MeshStandardMaterial({ color: '#d9b98a', roughness: 0.85 }), rafters, 'rafters'), { part: 'roofBatts', id: 'Rafters', type: '2×10 rafters at 16″', materials: ['roofFraming'], notes: 'Shown bare here, without the batts between them, so the foam under them can be seen.' });
     text('Batts left out here to show what is under them', u0 + 26, gg.slopes[0].h(28), 28, 'roofBatts');
   }
-  add(memberMesh(new THREE.MeshStandardMaterial({ color: COLORS.roof, roughness: 1 }), list, 'roof batts'), { part: 'roofBatts', id: 'Roof', type: 'High-density batts between the rafters, R-30', depth: 8.25, materials: ['roofBatts'], notes: '8¼″ batts in the 2×10 rafters, with a 1″ vent gap over them from the eaves to the ridge, cut round the skylights. With the 3½″ of foam under the rafters the roof comes to about R-50. ⚠ The skylights\' wells need foam round them too. Confirm the amount with the inspector.' });
+  add(memberMesh(new THREE.MeshStandardMaterial({ color: COLORS.roof, roughness: 1 }), list, 'roof batts'), { part: 'roofBatts', id: 'Roof', type: 'High-density batts between the rafters, R-30', depth: batt, materials: R.battsMaterial ?? ['roofBatts'], notes: R.batts ? 'R-30 batts, 9½″ thick, between 2×12 rafters, with a 1¾″ vent gap over them from the eaves to the ridge. No foam under them. About R-27 counting the rafters. ⚠ Ask the inspector to accept R-30: the current codes ask for more under most vaulted ceilings.' : '8¼″ batts in the 2×10 rafters, with a 1″ vent gap over them from the eaves to the ridge, cut round the skylights. With the 3½″ of foam under the rafters the roof comes to about R-50. ⚠ The skylights\' wells need foam round them too. Confirm the amount with the inspector.' });
 
   // ---------- the porch floor over the heated rooms below ----------
   const J = U.floorFraming, porch = [];
@@ -310,7 +335,7 @@ export function buildInsulation(root, cfg, { tag, label, M, Y, detail }) {
     add(boxes(porch, COLORS.floor), { part: 'porch', id: 'Porch floor', type: 'Batts between the joists, R-38', depth: 10.25, materials: ['floorBatts'], notes: '10¼″ batts between the 2×12 joists where the open porch is over heated rooms (bedroom 1 and bath 1), under a waterproof deck. ⚠ The porch floor acts as a roof here: its waterproofing and venting are still to be designed.' });
     text('Porch floor: R-38 batts', 75, Y, 70, 'porch');
   }
-  text('Crawl space is inside the insulation', -8, -20, 130);
+  if (cfg.crawl) text('Crawl space is inside the insulation', -8, -20, 130);
   text('Second floor walls: R-21 batts', (u0 + W) / 2 - 20, Y + 50, -2, 'walls');
   text(`Roof: R-30 batts${R.foam ? ' + R-20 foam, about R-50' : ''}`, (u0 + W) / 2 + 40, gg.slopes[0].h(90), 90, 'roofBatts');
   return layer;

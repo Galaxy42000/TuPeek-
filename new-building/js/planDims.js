@@ -37,8 +37,12 @@ export function floorStrings(level) {
   }
   return { box, sides };
 }
-// the crawl space: its posts and girders
+// the crawl space: its posts and girders; or the pipes under a slab
 export function crawlStrings(cfg) {
+  if (cfg.slabWork) {
+    const { box } = floorStrings(cfg), L = cfg.slabWork.lines;
+    return { box, sides: { north: [[box.x0, box.x1]], south: [uniq([box.x0, box.x1, ...L.x])], west: [uniq([box.z0, box.z1, ...L.z]), [box.z0, box.z1]], east: [] } };
+  }
   const { box } = floorStrings(cfg), x = uniq([box.x0, box.x1, ...cfg.crawl.posts.xs]), z = uniq([box.z0, box.z1, ...cfg.crawl.girders]);
   const X = [box.x0, box.x1], Z = [box.z0, box.z1];
   return { box, sides: { north: [X], south: [x], west: [z, Z], east: [] } };

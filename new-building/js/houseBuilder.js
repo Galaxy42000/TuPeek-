@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-import { addBox, panelRects, freeIntervals, vaultHeight, vaultCeiling, vaultEnd } from './geometry.js';
+import { addBox, panelRects, freeIntervals, vaultHeight, vaultCeiling, vaultEnd, carve } from './geometry.js';
 import { createMaterials } from './materials.js';
 import * as F from './fixtures.js';
 import * as HF from './houseFixtures.js';
@@ -11,12 +11,13 @@ import { buildWiring } from './wiringBuilder.js';
 import { buildHvac, ghostHouse } from './hvacBuilder.js';
 import { buildInsulation } from './insulationBuilder.js';
 import { buildCrawl, buildHandrails } from './crawlBuilder.js';
+import { buildSlabWork } from './slabBuilder.js';
 import { gradedGround, gradingWalls } from './groundBuilder.js';
 import { groundAt } from '../rooms/grading.js';
 import { usePhoto, normalFromTexture, sidingTexture, shingleTexture, stoneTexture, tileTexture, speckleTexture, cmuTexture, brickTexture, riverStoneTexture, woodTexture, standingSeamTexture, grainTexture } from './materials.js';
 import { buildGutters } from './gutterBuilder.js';
 import { buildRoof, gableGeometry } from './roofBuilder.js';
-import { framingMaterial, wallFraming, blockFraming, roofFraming, gableFraming, floorFraming } from './framingBuilder.js';
+import { framingMaterial, wallFraming, blockFraming, blockTopFraming, roofFraming, gableFraming, floorFraming } from './framingBuilder.js';
 import { fmtIn, fmtFt, fmtFtIn } from './units.js';
 import * as IB from './interiorBuilder.js';
 import { trueDir, capDir } from './compass.js';
@@ -166,7 +167,17 @@ export function buildHouse(cfg, focus) {
   const grade = cfg.grade ?? 0; // ground level relative to the floor inside
   let ground = null;
   if (!cfg.isUpper && !cfg.isTwin) {
-    ground = new THREE.Mesh(new THREE.PlaneGeometry(bbox.x1 - bbox.x0 + 2 * gm, bbox.z1 - bbox.z0 + 2 * gm).rotateX(-Math.PI / 2), M.ground);
+    const gw = bbox.x1 - bbox.x0 + 2 * gm, gd = bbox.z1 - bbox.z0 + 2 * gm;
+    let geo = new THREE.PlaneGeometry(gw, gd);
+    if (cfg.slabWork && focus === 'level:0') { // (left out under a slab that is cut open, so the trenches can be seen into)
+      const at = (x, z) => new THREE.Vector2(x - (bbox.x0 + bbox.x1) / 2, (bbox.z0 + bbox.z1) / 2 - z), s = cfg.slabWork;
+      const shape = new THREE.Shape([[-gw / 2, -gd / 2], [gw / 2, -gd / 2], [gw / 2, gd / 2], [-gw / 2, gd / 2]].map((p) => new THREE.Vector2(...p)));
+      shape.holes.push(new THREE.Path([at(s.x0, s.z0), at(s.x1, s.z0), at(s.x1, s.z1), at(s.x0, s.z1)]));
+      geo = new THREE.ShapeGeometry(shape);
+      const uv = geo.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / gw + 0.5, uv.getY(i) / gd + 0.5);
+    }
+    ground = new THREE.Mesh(geo.rotateX(-Math.PI / 2), M.ground);
     ground.position.set((bbox.x0 + bbox.x1) / 2, grade - 0.6, (bbox.z0 + bbox.z1) / 2);
     ground.receiveShadow = true;
     root.add(ground);
@@ -507,7 +518,16 @@ export function buildHouse(cfg, focus) {
       // cover over a removable strip `base` high at the ground, and a sloped flashing on top
       const foam = spec.exterior ? cfg.palette.exteriorFoam : null, behind = foam ? foam.depth + foam.furring : 0;
       const clad0 = foam ? (cfg.grading?.wall ?? grade) + foam.base : gb;
-      fin.add(masonryWall(spec.exterior ? [M.cmuOut, M.cmuIn, M.cmuOut] : [M.cmuIn, M.cmuIn, M.cmuIn], L, t, gb, H, ops, topAt)); // (outside walls' ends and top match their outside face)
+      // (cfg.blockTop with the block left bare: block up to there, then the short framed wall in
+      // the upstairs siding, with a drip flashing where they meet)
+      const bareTop = spec.exterior && !foam && cfg.blockTop;
+      fin.add(masonryWall(spec.exterior ? [M.cmuOut, M.cmuIn, M.cmuOut] : [M.cmuIn, M.cmuIn, M.cmuIn], L, t, gb, bareTop || H, ops, bareTop ? null : topAt)); // (outside walls' ends and top match their outside face)
+      if (bareTop) {
+        const upper = masonryWall([M.sidingPlain, M.wall, M.sidingPlain], L, t, bareTop, H, [], null), e = fr.along === 'z' ? t : 0;
+        tag(upper, { id: `${spec.id} (short wall on the block)`, type: 'Framed wall in metal siding', height: H - bareTop, materials: ['blockTopWall'], notes: 'The upstairs siding carried down over the short framed wall to the top of the block.' });
+        fin.add(upper);
+        addBox(fin, M.fascia, -e - 0.75, bareTop - 0.5, -t - 0.75, L + 2 * e + 1.5, 1, 0.75);
+      }
       // stone wainscot on an outside wall (palette.wainscot: { height, cap, depth, color }):
       // stacked stone veneer from the ground up to `height` above the floor, broken at doors,
       // under a projecting stone cap; the wall's own finish carries on above
@@ -582,7 +602,16 @@ export function buildHouse(cfg, focus) {
         tag(layer, { id: `${spec.id} (insulation)`, type: 'Rigid insulation, outside', depth: foam.depth, materials: ['exteriorFoam'], notes: `${fmtIn(foam.depth)} of rigid foam over the block, from below the ground to the top of the block, with 1×4 furring strips at 16″ screwed through it${ws && (ws.height ?? 33) >= H ? '' : ', and level strips at 24″ over those for the vertical siding'}. The bottom ${fmtIn(foam.base)} above the ground is a removable strip behind a metal cover, so the block can be checked for termites.` });
       }
       if (spec.exterior && cfg.palette.cmuClad) cladRuns.push({ along: fr.along, t, a: toWorld(0, -t), b: toWorld(L, -t), out: outward(), y0: ws ? (ws.height ?? 33) + (ws.cap ?? 3) : clad0, y1: H, s: foam ? foam.out : 0 });
-      const blocks = blockFraming(M.cmuBlock, L, t, H, ops, topAt, grade);
+      // cfg.blockTop: the block stops there, and a short framed wall carries on up to the joists
+      const BT = spec.exterior ? cfg.blockTop : null;
+      const blocks = blockFraming(M.cmuBlock, L, t, BT ?? H, ops, BT ? null : topAt, grade);
+      if (BT) {
+        const wood = blockTopFraming(FM, L, BT, fr.along === 'z' ? H : cfg.upper.floorFraming.top - cfg.upper.floorFraming.depth, -t);
+        wood.visible = false;
+        g.add(wood);
+        framingLayers.push(wood);
+        tag(wood, { id: `${spec.id} (framing on the block)`, type: 'Short framed wall', depth: 7.25, materials: ['blockTopWall'], notes: spec.notes });
+      }
       blocks.visible = false;
       g.add(blocks);
       framingLayers.push(blocks);
@@ -736,6 +765,7 @@ export function buildHouse(cfg, focus) {
 
   // stone steps on the ground: [x0, z0, x1, z1, top] (plan inches, top relative to the floor)
   if (cfg.crawl && !cfg.isUpper) buildCrawl(root, cfg.crawl, tag);
+  if (cfg.slabWork && focus === 'level:0') buildSlabWork(root, cfg.slabWork, tag);
   if (!cfg.isUpper) buildHandrails(root, cfg.handrails, M, tag);
   for (const s of cfg.stoneSteps || []) {
     if (s.material === 'deck') {
@@ -1010,8 +1040,8 @@ export function buildHouse(cfg, focus) {
     rf.visible = false;
     root.add(rf);
     framingLayers.push(rf);
-    tag(rf, { id: 'Roof framing', type: 'Rafters and ceiling joists', materials: ['roofFraming'],
-      notes: cfg.roof?.ladder ? `2×10 rafters ${cfg.roof.rafterSpacing}″ on centre. At each gable end, ladder framing holds the overhang: 2×4s on edge at ${cfg.roof.ladder}″ up the slope, running from the first rafter inside, over the gable wall's rafter (set 3½″ lower for them), out to the outside rafter. Hang each one at its inner end and strap it down at the wall, so the wind cannot lift the overhang. ⚠ Hangers, straps and the ${cfg.roof.rake}″ reach to be confirmed by the engineer.`
+    tag(rf, { id: 'Roof framing', type: 'Rafters and ceiling joists', materials: cfg.roof.framing ?? ['roofFraming'],
+      notes: cfg.roof?.ladder ? `${cfg.roof.rafterDepth > 10 ? '2×12' : '2×10'} rafters ${cfg.roof.rafterSpacing}″ on centre. At each gable end, ladder framing holds the overhang: 2×4s on edge at ${cfg.roof.ladder}″ up the slope, running from the first rafter inside, over the gable wall's rafter (set 3½″ lower for them), out to the outside rafter. Hang each one at its inner end and strap it down at the wall, so the wind cannot lift the overhang. ⚠ Hangers, straps and the ${cfg.roof.rake}″ reach to be confirmed by the engineer.`
         : '2×6 common rafters 24″ on centre from the eaves up to a ridge board, a barge rafter under each rake overhang, and 2×6 ceiling joists across the top plates. ⚠ Spacing and sizes drawn to a typical layout, not designed.' });
   }
   // vault ends standing on a beam rather than a wall: a plate on the beam and studs up to
@@ -1077,7 +1107,7 @@ export function buildHouse(cfg, focus) {
     if (up?.roof) up.roof.group.visible = false;
     ghostHouse(root, hvac);
     for (const p of cfg.hvac) { const [t, at] = supports ? [p.near.label, p.near.at] : [p.label, p.labelAt]; if (t) label(root, t, ...at, `heat ${p.kind}`); }
-    return { root, walls: [], ...ceilings, labels, level: 'hvac', framing: null, views: { overview: supports ? cfg.supportView : { pos: [700, 330, 640], target: [250, 78, 128] } }, plumbing, wiring, hvac, ground, hills,
+    return { root, walls: [], ...ceilings, labels, level: 'hvac', framing: null, views: { overview: supports ? cfg.supportView : cfg.heatingView ?? { pos: [700, 330, 640], target: [250, 78, 128] } }, plumbing, wiring, hvac, ground, hills,
       bounds: { W: bbox.x1 - bbox.x0, D: bbox.z1 - bbox.z0, H: Y + U.height, floor: bbox, y0: 0 } };
   }
   if (focus === 'level:0') {
@@ -1085,8 +1115,9 @@ export function buildHouse(cfg, focus) {
     // framing, the slab and the drains, each drain labelled (its `label`, at `labelAt`)
     if (up?.roof) up.roof.group.visible = false;
     for (const r of cfg.plumbing || []) if (r.label) label(root, r.label, ...r.labelAt, 'crawl');
-    const y0 = cfg.crawl.slab;
-    return { root, walls, ...ceilings, labels, clip: { x0: -far, x1: far, z0: -far, z1: far, y1: -cfg.crawl.deck + 0.05 }, level: 'crawl', floor: 1, framing: null, plumbing, wiring, hvac, ground, hills,
+    // (or, on a slab, the slab itself with the trenches cut for them: cfg.slabWork)
+    const y0 = cfg.crawl ? cfg.crawl.slab : cfg.slabWork.bottom;
+    return { root, walls, ...ceilings, labels, clip: { x0: -far, x1: far, z0: -far, z1: far, y1: cfg.crawl ? -cfg.crawl.deck + 0.05 : cfg.slabWork.top + 0.02 }, level: 'crawl', floor: 1, framing: null, plumbing, wiring, hvac, ground, hills,
       bounds: { W: bbox.x1 - bbox.x0, D: bbox.z1 - bbox.z0, H: -y0, floor: bbox, y0 } };
   }
   if (focus === 'level:1' || focus === 'level:2') {
@@ -1227,20 +1258,6 @@ function wallTop(cfg, spec, roof, world, along) {
   return null;
 }
 
-// Remove rectangle c from a list of rectangles {x, y, w, h} (wall x/y, or plan x/z).
-function carve(rects, c) {
-  const out = [];
-  for (const r of rects) {
-    const x0 = Math.max(r.x, c.x), x1 = Math.min(r.x + r.w, c.x + c.w);
-    const y0 = Math.max(r.y, c.y), y1 = Math.min(r.y + r.h, c.y + c.h);
-    if (x1 <= x0 || y1 <= y0) { out.push(r); continue; }
-    if (x0 > r.x) out.push({ x: r.x, y: r.y, w: x0 - r.x, h: r.h });
-    if (x1 < r.x + r.w) out.push({ x: x1, y: r.y, w: r.x + r.w - x1, h: r.h });
-    if (y0 > r.y) out.push({ x: x0, y: r.y, w: x1 - x0, h: y0 - r.y });
-    if (y1 < r.y + r.h) out.push({ x: x0, y: y1, w: x1 - x0, h: r.y + r.h - y1 });
-  }
-  return out;
-}
 
 // Box whose UVs follow the wall (u = x, v = y), so siding battens line up across boxes.
 function sidingBox(parent, mat, x, y, z, w, h, d) {

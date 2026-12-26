@@ -100,14 +100,21 @@ export function raiseFloor(v, { roofAt, veneer, roofVent }) {
   v.surfaces = { ...v.surfaces, floor: ['raisedOakFloor'] };
   v.rooms.find((r) => r.name === 'Bath 1').floor = 'tile';
   for (const w of v.walls) if (w.exterior) w.notes = `${w.notes ? w.notes + ' ' : ''}Raised about 37″ (four courses, a 4″ course and a sill) to keep the 9′-0″ ceilings over the raised floor; the openings move up with it. ⚠ New bond beam, reinforcing and the footing to be engineered.`;
-  const F = v.fixtures, U = v.upper.fixtures, up = (id) => U.find((f) => f.id === id);
+  const F = v.fixtures;
   // the meter and outdoor outlets keep their height above the ground, which comes up again
   for (const f of F) if (f.id === 'METER' || f.id.startsWith('⌽')) f.bottom -= RAISE - (WALL - v.grade);
   F.push(
-    { id: 'Plumbing chase (living)', type: 'Plumbing chase', kind: 'box', x: 156.125, z: EXT, width: 17.5, depth: 7.375, height: 108, bottom: 0, label: false, notes: 'Drywall box in the corner beside the TV wall, for the 3″ stack from bath 2; mineral wool round the pipe for noise, insulation behind it.' },
-    { id: 'Plumbing chase (kitchen)', type: 'Plumbing chase', kind: 'box', x: 464.375, z: 224.875, width: 8, depth: 8, height: 71, bottom: 37, label: false, notes: 'Drywall box in the corner over the counter for the 2″ laundry drain, which carries on down behind the corner cabinet.' },
     { id: 'Crawl space hatch', type: 'Floor access hatch', kind: 'box', x: crawl.hatch.x0, z: crawl.hatch.z0, width: crawl.hatch.x1 - crawl.hatch.x0, depth: crawl.hatch.z1 - crawl.hatch.z0, height: 0.2, bottom: 0, color: '#a98757', label: false, notes: 'Insulated, gasketed lift-out hatch under the high end of the stair, 30½″ × 26″ clear (18″ × 24″ is the least allowed).' },
     { id: 'Crawl space door', type: 'Exterior crawl space access door', kind: 'box', x: 224, z: -veneer - 1.4, width: 36, depth: veneer + 1.4, height: 28, bottom: -RAISE + 0.5, color: '#1d1f1e', label: false, notes: 'Insulated, weathertight door through the block on the north side, 3′-0″ × 2′-4″, for bringing in pipe and working on the drains. ⚠ Needs a lintel.' },
+  );
+  return drainRooms(v);
+}
+// the chases for the pipes, and bath 2 arranged round its drains (version 12 too)
+export function drainRooms(v) {
+  const U = v.upper.fixtures, up = (id) => U.find((f) => f.id === id);
+  v.fixtures.push(
+    { id: 'Plumbing chase (living)', type: 'Plumbing chase', kind: 'box', x: 156.125, z: EXT, width: 17.5, depth: 7.375, height: 108, bottom: 0, label: false, notes: 'Drywall box in the corner beside the TV wall, for the 3″ stack from bath 2; mineral wool round the pipe for noise, insulation behind it.' },
+    { id: 'Plumbing chase (kitchen)', type: 'Plumbing chase', kind: 'box', x: 464.375, z: 224.875, width: 8, depth: 8, height: 71, bottom: 37, label: false, notes: 'Drywall box in the corner over the counter for the 2″ laundry drain, which carries on down behind the corner cabinet.' },
   );
   // bath 2: the toilet and vanity trade places along the west wall, so all three drains fall
   // in one joist bay and the vents rise in one wall

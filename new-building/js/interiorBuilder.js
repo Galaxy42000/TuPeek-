@@ -144,7 +144,7 @@ export function lightGrid(r, spacing = 60, inset = 24) {
 //  • bed, sofa, armchair, diningTable (with chairs), coffeeTable, desk, nightstand, rug,
 //    loungeChair, bistroTable;
 //  • shower (glass enclosure on a tiled floor), tub (alcove), washerDryer, wardrobe.
-export const KINDS = new Set(['kitchenRun', 'island', 'bed', 'sofa', 'armchair', 'diningTable', 'coffeeTable', 'desk', 'nightstand', 'rug', 'loungeChair', 'bistroTable', 'shower', 'tub', 'washerDryer', 'wardrobe', 'tvConsole', 'pendants', 'awning', 'soffit', 'stove']);
+export const KINDS = new Set(['kitchenRun', 'island', 'bed', 'sofa', 'armchair', 'diningTable', 'coffeeTable', 'desk', 'nightstand', 'rug', 'loungeChair', 'bistroTable', 'shower', 'tub', 'washerDryer', 'wardrobe', 'tvConsole', 'pendants', 'awning', 'soffit', 'stove', 'splitHead']);
 
 export function fixture(g, ctx, I, it) {
   const M = ctx.M, w = it.width, d = it.depth;
@@ -385,6 +385,14 @@ export function fixture(g, ctx, I, it) {
       M.stoveGlow ??= new THREE.MeshStandardMaterial({ color: '#3a1606', emissive: '#ff7a1f', emissiveIntensity: 1.1, roughness: 0.25 });
       addBox(g, M.stoveGlow, 3, leg + 4, d, w - 6, h - leg - 10, 0.4, { cast: false });
       for (const x of [w / 3, (2 * w) / 3]) addBox(g, iron, x - 0.4, leg + 4, d + 0.4, 0.8, h - leg - 10, 0.3, { cast: false });
+      break;
+    }
+    case 'splitHead': { // a ductless mini-split's wall head, its outlet along the bottom of the front (+z)
+      const b = it.bottom ?? 84, h = it.height, body = ctx.color('#f3f3f0');
+      addBox(g, body, 0, b + 2, 0, w, h - 2, d);
+      addBox(g, body, 0.4, b, 0, w - 0.8, 2, d - 2.2);
+      addBox(g, ctx.color('#3b3f42'), 1.2, b + 1.1, d - 2.4, w - 2.4, 1.1, 2.2, { cast: false });
+      addBox(g, body, 1.2, b + 0.6, d - 1.2, w - 2.4, 0.35, 1.6);
       break;
     }
     case 'wardrobe':

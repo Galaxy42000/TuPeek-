@@ -183,3 +183,38 @@ Drawn from `rooms/grading.js`; sheet A4 of `drawings/exterior-insulation.pdf`.
 - **Load:** each carries about 520 sq ft of roof, measured flat, to one 3″ × 4″ downspout at a corner of the east wall. ⚠ Installer to confirm the size and the fall.
 - **Outlets:** a solid 4″ pipe from each downspout, separate from the footing drain, comes out on stones at the foot of the east bank. ⚠ Check with the township before discharging nearer the stream.
 - **Snow:** a steep standing-seam roof sheds snow in sheets, which can tear gutters off. ⚠ Snow guards above both gutters are recommended; they are not drawn or priced.
+
+## Version 12: on the existing slab
+
+Version 9's house without the raised floor, the stone or the outside foam. The second floor, porch and roof shape are as version 9. ⚠ All of it is a starting point for an engineer, a plumber and a heating installer.
+
+**Walls.** The existing block stays at 8′-0″. A 12¾″ wall of 2×8s stands on it (treated sill, studs at 16″, double plate) up to the underside of the 2×12 joists at 9′-0¾″, which sit on it instead of hanging from ledgers. The joint between block and wood acts as a hinge under wind, so the grouted top course, anchor bolts and straps have to be designed. ⚠ Only one course of block is left over the 16′ east storefront: it needs a steel lintel.
+
+**Block.** Bare outside, painted inside, not insulated (about R-2). ⚠ Seal it with a breathable water repellent, since wind-driven rain soaks through bare block.
+
+**Roof.** 2×12 rafters at 16″ on centre with R-30 batts (9½″) and a 1¾″ vent gap. They are deeper than the 2×10s sized above for the same span, so strength is not in question. About R-27 counting the wood. ⚠ The current codes ask for more than R-30 under most vaulted ceilings; ask the inspector first.
+
+**Drains.** All at ¼″ per foot, measured to the pipe's center below the finished floor.
+
+| Run | Size | Starts | Ends |
+|---|---|---|---|
+| Bath 1 vanity, then shower and toilet | 2″, 3″ from the toilet | 9.4″ | 13.7″ |
+| Bath 2 stack to the main trench | 3″ | 9.5″ | 13.7″ |
+| Both baths to the sewer | 4″ | 13.7″ | 15.2″ |
+| Kitchen, then laundry | 2″, 3″ in the main trench | 9″ | 15.1″ |
+| Existing sewer | ⚠ not known | drawn 18″ | |
+
+The existing sewer has to be at least about 16″ below the slab for this to work. If it is shallower, the choices are to lower the outside line, move the baths closer to it, or add a sewage ejector pump. **Open the slab at the sewer and run a camera through it first.**
+
+**Slab.** About 120 sq ft comes out in trenches 18″ and 24″ wide, and about 1½ cubic yards goes back at 4″ thick. The main trench stays about 9″ off the south wall. ⚠ Find the footing before digging, and do not dig below its bottom close beside it. While the slab is open, put in a radon pipe: it costs little now and a lot later. Water lines under concrete are unbroken PEX in sleeves, with every joint above the floor.
+
+**Heating and cooling.** Version 9 loses about 17,000 BTU/h at 7°F outside (rough). The bare block, about 725 sq ft of it, adds about 21,000, for about 38,000 in all. **⚠ The sizes below suit insulated walls. With the block left bare, the two first-floor heads are too small.** About R-13 on the inside of the block brings the whole house back to about 18,000.
+
+| Head | Class | Outdoor unit |
+|---|---|---|
+| Living and kitchen | 12,000 BTU/h | A, two-zone, 18,000 |
+| Bedroom 1 | 6,000 | A |
+| Bedroom 2 | 6,000 | B, two-zone, 18,000 |
+| Bedroom 3 | 6,000 | B |
+
+The bedrooms need much less than the smallest heads give, so the units have to turn down low. ⚠ The installer does Manual J and S; one outdoor unit for all four heads costs less but leaves no backup. The baths have electric floor mats and small wall heaters. With no ducts there is no fresh-air system: run a quiet bath fan continuously, or add a small heat-recovery ventilator.

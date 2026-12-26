@@ -43,6 +43,7 @@ export function buildingHeights(cfg, facing, beside) {
 
 // One floor on its own (level 1 or 2), and the crawl space.
 export function floorHeights(cfg, level, facing, beside) {
+  if (level === 'crawl' && cfg.slabWork) return sheet([col([cfg.slabWork.bottom, 0])], [[cfg.slabWork.bottom, 'BOTTOM OF TRENCH'], [0, '1ST FLOOR']]);
   if (level === 'crawl') return sheet([col([cfg.crawl.slab, 0])], [[cfg.crawl.slab, 'SLAB'], [0, '1ST FLOOR']]);
   const { cols, levels } = buildingHeights(cfg, facing, beside), F2 = cfg.upper?.floor ?? Infinity, CH = cfg.ceilingHeight ?? cfg.height, { wall } = grounds(cfg);
   if (level === 1) return sheet([col([wall, 0], [0, CH])], levels.filter(([y]) => y >= wall && y <= CH));

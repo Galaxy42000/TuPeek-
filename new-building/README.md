@@ -15,7 +15,7 @@ An interactive 3D model of a new building, using the same browser viewer as the 
 - **Roof shape:** a 5-in-12 gable, ridge east–west, over the whole second floor.
 - **Finishes:** modern, with natural maple cabinets throughout, with recessed LED lights in every room, LED strips under the kitchen uppers and the stair treads, and pocket doors to the baths, the upstairs bedrooms, the laundry and the closet.
 
-**Ten versions, side by side.** The room menu opens on **All versions**: versions 1, 2 and 4 to 11 in a row (3 and 12 were removed), 20′ apart, each labelled on the ground in front, with a group in the menu for each one on its own (whole building, each floor, each room).
+**Eleven versions, side by side.** The room menu opens on **All versions**: versions 1, 2 and 4 to 12 in a row (3 was removed), 20′ apart, each labelled on the ground in front, with a group in the menu for each one on its own (whole building, each floor, each room).
 
 - **Version 1** (`rooms/building.js`): the design above.
 - **Version 2** (`rooms/building2.js`): version 1 with the two upstairs bedrooms made one primary bedroom with an attached bath and a walk-in closet (2 bedrooms, 3 baths).
@@ -50,6 +50,13 @@ An interactive 3D model of a new building, using the same browser viewer as the 
   - an open-riser stair along the north wall of the great room, climbing west;
   - second floor (about 400 sq ft, over the west end): bedrooms 2 and 3, bath 2 (tub, skylight) and the laundry off a hall at the top of the stair; skylights over the bedrooms;
   - outside: white board-and-batten over the block and the second floor, black standing-seam roof, black windows, cedar soffits; canopies over the front and sliding doors and the back door.
+- **Version 12** (`rooms/building12.js`): version 9's layout, porch and roof shape kept on the existing slab. (The number was used once before, for a layout that was removed.) It shares `siteHouse()` in `rooms/building9.js`, so changes to version 9 carry over.
+  - No crawl space, and no soil banked against the house: the ground stays 4″ below the slab, with the porch and stoop just above it.
+  - The 8′ block walls stay, with a short 2×8 wall on top to bring the ceilings to 9′-0″ (`blockTop`).
+  - The first floor's block is bare outside (`bareBlock`): no stone, foam or furring. The upstairs metal siding comes down to the top of the block.
+  - The roof is 2×12 rafters with R-30 batts and no foam (`rafters`).
+  - The new drains and water lines run in trenches cut through the slab (`rooms/slab12.js`, `js/slabBuilder.js`; the "Under-slab plumbing" view, with a dimensioned blueprint).
+  - Ductless mini-splits: four wall heads on two outdoor units (`rooms/heat12.js`; the Heating view). The propane water heater and backup stove are as version 9.
 - **Exterior insulation (versions 9–11):** 3″ of rigid foam and furring outside the first floor's block, behind the stone or siding, with its own Insulation views and an Insulation checkbox, with a switch for each part (`js/insulationBuilder.js`, `palette.exteriorFoam`, `rooms/exteriorFoam.js`); see `STRUCTURE.md`.
 - **Materials list (version 9):** a Materials checkbox opens an itemized cost list beside the model, with brands, a bar for each part of the house, and quantities and prices you can change (`js/materialsPanel.js`). The list is `rooms/estimate9.js`, made with the spreadsheet by `estimate/make_v9.py`; changes people make are kept apart from it, in the page's shared data on claude.ai or in the browser elsewhere;
 - **Roof insulation (versions 9–11):** 3½″ of rigid foam under the rafters, below the R-30 batts, about R-50 in all (`rooms/roofFoam.js`).

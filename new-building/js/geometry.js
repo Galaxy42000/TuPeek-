@@ -109,3 +109,18 @@ export function vaultEnd(mat, { x0, x1, peak }, h, base, z, t) {
   m.castShadow = m.receiveShadow = true;
   return m;
 }
+
+// Remove rectangle c from a list of rectangles {x, y, w, h} (wall x/y, or plan x/z).
+export function carve(rects, c) {
+  const out = [];
+  for (const r of rects) {
+    const x0 = Math.max(r.x, c.x), x1 = Math.min(r.x + r.w, c.x + c.w);
+    const y0 = Math.max(r.y, c.y), y1 = Math.min(r.y + r.h, c.y + c.h);
+    if (x1 <= x0 || y1 <= y0) { out.push(r); continue; }
+    if (x0 > r.x) out.push({ x: r.x, y: r.y, w: x0 - r.x, h: r.h });
+    if (x1 < r.x + r.w) out.push({ x: x1, y: r.y, w: r.x + r.w - x1, h: r.h });
+    if (y0 > r.y) out.push({ x: x0, y: r.y, w: x1 - x0, h: y0 - r.y });
+    if (y1 < r.y + r.h) out.push({ x: x0, y: y1, w: x1 - x0, h: r.y + r.h - y1 });
+  }
+  return out;
+}
