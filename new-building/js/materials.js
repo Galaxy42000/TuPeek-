@@ -112,6 +112,23 @@ export function sidingTexture(color, module = 8) {
   return toTexture(c, S);
 }
 
+// Board and batten vinyl siding: flat boards with a raised batten, `bat` wide, every `module`
+// inches; u runs along the wall, v up. (Lighter is taken as higher by normalFromTexture.)
+export function boardBattenTexture(color, module = 7, bat = 1.5) {
+  const n = 3, S = module * n, PX = 512, k = PX / S;
+  const [c, ctx] = canvas(PX, PX);
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, PX, PX);
+  for (let i = 0; i < n; i++) {
+    const x = (i * module + (module - bat) / 2) * k, bar = (dx, w, l) => { ctx.fillStyle = shade(color, l); ctx.fillRect(x + dx * k, 0, w * k, PX); };
+    bar(0, bat, 0.06); // the batten's face
+    bar(0, 0.16, 0.13); // its lit edge
+    bar(bat, 0.4, -0.17); // and the shadow it throws on the board
+    bar(bat + 0.4, 0.3, -0.07);
+  }
+  return toTexture(c, S);
+}
+
 // Concrete masonry units (CMU, 8 × 8 × 16 nominal) in running bond: blocks 15⅝″ × 7⅝″
 // with ⅜″ mortar joints, u along the wall, v up, joints on every 8″ course from v = 0.
 export function cmuTexture(color, mortar) {

@@ -189,7 +189,7 @@ async function loadRoom(id) {
   if (room.level !== 'insulation') backTo = null;
 }
 
-// The Materials box: version 9's materials list, or version 12's weathertight one, beside the model. Its brands also show in the
+// The Materials box: version 9's materials list, or version 12's (in two parts: weathertight, then finished), beside the model. Its brands also show in the
 // details of what you click (window N1, a skylight …), and follow the list when it is edited.
 const listFor = {
   onChange: () => { if (selected && materialsList()) select(selected); },

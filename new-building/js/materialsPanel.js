@@ -1,6 +1,6 @@
 // The Materials box: a version's materials list, itemized, with brands, that people can edit.
 // The lists are rooms/estimate9.js (made by estimate/make_v9.py) and rooms/estimate12.js (made by
-// estimate/make_v12_shell.py), each kept apart under its `key` (v9, v12-shell). Only what someone changes
+// estimate/make_v12.py), each kept apart under its `key` (v9, v12-shell). Only what someone changes
 // is kept, one small record per line, so a new estimate still reaches the lines nobody touched:
 //   on claude.ai   in the page's shared data (collection materials/<key>/changes)
 //   anywhere else  in this browser (localStorage)
@@ -149,7 +149,11 @@ export function createMaterials(EST, { onChange = () => {}, onClose = () => {} }
   }
 
   // ---------- groups (each one's bar is its share of the dearest group) ----------
-  const groups = new Map();
+  // A list can be in parts (EST.parts; each section names its own): each gets a heading with its
+  // own total, tax and contingency included, over its sections.
+  const groups = new Map(), parts = new Map((EST.parts || []).map((p) => [p.id, { ...p }]));
+  const partOf = new Map(EST.sections.map((s) => [s.id, s.part]));
+  for (const p of parts.values()) p.el = h('div', { class: 'mg-part' }, h('h3', {}, p.name), p.cost = h('b'), p.sub = h('span'));
   function grouped() {
     const out = new Map(), q = find;
     if (mode === 'part') for (const [id, name] of SECTIONS) out.set(id, { name, ids: [] });
@@ -172,7 +176,8 @@ export function createMaterials(EST, { onChange = () => {}, onClose = () => {} }
       drawn = key;
       const focus = document.activeElement?.closest?.('#materials .mat-groups') ? document.activeElement : null;
       moving = true;
-      el.groups.replaceChildren(...list.map((g) => {
+      let part = null;
+      el.groups.replaceChildren(...list.flatMap((g) => {
         let e = groups.get(g.key);
         if (!e) {
           e = { };
@@ -183,7 +188,9 @@ export function createMaterials(EST, { onChange = () => {}, onClose = () => {} }
         const on = isOpen(g);
         e.name.textContent = g.name; e.head.setAttribute('aria-expanded', on); e.body.hidden = !on;
         e.body.replaceChildren(...(on ? [...g.ids.map((id) => (rows.get(id) ?? makeRow(id)).el), ...(mode === 'part' && editable ? [h('button', { class: 'mat-add', onclick: () => addLine(g.key) }, 'Add an item')] : [])] : []));
-        return e.el;
+        const p = mode === 'part' && parts.get(partOf.get(g.key)), head = p && p !== part ? [p.el] : [];
+        part = p;
+        return [...head, e.el];
       }));
       if (!list.length) el.groups.append(h('p', { class: 'hint' }, 'Nothing matches that.'));
       moving = false;
@@ -191,6 +198,11 @@ export function createMaterials(EST, { onChange = () => {}, onClose = () => {} }
     }
     const totals = list.map((g) => g.ids.reduce((t, id) => t + cost(line(id)), 0)), top = Math.max(1, ...totals);
     const all = sum(ids().reduce((t, id) => t + cost(line(id)), 0), rates());
+    for (const p of parts.values()) {
+      const m = ids().map(line).filter((l) => partOf.get(l.sec) === p.id).reduce((t, l) => t + cost(l), 0), t = sum(m, rates());
+      p.cost.textContent = usd(t.total);
+      p.sub.textContent = `${usd(m)} of materials, plus tax and contingency`;
+    }
     list.forEach((g, i) => {
       const e = groups.get(g.key), share = all.materials ? totals[i] / all.materials : 0;
       e.cost.textContent = usd(totals[i]);
@@ -317,9 +329,10 @@ export function createMaterials(EST, { onChange = () => {}, onClose = () => {} }
   async function download() {
     const cell = (v) => { let s = String(v ?? ''); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`; return `"${s.replace(/"/g, '""')}"`; };
     const r = rates(), all = sum(ids().reduce((t, id) => t + cost(line(id)), 0), r);
-    const out = [['Part of the house', 'Item', 'Brand', 'Product', 'Quantity', 'Unit', 'Unit price', 'Cost', 'Counted', 'Notes']];
-    for (const [sec, name] of SECTIONS) for (const id of ids()) { const l = line(id); if (l.sec === sec) out.push([name, l.name, l.brand, l.product, l.qty, l.unit, l.price, +cost(l).toFixed(2), l.off ? 'No' : 'Yes', l.note]); }
-    for (const [n, v] of [['Materials', all.materials], [`Sales tax, ${plain(r.tax * 100)}%`, all.tax], [`Contingency, ${plain(r.contingency * 100)}%`, all.cont], ['Estimated total', all.total]]) out.push([n, '', '', '', '', '', '', +v.toFixed(2), '', '']);
+    const staged = parts.size > 0, stage = (sec) => (staged ? [parts.get(partOf.get(sec))?.name ?? ''] : []), pad = staged ? [''] : [];
+    const out = [[...(staged ? ['Stage'] : []), 'Part of the house', 'Item', 'Brand', 'Product', 'Quantity', 'Unit', 'Unit price', 'Cost', 'Counted', 'Notes']];
+    for (const [sec, name] of SECTIONS) for (const id of ids()) { const l = line(id); if (l.sec === sec) out.push([...stage(sec), name, l.name, l.brand, l.product, l.qty, l.unit, l.price, +cost(l).toFixed(2), l.off ? 'No' : 'Yes', l.note]); }
+    for (const [n, v] of [['Materials', all.materials], [`Sales tax, ${plain(r.tax * 100)}%`, all.tax], [`Contingency, ${plain(r.contingency * 100)}%`, all.cont], ['Estimated total', all.total], ...[...parts.values()].map((p) => [`${p.name}, tax and contingency in`, sum(ids().map(line).filter((l) => partOf.get(l.sec) === p.id).reduce((t, l) => t + cost(l), 0), r).total])]) out.push([...pad, n, '', '', '', '', '', '', +v.toFixed(2), '', '']);
     const data = `\ufeff${out.map((x) => x.map(cell).join(',')).join('\r\n')}\r\n`, filename = EST.file ?? 'version-9-materials.csv';
     const say2 = (t) => { el.csv.textContent = t; setTimeout(() => { el.csv.textContent = 'Download for Excel'; }, 2500); };
     if (window.claude?.use) {

@@ -14,7 +14,7 @@ import { buildCrawl, buildHandrails } from './crawlBuilder.js';
 import { buildSlabWork } from './slabBuilder.js';
 import { gradedGround, gradingWalls } from './groundBuilder.js';
 import { groundAt } from '../rooms/grading.js';
-import { usePhoto, normalFromTexture, sidingTexture, shingleTexture, stoneTexture, tileTexture, speckleTexture, cmuTexture, brickTexture, riverStoneTexture, woodTexture, standingSeamTexture, grainTexture } from './materials.js';
+import { usePhoto, normalFromTexture, sidingTexture, boardBattenTexture, shingleTexture, stoneTexture, tileTexture, speckleTexture, cmuTexture, brickTexture, riverStoneTexture, woodTexture, standingSeamTexture, grainTexture } from './materials.js';
 import { buildGutters } from './gutterBuilder.js';
 import { buildRoof, gableGeometry } from './roofBuilder.js';
 import { framingMaterial, wallFraming, blockFraming, blockTopFraming, roofFraming, gableFraming, floorFraming } from './framingBuilder.js';
@@ -88,7 +88,7 @@ export function buildHouse(cfg, focus) {
     ground: std(cfg.palette.ground || '#d3d8cf', 0.95),
     stone: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.92, map: stoneTexture(cfg.palette.stone || '#6e737c') }),
     stoneCap: std(cfg.palette.stoneCap || '#8d929a', 0.85),
-    siding: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6, map: sidingTexture(cfg.palette.siding || '#78838f') }),
+    siding: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6, map: (cfg.palette.sidingStyle === 'boardBatten' ? boardBattenTexture : sidingTexture)(cfg.palette.siding || '#78838f') }),
     sidingBoth: new THREE.MeshStandardMaterial({ color: cfg.palette.siding || '#78838f', roughness: 0.6, side: THREE.DoubleSide }),
     exteriorTrim: std(cfg.palette.exteriorTrim || '#f4f2ea', 0.5),
     windowFrame: std(cfg.palette.windowFrame || '#1f1d1c', 0.45),
@@ -119,7 +119,7 @@ export function buildHouse(cfg, focus) {
     riverStone: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.85, map: riverStoneTexture(cfg.palette.stoneMortar || '#8f897f') }),
     firebox: std('#2b2724', 0.95),
     // both faces of a screened porch's walls are outside: siding on each
-    sidingPlain: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6, map: sidingTexture(cfg.palette.siding || '#78838f') }),
+    sidingPlain: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6, map: (cfg.palette.sidingStyle === 'boardBatten' ? boardBattenTexture : sidingTexture)(cfg.palette.siding || '#78838f') }),
     ceilingWood: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.7, side: THREE.DoubleSide, map: woodTexture(cfg.palette.porchCeiling || '#b58a5c', 4) }),
   });
   // photo materials (palette.sidingPhoto: a photo set for the siding, e.g. 'cedar', with
@@ -546,7 +546,7 @@ export function buildHouse(cfg, focus) {
       }
       if (bareTop) {
         const upper = masonryWall([M.sidingPlain, M.wall, M.sidingPlain], L, t, bareTop, H, [], null), e = fr.along === 'z' ? t : 0;
-        tag(upper, { id: `${spec.id} (short wall on the block)`, type: 'Framed wall in metal siding', height: H - bareTop, materials: ['blockTopWall'], notes: 'The upstairs siding carried down over the short framed wall to the top of the block.' });
+        tag(upper, { id: `${spec.id} (short wall on the block)`, type: 'Framed wall in the upstairs siding', height: H - bareTop, materials: ['blockTopWall'], notes: 'The upstairs siding carried down over the short framed wall to the top of the block.' });
         fin.add(upper);
         addBox(fin, M.fascia, -e - 0.75, bareTop - 0.5, -t - 0.75, L + 2 * e + 1.5, 1, 0.75);
       }

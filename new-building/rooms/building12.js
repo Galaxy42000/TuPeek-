@@ -11,8 +11,8 @@ import { lineInside } from './insideFoam.js';
 //  • the new drains and water lines in trenches cut through the slab (rooms/slab12.js);
 //  • ductless mini-splits (rooms/heat12.js);
 //  • the first floor's block left bare outside: no stone, foam or furring; it is
-//    insulated inside instead, with 2″ of foam behind the drywall (rooms/insideFoam.js). The upstairs metal
-//    siding comes down over the short framed wall to the top of the block, 8′ up;
+//    insulated inside instead, with 2″ of foam behind the drywall (rooms/insideFoam.js). The upstairs
+//    siding (vertical board and batten vinyl) comes down over the short framed wall to the top of the block, 8′ up;
 //  • one large bedroom upstairs in place of bedrooms 2 and 3 (a two-bedroom house), and pine
 //    ceilings on both porches;
 //  • a stock wood railing with black metal balusters on the stair, not glass;
@@ -87,7 +87,11 @@ v12.insulationView.inside = [140, 285, 385]; // where the block, the foam and th
 v12.id = 'building-v12';
 v12.name = '3088 Delps · Version 12';
 v12.versionLabel = 'Version 12<br><small>Existing slab · bare block · 2 bedrooms</small>';
-v12.style = { ...v12.style, exterior: 'Bare block and metal siding' };
+v12.style = { ...v12.style, exterior: 'Bare block, board and batten vinyl' };
+// vertical board and batten vinyl siding in place of version 9's metal, the same grey
+v12.palette.sidingStyle = 'boardBatten';
+v12.surfaces = { ...v12.surfaces, siding: ['vinylBoardBatten'] };
+for (const w of v12.upper.walls) if (w.materials?.includes('porchWall')) w.materials = w.materials.map((m) => (m === 'porchWall' ? 'porchWall12' : m));
 Object.assign(v12.roof, { batts: { depth: 9.5, name: 'R-30 batts' }, framing: ['roofFraming12'], battsMaterial: ['roofBatts12'] });
 
 export default v12;

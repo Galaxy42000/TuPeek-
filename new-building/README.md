@@ -53,12 +53,13 @@ An interactive 3D model of a new building, using the same browser viewer as the 
 - **Version 12** (`rooms/building12.js`): version 9's layout, porch and roof shape kept on the existing slab. (The number was used once before, for a layout that was removed.) It shares `siteHouse()` in `rooms/building9.js`, so changes to version 9 carry over.
   - No crawl space, and no soil banked against the house: the ground stays 4″ below the slab, with the porch and stoop just above it.
   - The 8′ block walls stay, with a short 2×8 wall on top to bring the ceilings to 9′-0″ (`blockTop`).
+  - Upstairs siding is vertical board and batten vinyl, mid grey (`palette.sidingStyle: 'boardBatten'`).
   - The first floor's block is bare outside (`bareBlock`): no stone, foam or furring. Inside, 2″ of rigid foam (about R-13), strips and drywall line it (`rooms/insideFoam.js`), so the first-floor rooms are 3¼″ smaller at each outside wall. The upstairs metal siding comes down to the top of the block.
   - The roof is 2×12 rafters with R-30 batts and no foam (`rafters`).
   - The new drains and water lines run in trenches cut through the slab (`rooms/slab12.js`, `js/slabBuilder.js`; the "Under-slab plumbing" view, with a dimensioned blueprint).
   - Upstairs, bedrooms 2 and 3 are one large bedroom (21′-1″ × 11′-11½″), so it is a two-bedroom, two-bath house. Both porch ceilings are tongue-and-groove pine.
   - The stair has a stock wood handrail, painted newels and black metal balusters, on the open side and round the stairwell, in place of glass.
-  - **Materials** lists only what makes it weathertight (`rooms/estimate12.js`, made by `estimate/make_v12_shell.py`, which also writes `estimate/v12-weathertight.xlsx`).
+  - **Materials** lists the whole house in two parts, each with its own total: make it weathertight, then finish the house (`rooms/estimate12.js`, made by `estimate/make_v12.py`, which also writes `estimate/v12-materials.xlsx`).
   - Ductless mini-splits: three wall heads on two outdoor units (`rooms/heat12.js`; the Heating view). The propane water heater and backup stove are as version 9.
 - **Exterior insulation (versions 9–11):** 3″ of rigid foam and furring outside the first floor's block, behind the stone or siding, with its own Insulation views and an Insulation checkbox, with a switch for each part (`js/insulationBuilder.js`, `palette.exteriorFoam`, `rooms/exteriorFoam.js`); see `STRUCTURE.md`.
 - **Materials list (version 9):** a Materials checkbox opens an itemized cost list beside the model, with brands, a bar for each part of the house, and quantities and prices you can change (`js/materialsPanel.js`). The list is `rooms/estimate9.js`, made with the spreadsheet by `estimate/make_v9.py`; changes people make are kept apart from it, in the page's shared data on claude.ai or in the browser elsewhere;
