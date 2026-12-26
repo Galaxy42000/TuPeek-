@@ -78,6 +78,21 @@ export function roomHeights(cfg, upstairs, name) {
     [[F2, 'FLOOR'], ...(box2 ? [[drops, 'DROPPED CEILING']] : []), [lo, slopes ? 'CEILING, LOW SIDE' : 'CEILING'], ...(slopes ? [[hi, 'CEILING, HIGH SIDE']] : [])]);
 }
 
+// The slope marks for a view square on to the gable ends: for each roof slope, a point on its
+// surface [v (plan inches across the ridge), height], the rise per inch and the direction it
+// climbs (+1 toward larger v), how far off the surface to draw it and how long. The main
+// roof's two slopes, then (with `porches`) every sloped porch roof and canopy.
+export function roofSlopes(cfg, porches = true) {
+  const g = gableGeometry(cfg.roof);
+  const out = g.slopes.map((s) => { const v = (s.wall + g.vm) / 2; return { v, y: s.h(v), rise: cfg.roof.pitch, up: -s.out, off: 15, run: 30 }; });
+  const faces = cfg.roof.ridge === 'z' ? { west: -1, east: 1 } : { north: -1, south: 1 };
+  if (porches) for (const f of (cfg.fixtures || []).filter((q) => q.kind === 'awning' && q.slope > 0 && faces[q.facing])) {
+    const v = (cfg.roof.ridge === 'z' ? f.x : f.z) + f.depth / 2;
+    out.push({ v, y: f.bottom + (f.thickness ?? 8) + (f.slope * f.depth) / 2, rise: f.slope, up: -faces[f.facing], off: 6, run: 24 });
+  }
+  return out;
+}
+
 // ---------- drawing ----------
 // Sizes on the sheet, in inches of the building, so the drawing scales as one when zoomed:
 // the first string stands `first` clear of the building and the strings are `gap` apart.
@@ -112,7 +127,8 @@ export function textMesh(text, size, { paper, line }, bold = false) {
 
 // Draw sets of strings on a plane square on to the view. `at(u, y, front)` places a point
 // (u: left to right on the sheet), `turn` is the plane's turn about the vertical axis.
-export function drawDims(sets, { at, turn, colors, k = 1 }) {
+// `slopes` are roof slope marks, already placed on the sheet: { u, y, rise, up, off, run }.
+export function drawDims(sets, { at, turn, colors, k = 1, slopes = [] }) {
   const DIM = sizes(k);
   const g = new THREE.Group(), strong = [], faint = [];
   g.name = 'elevation dimensions';
@@ -154,6 +170,14 @@ export function drawDims(sets, { at, turn, colors, k = 1 }) {
       line(strong, u1, y + lift, u1 + 2 * r, y + lift);
       line(strong, u1 + r, y + lift - r, u1 + r, y + lift + r);
     });
+  }
+  // a slope mark: a right triangle floating over the roof with its long side parallel to it,
+  // 12 on the level leg and the rise on the upright one
+  for (const { u, y, rise, up, off, run } of slopes) {
+    const h = run * rise, y0 = y + off * Math.hypot(1, rise) - h / 2, a = u - (up * run) / 2, b = u + (up * run) / 2;
+    line(strong, a, y0, b, y0 + h); line(strong, a, y0 + h, b, y0 + h); line(strong, a, y0, a, y0 + h);
+    text('12', u, y0 + h + 5.6, false);
+    text(String(+(rise * 12).toFixed(1)), (w) => a - up * (w / 2 + 2), y0 + h / 2, false);
   }
   [strong, faint].forEach((pts, i) => {
     const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), inks(colors)[i]);

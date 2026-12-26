@@ -80,7 +80,9 @@ These changes were needed to make the stairs pass:
 
 **Open risers:** a steel bar runs across the middle of each open riser. That way no gap passes a 4″ sphere, as R311.7.5.1 requires for a rise over 30″.
 
-**Handrails and guards:** handrails are 34″ above the nosings. Guards at the stair openings are 42″ high (36″ minimum).
+**Handrails and guards:** handrails are 34″ above the nosings. Guards at the stair openings are 42″ high (36″ minimum). Version 12's stair has a handrail 36″ above the nosings with ¾″ balusters 5″ on centre (4¼″ clear, 4⅜″ allowed on a stair); round the stairwell they are less than 4″ apart. ⚠ In the other versions the stair's open side has only a handrail and needs balusters too.
+
+**Upstairs hall:** ⚠ in versions 6 to 10 and 12 the hall beside the stairwell is 35½″ wide at the floor and about 33¾″ at version 12's railing. The code asks for 36″, so the stairwell should move or narrow.
 
 ## Version 11: raised first floor
 

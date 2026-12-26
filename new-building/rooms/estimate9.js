@@ -1,5 +1,6 @@
 // Version 9 materials list. Made by estimate/make_v9.py: change it there, not here.
 export default {
+ "key": "v9",
  "version": "Version 9",
  "date": "December 2026",
  "tax": 0.06,

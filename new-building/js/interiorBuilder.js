@@ -23,6 +23,7 @@ export function interiorMaterials(p = {}) {
     fabric: std(p.fabric || '#8a8d91', 0.95),
     fabricLight: std(p.fabricLight || '#d9d4cb', 0.95),
     linen: std('#f3f1ec', 0.95),
+    railPaint: std('#f4f3f0', 0.5),
     wood: std(p.furnitureWood || '#7a5a3e', 0.6),
     blackMetal: std('#1d1e20', 0.5, 0.5),
     quartz: std(p.counter || '#eeeeec', 0.25),
@@ -73,8 +74,22 @@ function stairNS(parent, ctx, I, s) {
     addBox(st, I.steelDark, 0, -9, dir < 0 ? -len : 0, 0.5, 9, len);
     g.add(st);
   }
-  // handrail at 34″ above the nosing line, on posts from the wall side
-  if (s.rail) {
+  // a stock wood railing: a handrail 36″ above the nosings from a painted newel at the foot to
+  // one at the top (which belongs to the guard upstairs), and two ¾″ round metal balusters on
+  // every tread
+  if (s.rail && s.railStyle === 'baluster') {
+    const x = s.rail === 'west' ? s.x0 + 2.5 : s.x1 - 2.5, at = (t) => r + (t * r) / go + 36; // (top of the rail, t from the first riser)
+    const rail = new THREE.Group();
+    rail.position.set(x, at(0), s.bottom);
+    rail.rotation.x = dir < 0 ? ang : -ang;
+    addBox(rail, I.tread, -1, -1.75, dir < 0 ? -len : 0, 2, 1.75, len);
+    g.add(rail);
+    newel(g, I, x, s.bottom + dir * 1.75, at(1.75) + 3, 3.5);
+    for (let i = 1; i <= runs; i++) for (const f of [0.25, 0.75]) {
+      const t = (i - 1 + f) * go, y = i * r, hb = at(t) - 1.9 - y;
+      if (t > 5) addMesh(g, new THREE.CylinderGeometry(0.375, 0.375, hb, 8), I.blackMetal, x, y + hb / 2, s.bottom + dir * t);
+    }
+  } else if (s.rail) { // handrail at 34″ above the nosing line, on posts from the wall side
     const x = s.rail === 'west' ? s.x0 + 2.5 : s.x1 - 2.5, rail = new THREE.Group();
     rail.position.set(x, 34, s.bottom);
     rail.rotation.x = dir < 0 ? ang : -ang;
@@ -85,6 +100,12 @@ function stairNS(parent, ctx, I, s) {
   return g;
 }
 
+// A square painted newel post, centred at x, z, with a flat cap.
+function newel(g, I, x, z, h, size) {
+  addBox(g, I.railPaint, x - size / 2, 0, z - size / 2, size, h - 0.75, size);
+  addBox(g, I.railPaint, x - size / 2 - 0.4, h - 0.75, z - size / 2 - 0.4, size + 0.8, 0.75, size + 0.8);
+}
+
 // ---------- glass guard ----------
 // Frameless glass guard along a line { from: [x, z], to: [x, z], height (42) } on the floor,
 // with a slim dark top rail.
@@ -93,6 +114,21 @@ export function glassGuard(parent, I, gd) {
   const g = new THREE.Group();
   g.position.set(x0, gd.base ?? 0, z0); // (base: the floor it stands on, for a platform outside)
   g.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
+  if (gd.style === 'baluster') {
+    // stock wood railing: `posts` [{ at (along the line), size (3½), off (sideways) }], a wood
+    // handrail and bottom rail between them, and ¾″ round metal balusters less than 4″ apart
+    const posts = (gd.posts || []).map((p) => ({ size: 3.5, off: 0, ...p }));
+    for (const p of posts) newel(g, I, p.at, p.off, h + 2, p.size);
+    addBox(g, I.tread, 0, h - 1.75, -1, len, 1.75, 2);
+    addBox(g, I.tread, 0, 2.5, -0.75, len, 1.25, 1.5);
+    const ends = [0, ...posts.flatMap((p) => [p.at - p.size / 2, p.at + p.size / 2]), len].map((v) => Math.min(len, Math.max(0, v)));
+    for (let i = 0; i < ends.length; i += 2) {
+      const span = ends[i + 1] - ends[i], n = Math.ceil((span + 0.75) / 4.5);
+      for (let k = 1; k < n && span > 4; k++) addMesh(g, new THREE.CylinderGeometry(0.375, 0.375, h - 5.5, 8), I.blackMetal, ends[i] + (span * k) / n, 3.75 + (h - 5.5) / 2, 0);
+    }
+    parent.add(g);
+    return g;
+  }
   if (gd.style === 'rail') {
     // modern railing: square black steel posts at most 4′ apart, a flat top rail, and
     // horizontal round bars 3½″ apart (no gap passes a 4″ sphere)

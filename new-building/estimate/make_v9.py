@@ -321,7 +321,7 @@ for name, rows in S:
             qty=math.ceil(round(round(q, 1)*(1+w), 2)), unit=unit, price=price, basis=basis, measured=round(q, 1), waste=w, note=note))
     data.append(dict(id=slug(title), name=title, items=items))
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../rooms/estimate9.js'), 'w') as f:
-    f.write('// Version 9 materials list. Made by estimate/make_v9.py: change it there, not here.\nexport default ' + json.dumps(dict(version='Version 9', date='December 2026', tax=.06, contingency=.10, low=.15, high=.25, sections=data), ensure_ascii=False, indent=1) + ';\n')
+    f.write('// Version 9 materials list. Made by estimate/make_v9.py: change it there, not here.\nexport default ' + json.dumps(dict(key='v9', version='Version 9', date='December 2026', tax=.06, contingency=.10, low=.15, high=.25, sections=data), ensure_ascii=False, indent=1) + ';\n')
 
 # ---- workbook ----------------------------------------------------------------------------------
 wb = Workbook(); su = wb.active; su.title = 'Summary'; m = wb.create_sheet('Materials')

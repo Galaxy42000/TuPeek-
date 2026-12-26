@@ -15,8 +15,10 @@ import { overlapReport, resolveOverlaps } from './overlapCheck.js';
 import { addBlueprintLines, addSectionLines, planDrawing } from './blueprint.js';
 import { gableGeometry } from './roofBuilder.js';
 import { Realism, HAZE } from './realism.js';
-import { buildingHeights, floorHeights, roomHeights, drawDims, disposeDims, dimsWidth } from './elevationDims.js';
+import { buildingHeights, floorHeights, roomHeights, roofSlopes, drawDims, disposeDims, dimsWidth } from './elevationDims.js';
 import { createMaterials } from './materialsPanel.js';
+import ESTIMATE9 from '../rooms/estimate9.js';
+import ESTIMATE12 from '../rooms/estimate12.js';
 import { floorStrings, crawlStrings, roofStrings, roomStrings, drawPlan, planWords } from './planDims.js';
 
 const $ = (s) => document.querySelector(s);
@@ -187,22 +189,25 @@ async function loadRoom(id) {
   if (room.level !== 'insulation') backTo = null;
 }
 
-// The Materials box: version 9's materials list, beside the model. Its brands also show in the
+// The Materials box: version 9's materials list, or version 12's weathertight one, beside the model. Its brands also show in the
 // details of what you click (window N1, a skylight …), and follow the list when it is edited.
-const hasList = () => $('#room-select').value.startsWith('v9-');
-const materials = createMaterials({
-  onChange: () => { if (selected && hasList()) select(selected); },
+const listFor = {
+  onChange: () => { if (selected && materialsList()) select(selected); },
   onClose: () => { $('#t-materials').checked = false; showMaterials(); },
-});
+};
+const LISTS = { v9: createMaterials(ESTIMATE9, listFor), v12: createMaterials(ESTIMATE12, listFor) };
+function materialsList() { return LISTS[$('#room-select').value.split('-')[0]]; }
 function showMaterials() {
-  const has = hasList();
-  $('#materials-toggle').hidden = !has;
-  materials.show(has && $('#t-materials').checked);
-  if (has) materials.start();
+  const list = materialsList(), on = !!list && $('#t-materials').checked;
+  $('#materials-toggle').hidden = !list;
+  for (const l of Object.values(LISTS)) if (l !== list) l.show(false);
+  list?.show(on);
+  document.body.classList.toggle('mat-open', on);
+  list?.start();
 }
 const NO_MAKER = new Set(['windowTbd', 'storefront', 'skylight', 'glassEntryDoor']);
 function withBrand(i) {
-  const l = hasList() && materials.lineFor(i.id);
+  const l = materialsList()?.lineFor(i.id);
   return l ? [l, ...(i.materials || []).filter((m) => !NO_MAKER.has(m))] : i.materials;
 }
 
@@ -780,7 +785,8 @@ function ensureGradeLine() {
 }
 // The height dimensions on an elevation (the Dimensions checkbox): js/elevationDims.js draws
 // them to the right of the building, or of each house when several stand side by side.
-// Returns how the sheet opens with them: the scale (inches per pixel) and what falls in the
+// Looking at the gable ends (Left and Right), each roof's slope is marked too, with or without
+// the dimensions. Returns how the sheet opens with dimensions on: the scale (inches per pixel) and what falls in the
 // middle of the screen, so everything is clear of the control panel and the title block.
 function layoutHeights(side, f, grade, top) {
   const cfg = room.cfg, d = PLAN_OUT[side], beside = RIGHT_OF[side], r = PLAN_OUT[beside], sign = r[0] || r[1];
@@ -801,16 +807,25 @@ function layoutHeights(side, f, grade, top) {
       sets.push({ at: (d[0] ? e1 : x) + past(c, beside), lift: grade - (c.grade ?? 0), ...buildingHeights(c, side, beside), names: !several || !!d[0] });
     }
   }
-  if (!sets.some((s) => s.cols.length)) return null;
+  // the nearest house's slopes, looking square on to its gable ends
+  const slopes = [];
+  if (!roomOnly() && !['crawl', 1].includes(room.level)) {
+    const i = d[0] > 0 ? twins.length : 0, c = i ? (cfg.twins || [cfg.twin])[i - 1].config : cfg;
+    if (c.roof && (c.roof.ridge !== 'z') === !!d[0]) slopes.push(...roofSlopes(c, !room.level && opts.awnings).map((s) => ({ ...s, u: s.v * sign, up: s.up * sign, y: s.y + grade - (room.level === 2 ? grade : c.grade ?? 0) })));
+  }
+  if (!opts.dimensions) sets.length = 0;
+  const dims = sets.some((s) => s.cols.length);
+  if (!dims && !slopes.length) return null;
   // (from the side, every house of a row shows behind the nearest one)
   top = Math.max(top, ...twins.map((o, i) => (cfg.twins || [cfg.twin])[i].config).map((c) => gableGeometry(c.roof).ridgeY + grade - (c.grade ?? 0)), ...sets.flatMap((s) => s.cols.flat(2).map((y) => y + (s.lift || 0))));
-  if (!roomOnly()) grade -= 38; // room under the ground for the figure of a short dimension there
+  if (dims && !roomOnly()) grade -= 38; // room under the ground for the figure of a short dimension there
   const out = (d[0] ? (d[0] > 0 ? f.x1 : -f.x0) : d[1] > 0 ? f.z1 : -f.z0) + 240;
   const at = (u, y, front) => (d[0] ? new THREE.Vector3((out + front) * d[0], y, u * sign) : new THREE.Vector3(u * sign, y, (out + front) * d[1]));
-  room.drawn = drawDims(sets, { at, turn: Math.atan2(d[0], d[1]), colors: BLUEPRINT, k });
+  room.drawn = drawDims(sets, { at, turn: Math.atan2(d[0], d[1]), colors: BLUEPRINT, k, slopes });
   room.root.add(room.drawn);
+  if (!dims && room.level !== 2) return null; // (the second floor on its own is framed up to its gable)
   const { W, H, x0, y0, y1 } = freeWindow();
-  const left = e0 - (roomOnly() ? 0 : past(cfg, OPPOSITE[beside])), right = Math.max(...sets.map((s) => s.at + dimsWidth(s, s.names ?? true))), span = right - left;
+  const left = e0 - (roomOnly() ? 0 : past(cfg, OPPOSITE[beside])), right = Math.max(e1 + past(cfg, beside), ...sets.map((s) => s.at + dimsWidth(s, s.names ?? true))), span = right - left;
   const s = Math.max(span / Math.max(120, W - x0 - 16), (top - grade + 16) / (y1 - y0));
   const start = x0 + Math.max(0, (W - x0 - 12 - span / s) / 2);
   return { s, across: (left + (W / 2 - start) * s) * sign, y: (grade + top) / 2 + ((y0 + y1) / 2 - H / 2) * s };
@@ -928,7 +943,7 @@ function setSheet(name, keep = false) {
       gl.geometry.dispose();
       gl.geometry = new THREE.BufferGeometry().setFromPoints(pts.slice(1).flatMap((p, i) => [pts[i], p]));
     }
-    if (opts.dimensions && room.cfg.roof && room.cfg.upper && !$('#room-select').value.endsWith('-layers')) {
+    if (room.cfg.roof && room.cfg.upper && !$('#room-select').value.endsWith('-layers')) {
       const whole = !roomOnly() && !['crawl', 1].includes(room.level), lo = roomOnly() || room.level === 2 || room.level === 'crawl' ? room.bounds.y0 || 0 : grade;
       const L = layoutHeights(sheetSide(name), f, lo, whole ? Math.max(top, gableGeometry(room.cfg.roof).ridgeY) : (room.bounds.y0 || 0) + H);
       if (L) {
@@ -1019,7 +1034,7 @@ $('#t-dims').addEventListener('change', (e) => { opts.dims = e.target.checked; a
 function showAwnings() {
   for (const a of room?.awnings || []) a.visible = opts.awnings;
 }
-$('#t-awnings').addEventListener('change', (e) => { opts.awnings = e.target.checked; showAwnings(); });
+$('#t-awnings').addEventListener('change', (e) => { opts.awnings = e.target.checked; showAwnings(); if (opts.blueprint && ELEVATIONS.includes(sheet)) setSheet(sheet, zoomedIn()); });
 $('#t-roomnames').addEventListener('change', (e) => { opts.roomNames = e.target.checked; if (opts.blueprint) setSheet(sheet, zoomedIn()); else applyLabelVisibility(); });
 $('#t-dimensions').addEventListener('change', (e) => { opts.dimensions = e.target.checked; if (opts.blueprint) setSheet(sheet, zoomedIn()); else applyLabelVisibility(); /* (zoomed in: stay there) */ });
 $('#t-cutaway').addEventListener('change', (e) => (opts.cutaway = e.target.checked));

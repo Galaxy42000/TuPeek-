@@ -15,6 +15,7 @@ import { lineInside } from './insideFoam.js';
 //    siding comes down over the short framed wall to the top of the block, 8′ up;
 //  • one large bedroom upstairs in place of bedrooms 2 and 3 (a two-bedroom house), and pine
 //    ceilings on both porches;
+//  • a stock wood railing with black metal balusters on the stair, not glass;
 //  • 2×12 rafters with R-30 batts between them and nothing under them but the drywall.
 //  The number was used once before, for a layout that was removed.
 //  Inches, plan directions, as in building.js.
@@ -37,6 +38,20 @@ lineInside(v12);
   Object.assign(patio, { materials: ['porchCeilingPine'], notes: 'Tongue-and-groove pine boards following the roof.' });
   const room = v12.upper.rooms.find((r) => r.name === 'Screened patio');
   room.notes = room.notes.replace('cedar ceiling', 'tongue-and-groove pine ceiling');
+}
+
+// a stock wood railing with metal balusters on the stair and round the stairwell, in place of
+// the glass guards and the bare steel handrail
+{
+  const stair = v12.stairs[0], U = v12.upper;
+  Object.assign(stair, { railStyle: 'baluster', materials: ['stairRailing12'], notes: stair.notes.replace('black steel stringers and handrail', 'black steel stringers, and a stock wood railing on the open side: handrail 36″ above the nosings, two ¾″ black metal balusters on each tread') });
+  const common = { height: 42, style: 'baluster', materials: ['stairRailing12'] };
+  U.guards = [
+    { ...common, id: 'Stair guard (north)', from: [211.25, 189.25], to: [336, 189.25], posts: [{ at: 0 }, { at: 63 }, { at: 127, size: 4.5, off: 1.75 }], notes: 'Along the stairwell, 42″ high: wood handrail and bottom rail, painted newel posts bolted to the floor framing, and black metal balusters less than 4″ apart. The larger newel at the top of the stair takes both rails.' },
+    { ...common, id: 'Stair guard (west)', from: [211.25, 189.25], to: [211.25, 234], posts: [{ at: 0, size: 3.5 }], notes: 'Across the west end of the stairwell, 42″ high, from the corner newel to a rosette on the south wall.' },
+  ];
+  const hall = U.rooms.find((r) => r.name === 'Hall');
+  hall.notes = hall.notes.replace('(glass guard)', '(wood and metal railing)');
 }
 
 // upstairs: bedrooms 2 and 3 made one large bedroom, bed at the west end, a sitting area under

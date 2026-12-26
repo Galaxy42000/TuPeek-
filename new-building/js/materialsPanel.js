@@ -1,11 +1,11 @@
-// The Materials box: version 9's materials list, itemized, with brands, that people can edit.
-// The list itself is rooms/estimate9.js (made by estimate/make_v9.py). Only what someone changes
+// The Materials box: a version's materials list, itemized, with brands, that people can edit.
+// The lists are rooms/estimate9.js (made by estimate/make_v9.py) and rooms/estimate12.js (made by
+// estimate/make_v12_shell.py), each kept apart under its `key` (v9, v12-shell). Only what someone changes
 // is kept, one small record per line, so a new estimate still reaches the lines nobody touched:
-//   on claude.ai   in the page's shared data (collection materials/v9/changes)
+//   on claude.ai   in the page's shared data (collection materials/<key>/changes)
 //   anywhere else  in this browser (localStorage)
-import EST from '../rooms/estimate9.js';
 
-const KEY = 'materials-v9', RATES = '_rates';
+const RATES = '_rates';
 const usd = (n) => `${n < 0 ? '−' : ''}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
 const plain = (n) => (Number.isInteger(n) ? String(n) : String(+n.toFixed(2)));
 const num = (v) => { const n = parseFloat(String(v).replace(/[$,%\s]/g, '')); return Number.isFinite(n) && n >= 0 ? Math.min(n, 1e7) : null; };
@@ -25,41 +25,42 @@ function h(tag, props = {}, ...kids) {
   return e;
 }
 
-const base = new Map();
-for (const s of EST.sections) for (const i of s.items) base.set(i.id, { ...i, sec: s.id });
-const SECTIONS = new Map(EST.sections.map((s) => [s.id, s.name]));
+export function createMaterials(EST, { onChange = () => {}, onClose = () => {} } = {}) {
+  const KEY = `materials-${EST.key}`;
+  const base = new Map();
+  for (const s of EST.sections) for (const i of s.items) base.set(i.id, { ...i, sec: s.id });
+  const SECTIONS = new Map(EST.sections.map((s) => [s.id, s.name]));
 
-// a saved record comes from outside this file: keep only the fields and kinds of value we know
-function clean(id, d) {
-  if (!d || typeof d !== 'object') return null;
-  const o = {};
-  if (id === RATES) {
-    for (const k of ['tax', 'contingency']) if (num(d[k]) !== null && num(d[k]) <= 1) o[k] = num(d[k]);
+  // a saved record comes from outside this file: keep only the fields and kinds of value we know
+  function clean(id, d) {
+    if (!d || typeof d !== 'object') return null;
+    const o = {};
+    if (id === RATES) {
+      for (const k of ['tax', 'contingency']) if (num(d[k]) !== null && num(d[k]) <= 1) o[k] = num(d[k]);
+      return Object.keys(o).length ? o : null;
+    }
+    for (const [k, f] of Object.entries(FIELDS)) if (k in d && f(d[k]) !== null) o[k] = f(d[k]);
+    if (d.off === true) o.off = true;
+    if (!base.has(id)) {
+      if (!d.added || !SECTIONS.has(d.sec)) return null;
+      Object.assign(o, { added: true, sec: d.sec, at: num(d.at) ?? 0 });
+    }
     return Object.keys(o).length ? o : null;
   }
-  for (const [k, f] of Object.entries(FIELDS)) if (k in d && f(d[k]) !== null) o[k] = f(d[k]);
-  if (d.off === true) o.off = true;
-  if (!base.has(id)) {
-    if (!d.added || !SECTIONS.has(d.sec)) return null;
-    Object.assign(o, { added: true, sec: d.sec, at: num(d.at) ?? 0 });
+
+  // ---------- where changes are kept ----------
+  function localStore(onData) {
+    let all = {};
+    try { all = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* no storage, or damaged */ }
+    onData(all);
+    return {
+      save(id, v) {
+        if (v) all[id] = v; else delete all[id];
+        try { localStorage.setItem(KEY, JSON.stringify(all)); return true; } catch { return false; }
+      },
+    };
   }
-  return Object.keys(o).length ? o : null;
-}
 
-// ---------- where changes are kept ----------
-function localStore(onData) {
-  let all = {};
-  try { all = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* no storage, or damaged */ }
-  onData(all);
-  return {
-    save(id, v) {
-      if (v) all[id] = v; else delete all[id];
-      try { localStorage.setItem(KEY, JSON.stringify(all)); return true; } catch { return false; }
-    },
-  };
-}
-
-export function createMaterials({ onChange = () => {}, onClose = () => {} } = {}) {
   const changes = new Map(), drafts = new Map(), open = new Set(), detail = new Set(), rows = new Map();
   let undo = [], mode = 'part', find = '', store = null, editable = false, moving = false;
 
@@ -77,7 +78,7 @@ export function createMaterials({ onChange = () => {}, onClose = () => {} } = {}
   const el = {};
   const pct = (k, label) => h('label', { class: 'mat-rate' }, `${label} `, el[k] = h('input', { id: `mat-${k}`, inputMode: 'decimal', autocomplete: 'off', oninput: () => rateDraft(k), onchange: () => rateDone(k), onblur: () => endDraft(RATES) }), '%');
   const panel = h('aside', { id: 'materials', class: 'panel', hidden: true, 'aria-label': 'Materials list' },
-    h('div', { class: 'mat-head' }, h('strong', {}, `Materials list · ${EST.version}`), h('button', { class: 'icon', 'aria-label': 'Close the materials list', onclick: () => onClose() }, '×')),
+    h('div', { class: 'mat-head' }, h('strong', {}, EST.title ?? `Materials list · ${EST.version}`), h('button', { class: 'icon', 'aria-label': 'Close the materials list', onclick: () => onClose() }, '×')),
     h('div', { class: 'mat-scroll' },
       h('div', { class: 'mat-total' }, el.total = h('b'), el.range = h('span')),
       el.diff = h('p', { class: 'mat-diff' }),
@@ -94,13 +95,12 @@ export function createMaterials({ onChange = () => {}, onClose = () => {} } = {}
         el.csv = h('button', { onclick: download }, 'Download for Excel'),
         el.reset = h('button', { onclick: resetAll }, 'Reset all')),
       h('p', { class: 'hint' }, 'Tap a group to open it. Change a quantity or a price and the totals follow; “Details” has the brand, product and notes. Untick a line to leave it out.'),
-      h('p', { class: 'hint' }, 'Materials only, no labor. The block walls, slab, electric meter, well and septic system are there now. The driveway, landscaping and the north steps down the bank are not included. Changes here do not change the drawing.')),
+      h('p', { class: 'hint' }, `${EST.scope ?? 'Materials only, no labor. The block walls, slab, electric meter, well and septic system are there now. The driveway, landscaping and the north steps down the bank are not included.'} Changes here do not change the drawing.`)),
     el.state = h('p', { class: 'mat-state', role: 'status' }));
   panel.addEventListener('keydown', (e) => {
     e.stopPropagation(); // (W A S D are the walk keys)
     if (e.key === 'Enter' && e.target.matches('input:not([type=checkbox]):not([type=search])')) e.target.blur();
   });
-  document.body.append(panel);
 
   // ---------- lines ----------
   function makeRow(id) {
@@ -299,7 +299,7 @@ export function createMaterials({ onChange = () => {}, onClose = () => {} } = {}
     const slow = setTimeout(() => say('Saved changes can’t be reached yet. This may be out of date.'), 10000);
     const db = await window.claude.use('db').catch(() => null);
     if (!db) { clearTimeout(slow); return here('Changes are kept in this browser only.'); }
-    const col = db.collection('materials/v9/changes');
+    const col = db.collection(`materials/${EST.key}/changes`);
     const may = await window.claude.use('user').then((u) => u?.can('data.write')).catch(() => null);
     write = (id, v) => (v ? col.doc(id).set(v) : col.doc(id).delete());
     let ready = false;
@@ -320,7 +320,7 @@ export function createMaterials({ onChange = () => {}, onClose = () => {} } = {}
     const out = [['Part of the house', 'Item', 'Brand', 'Product', 'Quantity', 'Unit', 'Unit price', 'Cost', 'Counted', 'Notes']];
     for (const [sec, name] of SECTIONS) for (const id of ids()) { const l = line(id); if (l.sec === sec) out.push([name, l.name, l.brand, l.product, l.qty, l.unit, l.price, +cost(l).toFixed(2), l.off ? 'No' : 'Yes', l.note]); }
     for (const [n, v] of [['Materials', all.materials], [`Sales tax, ${plain(r.tax * 100)}%`, all.tax], [`Contingency, ${plain(r.contingency * 100)}%`, all.cont], ['Estimated total', all.total]]) out.push([n, '', '', '', '', '', '', +v.toFixed(2), '', '']);
-    const data = `\ufeff${out.map((x) => x.map(cell).join(',')).join('\r\n')}\r\n`, filename = 'version-9-materials.csv';
+    const data = `\ufeff${out.map((x) => x.map(cell).join(',')).join('\r\n')}\r\n`, filename = EST.file ?? 'version-9-materials.csv';
     const say2 = (t) => { el.csv.textContent = t; setTimeout(() => { el.csv.textContent = 'Download for Excel'; }, 2500); };
     if (window.claude?.use) {
       const d = await window.claude.use('downloads').catch(() => null);
@@ -335,7 +335,10 @@ export function createMaterials({ onChange = () => {}, onClose = () => {} } = {}
 
   draw();
   return {
-    show(on) { panel.hidden = !on; document.body.classList.toggle('mat-open', on); if (on) start(); },
+    show(on) { // (only the list in use is on the page: they share their ids)
+      panel.hidden = !on;
+      if (!on) panel.remove(); else { if (!panel.isConnected) document.body.append(panel); start(); }
+    },
     start,
     // the list's line for something in the model (a window's mark on the plan), for the details panel
     lineFor(mark) {
