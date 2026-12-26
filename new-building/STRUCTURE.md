@@ -188,13 +188,15 @@ Drawn from `rooms/grading.js`; sheet A4 of `drawings/exterior-insulation.pdf`.
 
 ## Version 12: on the existing slab
 
-Version 9's house without the raised floor, the stone or the outside foam. The second floor, porch and roof shape are as version 9. ⚠ All of it is a starting point for an engineer, a plumber and a heating installer.
+Version 9's house without the raised floor, the stone or the outside foam. The second floor is as version 9; the roof is lower, 6-in-12, with 3′ overhangs north and south, and the front porch's roof reaches 2′ past its posts. ⚠ All of it is a starting point for an engineer, a plumber and a heating installer.
 
 **Walls.** The existing block stays at 8′-0″. A 12¾″ wall of 2×8s stands on it (treated sill, studs at 16″, double plate) up to the underside of the 2×12 joists at 9′-0¾″, which sit on it instead of hanging from ledgers. The joint between block and wood acts as a hinge under wind, so the grouted top course, anchor bolts and straps have to be designed. ⚠ Only one course of block is left over the 16′ east storefront: it needs a steel lintel.
 
 **Block.** Bare outside. Inside: 2″ of foil-faced polyiso (about R-13), 1×3 strips at 16″ screwed through it into the block, and ½″ drywall, 3¼″ in all. The foam's seams and edges are taped and sealed, so room air cannot reach the cold block and leave water on it. ⚠ With the insulation inside, the block stays colder and dries more slowly, so frost can flake wet block: repoint it and seal it with a breathable water repellent, and keep roof water off it.
 
-**Roof.** 2×12 rafters at 16″ on centre with R-30 batts (9½″) and a 1¾″ vent gap. They are deeper than the 2×10s sized above for the same span, so strength is not in question. About R-27 counting the wood. ⚠ The current codes ask for more than R-30 under most vaulted ceilings; ask the inspector first.
+**Roof.** 2×12 rafters at 16″ on centre with R-30 batts (9½″) and a 1¾″ vent gap. They run about 14′-7″ along the slope, span about 9′-6″ level, and carry on 3′-0″ past the wall. ⚠ Wind lifts harder on a 3′ overhang than on 2′: the engineer sizes the ties between rafters and wall for it. They are deeper than the 2×10s sized above for the same span, so strength is not in question. About R-27 counting the wood. ⚠ The current codes ask for more than R-30 under most vaulted ceilings; ask the inspector first.
+
+**Front porch.** Its roof is 7′-10″ deep, 3-in-12. The four posts and the beam on them stay with their outside face 5′-10″ from the wall, and the 2×8 rafters run 2′-0″ past it. ⚠ The beam and posts carry about half as much again as with the edge right at the posts, and wind lifts harder on the overhang: the engineer sizes the beam, the ties and the footings for it.
 
 **Ridge beam.** Upstairs, the wall between bedrooms 2 and 3 is gone, so no post can stand there. ⚠ The ridge beam has to span about 21′ over the large bedroom, from the bath 2 wall to the east wall, so it will be deeper than version 9's. The engineer sizes it and the posts and footings under its ends; the east post comes down over the 16′ storefront.
 

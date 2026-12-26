@@ -16,13 +16,17 @@ import { lineInside } from './insideFoam.js';
 //  • one large bedroom upstairs in place of bedrooms 2 and 3 (a two-bedroom house), and pine
 //    ceilings on both porches;
 //  • a stock wood railing with black metal balusters on the stair, not glass;
+//  • a 6-in-12 roof with 3′ overhangs north and south, and the front porch's roof 2′ out past its posts;
 //  • 2×12 rafters with R-30 batts between them and nothing under them but the drywall.
 //  The number was used once before, for a layout that was removed.
 //  Inches, plan directions, as in building.js.
 // ============================================================================
 const v12 = siteHouse({
   bareBlock: true,
-  rafters: { depth: 11.25, roofDepth: 15.75, ceilingNote: 'Behind the drywall: R-30 batts, 9½″ thick, between 2×12 rafters, with a 1¾″ vent gap over them.' },
+  pitch: 6 / 12, // (version 9's is 8-in-12)
+  eaves: 36, // the roof reaches 3′ past the north and south walls (version 9's: 2′)
+  porchEave: 24, // the front porch's roof reaches 2′ past its posts
+  rafters: { depth: 11.25, roofDepth: 15, ceilingNote: 'Behind the drywall: R-30 batts, 9½″ thick, between 2×12 rafters, with a 1¾″ vent gap over them.' },
   floor: onSlab, heat: heat12, porchTop: -2.5,
   porchNote: 'The covered porch\'s floor, 38′ × 6′-0″, 2½″ below the door sills and just above the ground, falling away from the house. Stone pavers on compacted gravel: they lift out if the sewer, which runs under it at 20′-0″, ever has to be dug up.',
   stoopNote: 'At the north door, 5′-0″ × 3′-0″, 2½″ below the sill and just above the ground.',
@@ -38,7 +42,7 @@ v12.sections = { ew: 120.25, ns: 280 };
   const PINE = '#dcb880', porch = v12.fixtures.find((f) => f.id === 'Front porch'), patio = v12.upper.roofCeilings.find((c) => c.id === 'Patio ceiling');
   v12.palette.porchCeiling = PINE;
   if (v12.upper.palette) v12.upper.palette.porchCeiling = PINE;
-  Object.assign(porch, { boards: true, materials: ['porchRoof12'], notes: porch.notes.replace('cedar ceiling', 'tongue-and-groove pine ceiling') });
+  Object.assign(porch, { boards: true, materials: ['porchRoof12'], notes: porch.notes.replace('cedar ceiling', 'tongue-and-groove pine ceiling').replace('6′-0″ deep, its roof', '6′-0″ deep to the outside of its posts, its roof 7′-10″ deep, reaching 2′-0″ past them, and') });
   Object.assign(patio, { materials: ['porchCeilingPine'], notes: 'Tongue-and-groove pine boards following the roof.' });
   const room = v12.upper.rooms.find((r) => r.name === 'Screened patio');
   room.notes = room.notes.replace('cedar ceiling', 'tongue-and-groove pine ceiling');
@@ -70,10 +74,10 @@ v12.sections = { ew: 120.25, ns: 280 };
   for (const w of U.walls) for (const o of w.openings || []) {
     if (o.notes) o.notes = o.notes.replace(/Bedroom 3/, 'Bedroom 2').replace(' (version 9)', '');
   }
-  // the patio's screens stop 7′-6″ up, about 5″ under the eave soffit (version 6's run up behind it),
+  // the patio's screens stop 7′-6″ up, about 4″ under the eave soffit (version 6's run up behind it),
   // which also leaves room for real headers over them
   for (const w of U.walls) for (const o of w.openings || []) {
-    if (o.type === 'screen' && !o.shape) { o.height = 90 - o.bottom; w.notes = 'Screened: a 36″ wall (the guard) with insect screen above it, between posts, up to 7′-6″: about 5″ under the soffit.'; }
+    if (o.type === 'screen' && !o.shape) { o.height = 90 - o.bottom; w.notes = 'Screened: a 36″ wall (the guard) with insect screen above it, between posts, up to 7′-6″: about 4″ under the soffit.'; }
   }
   // so do the tall windows under the eaves (6″ shorter than version 9's, from the top)
   for (const w of U.walls) for (const o of w.openings || []) if (['U1', 'U2', 'U4', 'U9'].includes(o.id)) o.height = 90 - o.bottom;
@@ -108,6 +112,6 @@ v12.style = { ...v12.style, exterior: 'Bare block, board and batten vinyl' };
 v12.palette.sidingStyle = 'boardBatten';
 v12.surfaces = { ...v12.surfaces, siding: ['vinylBoardBatten'] };
 for (const w of v12.upper.walls) if (w.materials?.includes('porchWall')) w.materials = w.materials.map((m) => (m === 'porchWall' ? 'porchWall12' : m));
-Object.assign(v12.roof, { batts: { depth: 9.5, name: 'R-30 batts' }, framing: ['roofFraming12'], battsMaterial: ['roofBatts12'] });
+Object.assign(v12.roof, { boxEnds: true, batts: { depth: 9.5, name: 'R-30 batts' }, framing: ['roofFraming12'], battsMaterial: ['roofBatts12'] });
 
 export default v12;

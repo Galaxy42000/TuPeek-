@@ -9,17 +9,18 @@ from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 HERE = os.path.dirname(os.path.abspath(__file__))
 # ---- geometry ----------------------------------------------------------------------------------
 L, W = 40.0, 240.5/12; PER = 2*(L + W)
-BLOCK, PLATE = 96, 240.92                    # top of the block; bottom of the roof at the wall face, in.
-SL = math.hypot(12, 8)/12
-roof = 2*(120.25+24)/12*SL*43                # 2 ft eaves, 18 in. rakes
+BLOCK, PLATE = 96, 241.25                    # top of the block; bottom of the roof at the wall face, in.
+PITCH = 6
+SL = math.hypot(12, PITCH)/12; UP = 9.5*PITCH/12   # slope length per foot; how far the ceiling rises to the ridge, ft
+roof = 2*(120.25+36)/12*SL*43                # 3 ft eaves, 18 in. rakes
 WIN1 = [32]*7 + [24]; SF = (193, 52)
 open1 = (sum(WIN1)*48 + SF[0]*SF[1] + 3*36*84)/144
 open2 = (30*30 + 2*48*66 + 2*36*54 + 30*30 + 2*48*72)/144
-screens = (6*42.67*54 + 4*50*54 + 2*96*64/2)/144
+screens = (6*42.67*54 + 4*50*54 + 2*91*45.5/2)/144
 patio_op = (36*30 + 36*84)/144
-gable = W*(120.25*8/12/12)/2
+gable = W*(120.25*PITCH/12/12)/2
 siding = PER*(PLATE-BLOCK)/12 + 2*gable - open2 - screens
-patio_face = 19*9 + 19*6.33/2 - patio_op + 45*3 + (6*42.67 + 4*50)*12/144   # with the band over the screens
+patio_face = 19*9 + 19*UP/2 - patio_op + 45*3 + (6*42.67 + 4*50)*12/144   # with the band over the screens
 block_face = PER*(BLOCK+4)/12 - open1        # from the ground, 4 in. below the floor
 floor_in = 38.73*18.77; hole = 124*44/144
 short = (PER*12/16 + 12)*8.25/12/16          # 8 1/4 in. studs, in 16 ft boards
@@ -52,9 +53,9 @@ sec('Second floor framing', [
 ])
 sec('Second-floor walls and roof framing', [
  ('Studs, 2×6×10', 118, .1, 'each', 11, E, 'Outside walls, the wall to the screened patio, patio posts and knee walls'),
- ('Studs, 2×6×16, gable walls', 38, .1, 'each', 18, E, ''),
+ ('Studs, 2×6×14, gable walls', 38, .1, 'each', 16, E, ''),
  ('Plates, 2×6×16', 27, .08, 'each', 18, E, ''),
- ('Overhang ladders and bracing, 2×4×10', 30, .1, 'each', 7, E, 'No inside walls'),
+ ('Overhang ladders and bracing, 2×4×10', 28, .1, 'each', 7, E, 'No inside walls'),
  ('Rafters and headers, 2×12×16', 88, .06, 'each', 43, C, 'Rafters at 16″, outside rafters, skylight framing and window headers'),
  ('Ridge beam, glulam, priced as 5⅛″ × 16½″', 43, .03, 'ft', 48, E, '⚠ Engineer to size. Deeper than version 9\'s because it spans about 21′ over the large bedroom'),
  ('Ridge beam posts, engineered 5¼″', 45, 0, 'ft', 16, E, 'Carried down to the foundation'),
@@ -73,7 +74,7 @@ sec('Roof', [
  ('Skylights, 2′ × 4′, curb-mounted', 2, 0, 'each', 310, C, 'Fixed, laminated low-E glass, 22½″ × 46½″'),
  ('Skylight curbs and metal flashing', 2, 0, 'set', 230, E, ''),
  ('Fascia, 2×8 with metal cover', 144, .1, 'ft', 7, E, ''),
- ('Cedar tongue-and-groove, roof overhangs', 259, .12, 'sq ft', 6.75, E, 'Closes in the eaves and gable ends'),
+ ('Cedar tongue-and-groove, roof overhangs', 345, .12, 'sq ft', 6.75, E, 'Closes in the eaves and gable ends'),
  ('Clear finish for the cedar', 1, 0, 'set', 150, E, ''),
  ('Patio deck: waterproof membrane and drains', 235, .15, 'sq ft', 4, E, '⚠ The screened patio\'s floor is a roof over the rooms below, so it has to be watertight too'),
 ])
@@ -100,12 +101,13 @@ sec('Windows and outside doors', [
 ])
 # ---- part 2: finish the house ----------------------------------------------------------------------
 SHELL = len(S)
+PORCH = 38*94/12*math.hypot(12, 3)/12        # the porch's roof: 7′-10″ out from the wall, 3-in-12
 in_roof = 2*(120.25/12*SL)*27.5; patio_ceil = 2*(120.25/12*SL)*12.5
 band = PER*(120-BLOCK)/12                                        # the short wall and the edge of the second floor
 wall_ins = (2*27.5 + 2*W)*(PLATE-121.5)/12 + 2*gable - open2 - patio_op + band
 cmu_in = 2*(38.73+18.77)*8 - open1                               # foam on the inside of the block
 walls_in = 11.5 + 12.4 + 6.9 + 26.4 + 12 + 6.6                   # inside walls, both floors
-drywall = (floor_in-hole) + in_roof + (30.8*18 - 105 + 40) + (26.4*18 + 2*(19*9 + 19*6.3/2) - open2 - patio_op) + (26.4*2*13.4 + 2*12*12 + 6.6*2*11 - 130) + 86 + 2*(38.73+18.77)*9 - open1
+drywall = (floor_in-hole) + in_roof + (30.8*18 - 105 + 40) + (26.4*18 + 2*(19*9 + 19*UP/2) - open2 - patio_op) + (26.4*2*12.4 + 2*12*11.2 + 6.6*2*10.5 - 130) + 86 + 2*(38.73+18.77)*9 - open1
 plank, oak, tile = 132 + 542 - 60, 252 + 132 - hole + 40, 54 + 59
 sec('Under-slab plumbing', [
  ('Concrete mix to patch the slab, 80 lb', 1.5*45, .1, 'bag', 6.5, E, 'About 120 sq ft of trench, 4″ thick. A small ready-mix delivery may cost about the same'),
@@ -211,13 +213,13 @@ sec('Bathrooms and closets', [
 sec('Front porch, patio and gutters', [
  ('Cedar posts, 8×8×10', 4, 0, 'each', 290, E, ''),
  ('Porch beam, glulam', 38, .05, 'ft', 22, E, '⚠ Engineer to size'),
- ('Porch rafters and ledger, 2×8×8', 36, .06, 'each', 11, E, ''),
+ ('Porch rafters and ledger, 2×8×10', 36, .06, 'each', 14, E, 'They reach 2′ past the posts'),
  ('Porch footings: forms, concrete, post bases', 4, 0, 'each', 150, E, 'Below frost'),
- ('Porch roof sheathing, ⅝″ plywood, 4×8', 235/32, .1, 'sheet', 38, C, ''),
- ('Porch roof: standing-seam panels, black', 235, .1, 'sq ft', 4.25, C, ''),
- ('Porch roof: ice and water barrier', 235, .1, 'sq ft', .75, E, ''),
- ('Porch roof: edge and wall trim', 66, .1, 'ft', 7.5, E, ''),
- ('Pine tongue-and-groove, porch and patio ceilings', 228+patio_ceil, .12, 'sq ft', 4, E, '1×6 boards'),
+ ('Porch roof sheathing, ⅝″ plywood, 4×8', PORCH/32, .1, 'sheet', 38, C, ''),
+ ('Porch roof: standing-seam panels, black', PORCH, .1, 'sq ft', 4.25, C, ''),
+ ('Porch roof: ice and water barrier', PORCH, .1, 'sq ft', .75, E, ''),
+ ('Porch roof: edge and wall trim', 70, .1, 'ft', 7.5, E, ''),
+ ('Pine tongue-and-groove, porch and patio ceilings', 298+patio_ceil, .12, 'sq ft', 4, E, '1×6 boards'),
  ('Clear finish for the pine', 1, 0, 'set', 280, E, ''),
  ('North door canopy, steel with cedar slats', 1, 0, 'each', 2300, A, '7′ × 3′-6″. Made to order'),
  ('Stone pavers, porch and north stoop', 243, .1, 'sq ft', 9.5, E, ''),
@@ -226,7 +228,7 @@ sec('Front porch, patio and gutters', [
  ('Patio screens in aluminum frames', screens, .05, 'sq ft', 15, E, '10 panels and the 2 triangles in the gable'),
  ('Gutters, 6″ K-style seamless aluminum, black', 2*43, .05, 'ft', 4.5, E, 'Main roof only, both falling to the east end'),
  ('Gutter guards, 6″', 2*43, .05, 'ft', 9, E, '⚠ No price is published. Similar 6″ mesh guards sell for about $3 to $5.50 a foot'),
- ('Downspouts, 3″ × 4″ aluminum, black', 2*22, .1, 'ft', 5, E, ''),
+ ('Downspouts, 3″ × 4″ aluminum, black', 2*23, .1, 'ft', 5, E, ''),
  ('Gutter hangers, end caps, elbows, straps and sealant', 1, 0, 'set', 290, E, ''),
  ('Buried pipe for the downspouts, 4″, and stone pads', 27, .1, 'ft', 6, E, ''),
  ('Snow guards', 1, 0, 'set', 500, A, 'Over the porch and the north door'),

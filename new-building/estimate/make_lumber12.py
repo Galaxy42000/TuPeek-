@@ -53,43 +53,42 @@ sec('C', 'Second-floor outside walls', '2×6 at 16″ on center, 9′ plate heig
 full = 18 + 19 + 8 + 8 + 10 + 8                        # north, south, patio north, south and west; corners
 jacks = 20 + 6 + 6 + 4 + 4                              # patio screens, north, south, east, patio wall
 lum('2×6', 9, full + jacks, ST, 'Wall studs and jack studs. 104⅝″ precut studs are fine', .08)
-lum('2×6', 10, 3 + 3, G2, 'Full-height gable studs, east and patio walls', .1)
-lum('2×6', 12, 3 + 4, G2, 'Full-height gable studs', .1)
-lum('2×6', 14, 4 + 3, G2, 'Full-height gable studs', .1)
-lum('2×6', 16, 3 + 4, G2, 'Full-height gable studs', .1)
+lum('2×6', 10, 4 + 3, G2, 'Full-height gable studs, east and patio walls', .1)
+lum('2×6', 12, 3 + 5, G2, 'Full-height gable studs', .1)
+lum('2×6', 14, 6 + 6, G2, 'Full-height gable studs', .1)
 plates = [(6, 330), (2, 227.5), (6, 150), (3, 227.5)]
 lum('2×6', 16, pack(plates, 16), G2, 'Bottom plates and double top plates', .08)
-lum('2×6', 12, 6, G2, 'Sloped plates at the three gables, about 11′-2″', .1)
-short = [(2, 57), (2, 57), (5, 21), (2, 7.8), (1, 51), (4, 33), (1, 13.8), (6, 21), (1, 25), (1, 36), (1, 47), (1, 68), (1, 79),
-         (1, 48), (1, 59), (1, 66), (1, 55), (30, 33), (12, 13.5), (3, 12), (2, 78.4)]
-sills = [(4, 48), (2, 48), (2, 36), (2, 30), (1, 36), (6, 42.7), (4, 50), (2, 97.5), (2, 117)]
+lum('2×6', 12, 6, G2, 'Sloped plates at the three gables, about 10′-5″', .1)
+short = [(2, 57), (2, 57), (5, 21), (2, 7.8), (1, 51), (4, 33), (1, 13.8), (6, 21), (1, 21.8), (1, 29.8), (1, 37.8), (1, 45.8), (1, 53.8), (1, 61.8),
+         (1, 41.8), (1, 49.8), (1, 53.6), (1, 45.6), (30, 33), (12, 13.5), (3, 12), (2, 58.6)]
+sills = [(4, 48), (2, 48), (2, 36), (2, 30), (1, 36), (6, 42.7), (4, 50), (2, 92), (2, 103)]
 over = [(55, 7.8)]                                      # over the headers under the eaves
 lum('2×6', 12, pack(short + sills + over, 12), G2, 'Sills, short studs, knee walls and screen frames', .08)
 lum('2×6', 12, pack([(3*13, 14.5)], 12), G2, 'Blocking halfway up the tall gable walls', .1)
 lum('2×8', 12, pack([(3*n, L) for n, L in [(4, 51), (2, 33), (2, 39), (2, 39), (6, 45.7), (4, 53)]], 12), G2, 'Headers over windows, patio door and patio screens, three boards thick', .08)
 # ---- D: roof ----
-sec('D', 'Roof', '8-in-12 gable, 43′ along the ridge with 18″ gable overhangs, 24″ eaves. Rafters at 16″ on center.')
-lum('2×12', 16, 66, G2, 'Rafters, 14′-5″ along the slope: 58 common, 4 at the end walls (ripped to 7¾″), 4 at the overhangs', .04)
+sec('D', 'Roof', '6-in-12 gable, 43′ along the ridge with 18″ gable overhangs, 36″ eaves. Rafters at 16″ on center.')
+lum('2×12', 16, 66, G2, 'Rafters, 14′-7″ along the slope: 58 common, 4 at the end walls (ripped to 7¾″), 4 at the overhangs', .04)
 lum('2×12', 16, 6, G2, 'Doubled rafters and headers round two 2′ × 4′ skylights')
 lum('2×10', 12, pack([(60, 14.5)], 12), G2, 'Blocking between rafters at the eaves, 14½″', .1)
 lum('2×4', 14, pack([(16, 32.5), (16, 31)], 14), G2, 'Ladder framing for the gable overhangs, 32 pieces about 32″', .1)
 lum('2×6', 14, 2, G2, 'Skylight curbs')
-lum('2×8', 16, pack([(2, 516), (4, 174)], 16), G2, 'Fascia backing, eaves and gables', .05)
+lum('2×8', 16, pack([(2, 516), (4, 180)], 16), G2, 'Fascia backing, eaves and gables', .05)
 lum('2×4', 16, 12, G2, 'Temporary wall and roof bracing')
 # ---- E: engineered ----
 sec('E', 'Engineered lumber', '⚠ BUDGET SIZES. The engineer has not sized these. Please price them separately so they can be changed.')
 item('Glulam ridge beam, 5⅛″ × 16½″', '20′', '24F-V4 or equal', 1, 'pc', 'West part. Exposed ends need an outdoor-rated finish')
 item('Glulam ridge beam, 5⅛″ × 16½″', '24′', '24F-V4 or equal', 1, 'pc', 'East part, spanning about 21′. The two meet over a post. Please also quote one 44′ length')
-item('Engineered post, 5¼″ × 5¼″', '16′', 'PSL or equal', 3, 'pcs', 'Under the ridge in the west, patio and east walls')
-item('Engineered post, 3½″ × 5¼″', '16′', 'PSL or equal', 1, 'pc', 'Under the ridge in the wall beside bath 2')
+item('Engineered post, 5¼″ × 5¼″', '14′', 'PSL or equal', 3, 'pcs', 'Under the ridge in the west, patio and east walls')
+item('Engineered post, 3½″ × 5¼″', '14′', 'PSL or equal', 1, 'pc', 'Under the ridge in the wall beside bath 2')
 item('Engineered post, 5¼″ × 5¼″', '10′', 'PSL or equal', 2, 'pcs', 'First floor, below the two middle ridge posts')
 # ---- F: sheathing ----
-roof = 2*(144.25*math.hypot(12, 8)/12)*43/12
-wall_out, wall_patio = 1239, 376
+roof = 2*(156.25*math.hypot(12, 6)/12)*43/12
+wall_out, wall_patio = 1223, 359
 floor = 480*240.5/144 - 124*44/144
 PLY = [
- ('Roof sheathing', '⅝″ (19/32)', 'CDX plywood, exposure 1, 40/20', roof, 45, 'Laid across the rafters, four rows on each side'),
- ('Wall sheathing', '½″ (15/32)', 'CDX plywood, exposure 1, 32/16', wall_out + wall_patio, 59, f'{wall_out:,} sq ft outside, from the top of the block to the roof, and {wall_patio} sq ft inside the screened patio'),
+ ('Roof sheathing', '⅝″ (19/32)', 'CDX plywood, exposure 1, 40/20', roof, 45, 'Laid across the rafters: three full rows and a ripped row on each side'),
+ ('Wall sheathing', '½″ (15/32)', 'CDX plywood, exposure 1, 32/16', wall_out + wall_patio, 58, f'{wall_out:,} sq ft outside, from the top of the block to the roof, and {wall_patio} sq ft inside the screened patio'),
  ('Subfloor', '¾″ (23/32)', 'Tongue-and-groove, 24 on center rated', floor, 28, 'Whole second floor including the screened patio, less the stair opening'),
 ]
 # ---- G: hardware ----
@@ -101,7 +100,7 @@ item('Heavy hangers for a triple 2×12', '', 'Galvanized', 2, 'each', 'Stair ope
 item('Sill seal foam, 7½″ wide', '', '', 120, 'ft', 'Between the block and the sill plate')
 item('Plywood edge clips, ⅝″', '', '', 250, 'each', 'Roof sheathing')
 item('Subfloor adhesive, 28 oz', '', '', 14, 'tubes', '')
-item('House wrap, 9′ × 100′', '', 'With tape', 2, 'rolls', 'About 1,610 sq ft of wall')
+item('House wrap, 9′ × 100′', '', 'With tape', 2, 'rolls', 'About 1,580 sq ft of wall')
 
 if __name__ == '__main__':
     wb = Workbook(); ws = wb.active; ws.title = 'Lumber bid list'

@@ -29,7 +29,7 @@ export function gutters9(v) {
   R.gutters = {
     x0, x1, fall, runs, color: '#1b1d1e',
     notes: {
-      gutter: 'Seamless aluminum, 6″ wide, 43′ long, black. Falls about 2¾″ (1/16″ a foot) to its east end, where the ground drops to the stream. It carries half of the main roof, about 520 sq ft seen from above. Hidden hangers every 16″, screwed into the fascia. ⚠ Snow slides off a steep metal roof in sheets, so it needs snow guards on the roof above it.',
+      gutter: `Seamless aluminum, 6″ wide, 43′ long, black. Falls about 2¾″ (1/16″ a foot) to its east end, where the ground drops to the stream. It carries half of the main roof, about ${Math.round((((R.z1 - R.z0) / 2 + O) * L) / 1440) * 10} sq ft seen from above. Hidden hangers every 16″, screwed into the fascia. ⚠ Snow slides off a steep metal roof in sheets, so it needs snow guards on the roof above it.`,
       guard: '6-ONE-18-GUARD from The Brothers That Just Do Gutters, the full length of the gutter. ⚠ Have them confirm the part number, how it fastens beside a standing-seam roof, and the price.',
       downspout: 'Large 3″ × 4″ aluminum, black. From the low end of the gutter back under the eave to the east wall, down beside the corner, out round the stone ledge, and into a buried 4″ pipe.',
       outlet: gr ? 'Solid 4″ pipe under the bank, kept separate from the footing drain, coming out on a pad of stones at the bottom so the water slows down and spreads before it reaches the stream. ⚠ Ask the township before piping any closer to the stream.'

@@ -298,7 +298,7 @@ function sectionB(cfg) {
   const p = new Pen(), P = parts(cfg), X = cfg.sections.ns, { D, W, F2, CH, JB, JT, slab, G, WT, g, drop, deck, raft, R } = P, IN1 = P.t + 3.25, h = g.h, peak = g.ridgeY - drop;
   const st = cfg.stairs[0], porch = cfg.fixtures.find((f) => f.id === 'Front porch'), canopy = cfg.fixtures.find((f) => f.id === 'Awning (north)'), hole = P.U.floorHoles[0], gd = P.U.guards[0];
   const sky = P.U.skylights.find((s) => s[0] < X && s[2] > X), hall = P.U.walls.find((w) => w.id.startsWith('Rooms south wall')), north = P.U.walls.find((w) => w.id.startsWith('North wall')), win = north.openings.find((o) => north.x0 + o.at < X && north.x0 + o.at + o.width > X);
-  const pz = porch.z + porch.depth, O = R.overhang;
+  const pz = porch.z + porch.depth, O = R.overhang, po = pz - (porch.postInset ?? 2), pf = cfg.stoneSteps.find((q) => q.id === 'Front porch floor').box[3]; // the porch's roof, its posts' outside face, its floor's edge
   // beyond: the east walls' windows, the laundry's door, the rest of the stair, the north canopy
   for (const [walls, f] of [[cfg.walls, 0], [P.U.walls, F2]]) for (const w of walls) if (w.exterior && w.x1 === W && w.z1 - w.z0 > 20) for (const o of w.openings || []) windowBeyond(p, w.z0 + o.at, f + o.bottom, o.width, o.height, o.width > 100 ? 4 : 2);
   const lw = P.U.walls.find((w) => w.id === 'Laundry west wall'), ld = lw.openings[0];
@@ -308,11 +308,11 @@ function sectionB(cfg) {
   for (const v of [st.z0, st.z0 + 2, st.z1 - 2, st.z1]) p.line('beyond', [v, ty], [v, F2]);
   p.line('beyond', [IN1, 4], [D - IN1, 4]);
   p.loop('beyond', [[0, canopy.bottom], [-canopy.depth, canopy.bottom], [-canopy.depth, canopy.bottom + canopy.thickness], [0, canopy.bottom + canopy.thickness + canopy.slope * canopy.depth]]);
-  p.loop('beyond', rect(pz - 9.5, porch.postBase, pz - 2, porch.bottom));
+  p.loop('beyond', rect(po - porch.postSize, porch.postBase, po, porch.bottom));
   // the ground, porch floor and slab
-  earth(p, G, -90, 0); earth(p, G, pz, pz + 60);
-  p.cut(rect(D, porch.postBase - 2.4, pz, porch.postBase), 'gypsum', 0.5);
-  earth(p, porch.postBase - 6.5, D, pz);
+  earth(p, G, -90, 0); earth(p, G, pf, pz + 60);
+  p.cut(rect(D, porch.postBase - 2.4, pf, porch.postBase), 'gypsum', 0.5);
+  earth(p, porch.postBase - 6.5, D, pf);
   const m = cfg.slabWork.trenches.find((q) => q.id === 'Main trench').box;
   slabCut(p, P, P.t, D - P.t, [[m[1], m[3], (m[1] + m[3]) / 2, -14.3, 3.5]], cfg.slabWork.bottom);
   blockWall(p, P, 0, 1); blockWall(p, P, D, -1);
@@ -372,14 +372,14 @@ function sectionB(cfg) {
   // the porch roof
   const pb = porch.bottom, pt = pb + porch.thickness, ph = pt + porch.slope * porch.depth;
   p.cut([[D, pb], [pz, pb], [pz, pt], [D, ph]], null, 0.8); p.line('thin', [D + 2, pb + 1], [pz - 2, pb + 1]); p.line('thin', [D + 2, ph - 1.8], [pz - 2, pt - 1.3]);
-  p.cut(rect(D, pb, D + 2, ph), 'wood', 0.5); p.cut(rect(pz - 2, pb, pz, pt), 'wood', 0.5);
+  p.cut(rect(D, pb, D + 2, ph), 'wood', 0.5); p.cut(rect(pz - 2, pb, pz, pt), 'wood', 0.5); p.cut(rect(po - porch.postSize / 2 - 2.6, pb + 1, po - porch.postSize / 2 + 2.6, pt + 3), 'wood', 0.5);
 
   // names, notes
   const name = (s, x, y) => p.say(s, [x, y], TXT.room, { bold: true });
-  name('KITCHEN, DINING & LIVING', 105, 62); name('BEDROOM 2', 92, F2 + 118); name('HALL', 172, F2 + 58); name('PORCH', D + 32, 50); name('STAIR', 215, 34);
+  name('KITCHEN, DINING & LIVING', 105, 62); name('BEDROOM 2', 92, F2 + 103); name('HALL', 172, F2 + 58); name('PORCH', D + 32, 50); name('STAIR', 215, 34);
   p.note(['2×12 RAFTERS AT 16″, R-30 BATTS (9½″),', '1¾″ VENT GAP ABOVE THEM'], [200, h(200) - 8], [44, 40]);
   p.note(['BLACK STANDING-SEAM METAL', 'ON ⅝″ PLYWOOD'], [150, h(150)], [34, 26]);
-  p.note(['GLULAM RIDGE BEAM,', 'SIZE BY ENGINEER'], [g.vm - 1, bt - 9], [-12, -44]);
+  p.note(['GLULAM RIDGE BEAM,', 'SIZE BY ENGINEER'], [g.vm - 1, bt - 9], [-12, -35]);
   p.note(['SKYLIGHT, 6″ CURB'], [sky[1] + 26, h(sky[1] + 26) + 8], [-24, 30]);
   p.note(['2×12 JOISTS AT 12″, ¾″ SUBFLOOR'], [60, JB + 5], [12, -26]);
   p.note(['4″ SLAB (EXISTING)'], [100, slab - 2], [14, -22]);
@@ -399,7 +399,7 @@ function sectionB(cfg) {
   for (const [y, s] of [[G, 'GROUND'], [0, '1ST FLOOR'], [P.BT, 'TOP OF BLOCK'], [CH, 'CEILING'], [F2, '2ND FLOOR'], [P.soffit, 'SOFFIT'], [WT, 'CEILING AT THE EAVES'], [peak, 'CEILING AT THE RIDGE'], [g.ridgeY, 'ROOF PEAK']]) p.level(y, e + 20, s, y === G);
   p.dims([0, 6.5, hall.z0, hall.z1, gz, D - 6.5, D], F2 + 74, {});
   const b = P.foot - 22;
-  p.dims([0, P.t, IN1, D - IN1, D - P.t, D, pz], b, { from: P.foot - 10 });
+  p.dims([0, P.t, IN1, D - IN1, D - P.t, D, po, pz], b, { from: P.foot - 10 });
   p.dims([0, D, pz], b - 30, { from: b - 24 });
   p.dims([-O, 0, D, D + O], g.ridgeY + 26, {});
   p.title('SECTION B: NORTH TO SOUTH, LOOKING EAST', `CUT THROUGH THE STAIR, ${fmtFt(X)} FROM THE OUTSIDE OF THE WEST WALL`, [-60, b - 48]);

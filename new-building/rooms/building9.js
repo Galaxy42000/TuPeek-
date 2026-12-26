@@ -35,7 +35,9 @@ import { wrapOutside, insulationView, OUT_STONE } from './exteriorFoam.js';
 //  porchTop: the porch's paving, from the finished floor; porchNote, stoopNote: about it;
 //  bareBlock: the first floor's block left bare outside: no stone, foam or furring;
 //  rafters: { depth, roofDepth, ceilingNote }: other rafters, with batts only (no foam under them)
-export function siteHouse({ floor, heat, porchTop: PF, porchNote, stoopNote, bareBlock = false, rafters = null }) {
+//  pitch: the main roof's rise per inch; eaves: its overhang north and south; porchEave: how far the front porch's roof reaches past
+//    the outside of its posts (the posts and the porch floor stay where they are)
+export function siteHouse({ floor, heat, porchTop: PF, porchNote, stoopNote, bareBlock = false, rafters = null, pitch = 8 / 12, eaves = 24, porchEave = 2 }) {
 const OUT = bareBlock ? 0 : OUT_STONE;
 const v9 = structuredClone(v6);
 v9.id = 'building-v9';
@@ -43,8 +45,9 @@ v9.name = '3088 Delps · Version 9';
 v9.versionLabel = 'Version 9<br><small>Mountain modern · site design</small>';
 v9.style = { ...v9.style, exterior: 'Mountain modern' };
 
-const D = 240.5, EXTU = 6.5, PITCH = 8 / 12, ROOF_DEPTH = rafters?.roofDepth ?? 13.5;
-const PORCH = 72; // front porch (roof and slab) depth, 6′-0″
+const D = 240.5, EXTU = 6.5, PITCH = pitch, ROOF_DEPTH = rafters?.roofDepth ?? 13.5;
+const PORCH = 72; // front porch depth, 6′-0″: its floor, and its roof unless that reaches further past the posts
+const PORCH_ROOF = PORCH - 2 + porchEave;
 Object.assign(v9.palette, {
   siding: '#868b8f', // above the stone, the second floor and gables: mid grey vertical metal siding
   cmuClad: '#6b6e70', // (the block behind the stone)
@@ -64,10 +67,10 @@ U.roofDepth = ROOF_DEPTH; // 2×10 rafters measured straight down on the steeper
 Object.assign(v9.roof, {
   pitch: PITCH,
   plate: U.floor + U.height + ROOF_DEPTH - PITCH * EXTU,
-  overhang: 24, rake: 18, fascia: 8,
-  notes: 'Gable roof, 8-in-12, black standing-seam metal: sheds snow and leaves, no valleys. 2′ eaves and 1′-6″ rakes with cedar soffits. ⚠ Snow load for the site to be confirmed; 6″ gutters with guards on both eaves.',
+  overhang: eaves, rake: 18, fascia: 8,
+  notes: `Gable roof, ${+(PITCH * 12).toFixed(1)}-in-12, black standing-seam metal: sheds snow and leaves, no valleys. ${eaves / 12}′ eaves and 1′-6″ rakes with cedar soffits. ⚠ Snow load for the site to be confirmed; 6″ gutters with guards on both eaves.`,
 });
-U.ceilingNotes = 'Vaulted: 9′-0″ at the north and south walls, rising with the 8-in-12 roof to about 15′-0″ under the ridge.';
+U.ceilingNotes = `Vaulted: 9′-0″ at the north and south walls, rising with the ${+(PITCH * 12).toFixed(1)}-in-12 roof to about ${PITCH === 0.5 ? '13′-9″' : '15′-0″'} under the ridge.`;
 if (rafters) {
   v9.roof.rafterDepth = rafters.depth;
   U.ceilingNotes += ` ${rafters.ceilingNote}`;
@@ -78,7 +81,7 @@ v9.roof.ladder = 24; // ladder framing at the gable ends: 2×4s at 24″ out to 
 const awnings = v9.fixtures.filter((f) => f.kind === 'awning');
 const south = awnings.find((f) => f.facing === 'south'), north = awnings.find((f) => f.facing === 'north');
 Object.assign(south, {
-  id: 'Front porch', type: 'Covered front porch', x: 12, width: 456, depth: PORCH, bottom: 100, thickness: 8, slope: 3 / 12,
+  id: 'Front porch', type: 'Covered front porch', x: 12, width: 456, depth: PORCH_ROOF, postInset: porchEave, bottom: 100, thickness: 8, slope: 3 / 12,
   posts: true, postBase: PF, postSpacing: 152, // (down to the porch floor; four posts, none over the sewer at 20′-0″ or in front of a door)
    postSize: 7.5, postColor: '#9a6f45', slats: '#b98654', materials: ['porchRoof'],
   notes: 'Covered porch the length of the south side, 6′-0″ deep, its roof sloped 3-in-12 to shed snow and leaves, on four 8×8 cedar posts about 12′-5″ apart; cedar ceiling with LED downlights; stone-paved floor. Keeps both entry doors (D3 and D4) out of the weather. ⚠ Footings for the posts and the ledger on the block to be engineered.',
@@ -126,7 +129,7 @@ floor(v9, { veneer: OUT, roofAt: (z) => v9.roof.plate + PITCH * Math.min(z, D - 
 // stone's face, so it stays 6′-0″ deep
 if (!bareBlock) wrapOutside(v9, { high: OUT });
 v9.insulationView = bareBlock ? { view: insulationView({}, [0, 0], {}).view } : insulationView({ coat: 38, foam1: 86, foam2: 146, strips: 190, board: 268, face: 356 }, [104, 308], { coat: 122, foam1: 142, foam2: 164, strips: 186, board: 246, face: 276 });
-south.depth = PORCH;
+south.depth = PORCH_ROOF;
 const DF = D + OUT;
 
 // the porch floor, a step below the door sills and one above the ground; the same at the
@@ -148,7 +151,7 @@ if (v9.grading) {
 gutters9(v9);
 
 // landscaping for the site (rooms/landscape.js), with the porch
-v9.environment = siteLandscape({ porch: true, porchDepth: PORCH + OUT, trees: false, bank: v9.grading }); // (no trees: an open site)
+v9.environment = siteLandscape({ porch: true, porchDepth: PORCH_ROOF + OUT, trees: false, bank: v9.grading }); // (no trees: an open site)
 
 // heating, cooling and hot water
 heat(v9, { veneer: OUT, coverColor: '#77787a' });

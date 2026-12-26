@@ -366,7 +366,7 @@ export function fixture(g, ctx, I, it) {
         for (let i = 0; i < n; i++) {
           if (!pr) {
             const x = ps / 2 + 1 + ((w - ps - 2) * i) / (n - 1);
-            addBox(g, post, x - ps / 2, base, d - ps - 2, ps, b - base, ps);
+            addBox(g, post, x - ps / 2, base, d - ps - (it.postInset ?? 2), ps, b - base, ps);
             continue;
           }
           const P = pr.size ?? 16, cap = pr.cap ?? 2, top = pr.height ?? 30, x = P / 2 + ((w - P) * i) / (n - 1), z = d - P / 2;

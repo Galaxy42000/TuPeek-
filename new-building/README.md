@@ -50,7 +50,7 @@ An interactive 3D model of a new building, using the same browser viewer as the 
   - an open-riser stair along the north wall of the great room, climbing west;
   - second floor (about 400 sq ft, over the west end): bedrooms 2 and 3, bath 2 (tub, skylight) and the laundry off a hall at the top of the stair; skylights over the bedrooms;
   - outside: white board-and-batten over the block and the second floor, black standing-seam roof, black windows, cedar soffits; canopies over the front and sliding doors and the back door.
-- **Version 12** (`rooms/building12.js`): version 9's layout, porch and roof shape kept on the existing slab. (The number was used once before, for a layout that was removed.) It shares `siteHouse()` in `rooms/building9.js`, so changes to version 9 carry over.
+- **Version 12** (`rooms/building12.js`): version 9's layout on the existing slab, with a 6-in-12 roof and 3′ north and south overhangs (version 9's: 8-in-12, 2′) and the front porch's roof carried 2′ past its posts (`pitch`, `eaves` and `porchEave` in `siteHouse()`). (The number was used once before, for a layout that was removed.) It shares `siteHouse()` in `rooms/building9.js`, so changes to version 9 carry over.
   - No crawl space, and no soil banked against the house: the ground stays 4″ below the slab, with the porch and stoop just above it.
   - The 8′ block walls stay, with a short 2×8 wall on top to bring the ceilings to 9′-0″ (`blockTop`).
   - Upstairs siding is vertical board and batten vinyl, mid grey (`palette.sidingStyle: 'boardBatten'`).

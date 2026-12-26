@@ -12,6 +12,7 @@ import { addBox } from './geometry.js';
 //  • overhang: how far the eaves reach past the walls; rake: the same at the gable ends;
 //  • fascia: depth of the white fascia boards round the edge;
 //  • corners: [x, z, outward x sign, outward z sign] of outside corners (corner boards);
+//  • boxEnds: true boxes in the ends of the level soffits, under the rakes at the four corners;
 //  • lights: [x, z] of recessed lights in the eave soffits.
 // White fascia on every edge, soffits under the eaves. heightAt(x, z) is the height of the
 // roof surface at a point, used to run the siding and the wall framing up to the roof;
@@ -236,6 +237,16 @@ export function buildRoof(cfg, M) {
     return yS;
   };
   if (!R.timbers) for (const q of slopes) soffit(q); // (open eaves with exposed timbers)
+  // R.boxEnds: the ends of the level soffits boxed in under the rakes: a triangle under the
+  // rake's fascia, and a return from it to the gable wall at the corner of the house
+  if (R.boxEnds) for (const q of slopes) {
+    const yS = q.h(q.v) - F - 0.5, yW = q.h(q.wall) - F;
+    for (const [u, uw] of [[ua, g.u0], [ub, g.u1]]) {
+      const tri = [P(u, yS, q.v), P(u, yS, q.wall), P(u, yW, q.wall), P(u, yS + 0.5, q.v)];
+      const ret = [P(uw, yS, q.wall), P(u, yS, q.wall), P(u, yW + F - 4, q.wall), P(uw, yW + F - 4, q.wall)];
+      group.add(face(tri, M.fascia, across), face(ret, M.fascia, along)); // (the fascia's material shows on both sides)
+    }
+  }
   for (const [x, z] of R.lights || []) {
     const l = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 0.3, 20), M.canLens);
     l.position.set(x, slopes[0].h(slopes[0].v) - F - 0.6, z);
