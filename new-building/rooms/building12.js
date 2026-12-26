@@ -79,10 +79,19 @@ v12.upper.skylights = v12.upper.skylights.map(([a, b, c, d]) => [(a + c) / 2 - 1
   }
   // the patio's screens stop 7′-6″ up, about 4″ under the eave soffit (version 6's run up behind it),
   // which also leaves room for real headers over them
+  // The patio's floor drains to the west on a layer that falls away from the house, so its pavers
+  // finish 3¾″ over the floor indoors: a 5″ step up to the glass door's sill. The low walls go up
+  // with it, 40″ from the floor's level, to stand 36″ over the pavers as a guard must.
+  const patio = U.rooms.find((r) => r.name === 'Screened patio'), LIFT = 3.5; // (its tiles start ¼″ up)
+  patio.raise = LIFT;
+  patio.views.eye.pos[1] += LIFT;
+  patio.notes = patio.notes.replace('above 36″ walls', 'above low walls, 36″ over the pavers,') + ' The pavers are 3¾″ higher than the hall floor, up a 5″ step at the glass door.';
+  for (const f of U.fixtures) if (f.x < 140) f.raise = LIFT;
   for (const w of U.walls) for (const o of w.openings || []) {
-    if (o.type === 'screen' && !o.shape) { o.height = 90 - o.bottom; w.notes = 'Screened: a 36″ wall (the guard) with insect screen above it, between posts, up to 7′-6″: about 4″ under the soffit.'; }
+    if (o.type === 'screen' && !o.shape) { o.bottom = 40; o.height = 50; w.notes = 'Screened: a 40″ wall, 36″ over the patio’s pavers (the guard), with insect screen above it, between posts, up to 7′-6″: about 4″ under the soffit.'; }
+    if (o.id === 'U7') { o.bottom = 5; o.notes += ' ⚠ Up a 5″ step from the hall: its sill stands over the patio’s pavers, which are 3¾″ higher than the floor indoors.'; }
   }
-  // so do the tall windows under the eaves (6″ shorter than version 9's, from the top)
+  // the tall windows under the eaves stop there too (6″ shorter than version 9's, from the top)
   for (const w of U.walls) for (const o of w.openings || []) if (['U1', 'U2', 'U4', 'U9'].includes(o.id)) o.height = 90 - o.bottom;
   // U11 stands 5½″ further north than in version 9: clear of the post under the ridge beam, with
   // its own studs beside it (the 4½″ between it and U6 is two jack studs and a shared king stud)

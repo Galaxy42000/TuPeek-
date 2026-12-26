@@ -3,11 +3,11 @@ import { Pen, TXT, rect } from './drawingPen.js';
 
 // The blueprint's construction details, each under the letter its bubble carries on the cross
 // sections (js/sectionDrawing.js): C to M are cut on Section B and drawn on the sheet
-// "Details 1", N to V on Section A and "Details 2". (A and B are the sections themselves; I and
+// "Details 1", N to W on Section A and "Details 2". (A and B are the sections themselves; I and
 // O are skipped, as they read like 1 and 0.) Inches: the parts are drawn where they stand in
 // the house, then enlarged.
 export const SHEETS = { details1: { short: 'D1', section: 'sectionB', name: 'SECTION B' }, details2: { short: 'D2', section: 'sectionA', name: 'SECTION A' } };
-export const LETTERS = { details1: 'CDEFGHJKLM', details2: 'NPQRSTUV' };
+export const LETTERS = { details1: 'CDEFGHJKLM', details2: 'NPQRSTUVW' };
 const sheetOf = (letter) => (LETTERS.details1.includes(letter) ? 'details1' : 'details2');
 // a detail's ring and bubble on a section
 export const callout = (p, letter, at, ring, spot) => p.callout(at, ring, spot, letter, SHEETS[sheetOf(letter)].short, sheetOf(letter));
@@ -41,10 +41,10 @@ export function ridgeVent(p, g, weight) {
 const COL = 278; // the width of a detail's place on its sheet
 const HEAD = 36; // from a title down to the top of its drawing
 // the bubble, title, where it is cut and a scale bar; at (x, y), the cell's top left corner
-function heading(p, letter, title, x, y, Z, { from = null, extra = null, wide = 1 } = {}) {
+function heading(p, letter, title, x, y, Z, { from = null, extra = null, wide = 1, back = null } = {}) {
   const sheet = sheetOf(letter), { short, name, section } = SHEETS[sheet], u = x + 23;
   p.view(1, 0, 0);
-  p.bubble([x + 9.5, y - 6], letter, short, section);
+  p.bubble([x + 9.5, y - 6], letter, short, back ?? section);
   p.title(title, from ?? `CUT ON ${name}`, [u, y]);
   p.cells.push({ x0: x - 4, x1: x + wide * COL - 4, y0: y - 236, y1: y + 10, s: Z });
   const b = y - 20; // one foot, at this detail's scale
@@ -305,9 +305,10 @@ function kitchenWindow(p, P, x, y) { // N (drawn with the outside on the left)
   p.view(1, 0, 0); p.text('OTHER FIRST-FLOOR WINDOWS THE SAME. MEASURE THE OPENINGS BEFORE ORDERING:', [x + 4, b - 36], TXT.note, { align: -1, bold: true }); p.text('THE WINDOW IS ABOUT 3½″ SMALLER THAN THE BLOCK OPENING, EACH WAY.', [x + 4, b - 42.5], TXT.note, { align: -1, bold: true });
 }
 // The patio over the rooms below: subfloor, a layer that falls away from the house, membrane,
-// pavers on pedestals. Its surface ends up PATIO inches over the floor indoors.
+// pavers on pedestals. Its surface ends up 3¾″ over the floor indoors, so the door is up a step
+// (rooms/building12.js raises both in the model).
 const FALL = 0.25 / 12, PAVER = 0.75;
-const patio = (P) => { const pw = P.U.walls.find((w) => w.id === 'Patio wall'), sub = P.JT + 0.75, bed = (u) => sub + 0.25 + (u - 6.5) * FALL; return { pw, sub, bed, top: bed(pw.x0) + 0.5 + PAVER }; };
+export const patio = (P) => { const pw = P.U.walls.find((w) => w.id === 'Patio wall'), sub = P.JT + 0.75, bed = (u) => sub + 0.25 + (u - 6.5) * FALL; return { pw, sub, bed, top: bed(pw.x0) + 0.5 + PAVER }; };
 function patioFloor(p, P, a, b, { sub, bed, top }) {
   for (let u = P.F.x0 + 0.75; u < b + 12; u += P.F.spacing) { if (u - 0.75 > a && u + 0.75 < b) p.cut(rect(u - 0.75, P.JB, u + 0.75, P.JT), 'wood', 0.5); const m = Math.max(a, u + 1), n = Math.min(b, u + 11); if (n - m > 3) p.batts([m, P.JB + 0.3], [n, P.JB + 0.3], [0, 10]); }
   p.cut([[a, sub], [b, sub], [b, bed(b)], [a, bed(a)]], 'grain', 0.4);
@@ -325,7 +326,7 @@ function patioEdge(p, P, x, y) { // P
   p.metal([[6.65, q.top + 5.5], [6.65, q.bed(6.5) + 0.15], [R, q.bed(R) + 0.15]], 1.2);
   p.cut([[-3, q.sub + 0.2], [6.6, q.sub + 0.45], [6.6, q.sub + 2.6], [-3, q.sub + 2.35]], null, 0.7);
   p.column(x + 146, y - HEAD - 2, [
-    [['SCREENS ABOVE, ON A 36″ WALL, VINYL', 'SIDING BOTH SIDES'], [7, high - 4]], [['MEMBRANE TURNED UP THE WALL BEHIND THE', 'SIDING, ABOVE THE PAVERS'], [6.7, q.top + 4.5]], [['PORCELAIN PAVERS ON PEDESTALS'], [16, q.top - 0.3]], [['WATERPROOF MEMBRANE'], [20.5, q.bed(20.5) + 0.15]], [['TAPERED LAYER, FALLS ¼″ A FOOT TO THIS WALL'], [23, q.sub + 0.3]], [['DRAIN THROUGH THE WALL WITH A SPOUT, OR A', 'FLOOR DRAIN. TEST BY FLOODING'], [4.5, q.sub + 1.4]], [['¾″ SUBFLOOR ON 2×12 JOISTS'], [26, JT + 0.4]], [['BATTS OVER THE ROOM BELOW', '(R-38)'], [15, JB + 4]]], 5);
+    [['SCREENS ABOVE, ON A 40″ WALL: 36″ OVER', 'THE PAVERS. VINYL SIDING BOTH SIDES'], [7, high - 4]], [['MEMBRANE TURNED UP THE WALL BEHIND THE', 'SIDING, ABOVE THE PAVERS'], [6.7, q.top + 4.5]], [['PORCELAIN PAVERS ON PEDESTALS'], [16, q.top - 0.3]], [['WATERPROOF MEMBRANE'], [20.5, q.bed(20.5) + 0.15]], [['TAPERED LAYER, FALLS ¼″ A FOOT TO THIS WALL'], [23, q.sub + 0.3]], [['DRAIN THROUGH THE WALL WITH A SPOUT, OR A', 'FLOOR DRAIN. TEST BY FLOODING'], [4.5, q.sub + 1.4]], [['¾″ SUBFLOOR ON 2×12 JOISTS'], [26, JT + 0.4]], [['BATTS OVER THE ROOM BELOW', '(R-38)'], [15, JB + 4]]], 5);
   const b = p.oy + 100 * Z; p.dims([q.sub, q.top], p.ox - 20, { upright: true, from: p.ox - 12 }); p.dims([0, 6.5], b - 8, { from: b - 2 });
 }
 function patioWall(p, P, x, y) { // Q
@@ -338,9 +339,27 @@ function patioWall(p, P, x, y) { // Q
   patioFloor(p, P, a, x0, q);
   p.metal([[a, q.bed(a) + 0.15], [x0 - 0.15, q.bed(x0) + 0.15], [x0 - 0.15, q.top + 6]], 1.2); p.dashed('thin', [x0 - 0.35, high], [x0 - 0.35, q.top + 4], 2.4, 1.4);
   p.column(x + 164, y - HEAD - 2, [
-    [['2×6 WALL WITH BATTS', '(R-21)'], [x0 + 4, high - 5]], [['HOUSE WRAP (DASHED) OVER THE MEMBRANE'], [x0 - 0.35, high - 8]], [['MEMBRANE 6″ UP THE WALL'], [x0 - 0.15, q.top + 5]], [['PAVERS, ABOUT 4″ ABOVE THE FLOOR INSIDE'], [x0 - 4, q.top - 0.3]], [['SO THE GLASS DOOR’S SILL SITS HIGHER TOO:', 'A STEP OF ABOUT 5″. TO BE SETTLED'], [x1 + 3, F2]], [['TAPERED LAYER AT ITS THICKEST, 3″'], [x0 - 2, q.sub + 1.6]], [['BATTS UNDER THE PATIO ONLY', '(R-38)'], [x0 - 3, JB + 4]]], 6.5);
+    [['2×6 WALL WITH BATTS', '(R-21)'], [x0 + 4, high - 5]], [['HOUSE WRAP (DASHED) OVER THE MEMBRANE'], [x0 - 0.35, high - 8]], [['MEMBRANE 6″ UP THE WALL'], [x0 - 0.15, q.top + 5]], [['PAVERS, ABOUT 4″ ABOVE THE FLOOR INSIDE'], [x0 - 4, q.top - 0.3]], [['SO THE GLASS DOOR’S SILL SITS HIGHER TOO:', 'A 5″ STEP, SEE W'], [x1 + 3, F2]], [['TAPERED LAYER AT ITS THICKEST, 3″'], [x0 - 2, q.sub + 1.6]], [['BATTS UNDER THE PATIO ONLY', '(R-38)'], [x0 - 3, JB + 4]]], 6.5);
   p.dims([F2, q.top], p.ox + e * Z + 7, { upright: true, from: p.ox + e * Z + 2, side: 1 }); p.dims([q.sub, q.bed(x0)], p.ox + a * Z - 9, { upright: true, from: p.ox + a * Z - 2 });
   const b = p.oy + CH * Z; p.dims([x0, x1], b - 8, { from: b - 2 });
+}
+function patioDoor(p, P, x, y) { // W
+  const Z = 3.2, { JB, JT, F2, CH } = P, q = patio(P), { x0, x1 } = q.pw, a = x0 - 17, e = x1 + 13, c = q.sub + 4.5, sill = c + 1.25, high = F2 + 27;
+  heading(p, 'W', 'PATIO DOOR, UP A STEP', x, y, Z, { from: 'CUT AT THE DOOR, 2ND FLOOR PLAN', back: 'plan2' });
+  place(p, x + 30, y, Z, a, high);
+  p.cut(rect(a, JB, e, JT), null, 0.6); p.cut(rect(a, CH, e, JB), 'gypsum', 0.4); p.cut(rect(a, JT, e, q.sub), null, 0.6); p.cut(rect(x1, q.sub, e, F2), 'grain', 0.5);
+  for (let u = P.F.x0 + 0.75; u < e; u += P.F.spacing) if (u - 0.75 > x0) p.cut(rect(u - 0.75, JB, u + 0.75, JT), 'wood', 0.5);
+  for (let i = 0; i < 3; i++) p.cut(rect(x0 + 0.5, q.sub + i * 1.5, x1 - 0.5, q.sub + (i + 1) * 1.5), 'wood', 0.7);
+  p.cut(rect(x0, q.sub, x0 + 0.5, c), 'grain', 0.5); p.cut(rect(x1 - 0.5, F2, x1 + 0.25, c), 'grain', 0.5);
+  patioFloor(p, P, a, x0, q);
+  p.metal([[a, q.bed(a) + 0.15], [x0 - 0.15, q.bed(x0) + 0.15], [x0 - 0.15, c + 0.12], [x0 + 3, c + 0.12]], 1.2); // the membrane, up and over the curb
+  p.metal([[x1 - 0.8, c + 0.9], [x1 - 0.8, c + 0.3], [x0 - 0.4, c + 0.25], [x0 - 0.4, c - 0.7]], 0.9); // the pan
+  p.cut([[x0 - 0.9, c + 0.4], [x1 + 0.6, c + 0.4], [x1 + 0.6, sill], [x0 + 2.6, sill], [x0 - 0.9, sill - 0.5]], null, 0.8);
+  // the door: its bottom rail and the glass over it, swinging out
+  p.cut(rect(x0 + 0.3, sill + 0.25, x0 + 2.05, sill + 9), 'wood', 0.8); p.cut(rect(x0 + 0.3, sill + 9, x0 + 2.05, high), null, 0.5); for (const u of [0.8, 1.5]) p.line('thin', [x0 + u, sill + 9], [x0 + u, high]);
+  p.column(x + 172, y - HEAD - 4, [
+    [['GLASS DOOR, SWINGS OUT OVER THE PAVERS'], [x0 + 1.2, high - 5]], [['SILL ON SEALANT, HELD DOWN FROM INSIDE', 'THE PAN: NO SCREWS THROUGH THE FRONT'], [x1 - 1.5, sill - 0.4]], [['METAL PAN: UP AT THE BACK AND ENDS, OUT', 'OVER THE MEMBRANE'], [x1 - 0.8, c + 0.7]], [['THREE 2×6s LAID FLAT'], [x1 - 2, c - 2]], [['WOOD RISER INSIDE, STEP 5″'], [x1 + 0.2, F2 + 2]], [['MEMBRANE UP AND OVER THE CURB, ITS CORNERS', 'SEALED WITH MADE-UP PIECES'], [x0 - 0.15, c - 0.5]], [['PAVERS, OPEN JOINTS: WATER DRAINS UNDER THEM'], [x0 - 6, q.top - 0.3]]], 6);
+  p.dims([F2, sill], p.ox + e * Z + 7, { upright: true, from: p.ox + e * Z + 2, side: 1 }); p.dims([q.sub, q.top, sill], p.ox + a * Z - 9, { upright: true, from: p.ox + a * Z - 2 });
 }
 function rake(p, P, x, y) { // R, square to the roof: its surface at 0
   const Z = 3, K = P.R.rake, d = P.R.rafterDepth, low = -d - 0.7, e = 21, wall = low - 4 - 14;
@@ -409,7 +428,7 @@ function wallAbove(p, P, x, y, kind, from) { // T, U, V
 // ---------- the sheets ----------
 const GRID = { // each detail's column, and the depth of each row
   details1: { rows: [226, 206], cells: [[wallAtSlab, 0, 0], [blockTop, 1, 0], [eave, 2, 0], [ridge, 3, 0], [skylight, 0, 1], [bedroomWindow, 2, 1], [furring, 3, 1], [furringFace, 0, 2], [porchAtWall, 1, 2], [porchEdge, 2, 2], [porchPost, 3, 2]] },
-  details2: { rows: [246], cells: [[kitchenWindow, 0, 0], [patioEdge, 1, 0], [patioWall, 2, 0], [rake, 3, 0], [trench, 0, 1], ...['T', 'U', 'V'].map((k, i) => [(p, P, x, y) => wallAbove(p, P, x, y, k), i + 1, 1])] },
+  details2: { rows: [246, 238], cells: [[kitchenWindow, 0, 0], [patioEdge, 1, 0], [patioWall, 2, 0], [rake, 3, 0], [trench, 0, 1], ...['T', 'U', 'V'].map((k, i) => [(p, P, x, y) => wallAbove(p, P, x, y, k), i + 1, 1]), [patioDoor, 0, 2]] },
 };
 export function detailSheet(cfg, which) {
   const p = new Pen(), P = parts(cfg), { rows, cells } = GRID[which];
@@ -421,7 +440,7 @@ export function detailSheet(cfg, which) {
 // bubbles on the plan's walls: spots: [[letter, [x, z] on the wall, [x, z] of the bubble], …]
 export function planDetails(cfg, spots, colors, { x, y, z }) {
   const p = new Pen(), q = new Pen();
-  spots.forEach(([k], i) => wallAbove(p, parts(cfg), 0, -i * 372, k, 'WHERE THE PLAN’S BUBBLE POINTS'));
+  spots.filter(([k]) => 'TUV'.includes(k)).forEach(([k], i) => wallAbove(p, parts(cfg), 0, -i * 372, k, 'WHERE THE PLAN’S BUBBLE POINTS'));
   for (const [k, at, spot] of spots) callout(q, k, [at[0], -at[1]], 9, [spot[0], -spot[1]]);
   const { group, area } = p.build(colors, 0), dx = x - area.x0, dz = z + area.y1, on = q.build(colors, 0).group;
   for (const g of [group, on]) g.rotation.x = -Math.PI / 2;

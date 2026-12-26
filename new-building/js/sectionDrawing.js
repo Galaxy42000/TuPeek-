@@ -1,5 +1,5 @@
 import { Pen, TXT, GAP, rect, fmtFt } from './drawingPen.js';
-import { callout, detailSheet, parts, pipe, porchParts, RIDGE, ridgeVent } from './detailDrawings.js';
+import { callout, detailSheet, parts, patio, pipe, porchParts, RIDGE, ridgeVent } from './detailDrawings.js';
 export { planDetails } from './detailDrawings.js';
 
 // The blueprint's two cross sections (Section A: west to east, Section B: north to south),
@@ -82,6 +82,9 @@ function sectionA(cfg) {
   for (let x = P.F.x0 + 0.75; x < W - P.t + 0.1; x += P.F.spacing) { p.cut(rect(x - 0.75, JB, x + 0.75, JT), 'wood', 0.5); if (x < 145) p.batts([x + 1, JB + 0.3], [x + 11, JB + 0.3], [0, 10]); }
   p.cut(rect(0, JT, W, JT + 0.75), null, 0.5); p.cut(rect(0, JT + 0.75, W, F2), null, 0.3);
   p.cut(rect(IN1, CH, W - IN1, JB), 'gypsum', 0.4);
+  // the patio's floor: a layer that falls away from the house, and the pavers over it
+  const deck = patio(P);
+  p.cut([[6.5, F2], [deck.pw.x0, F2], [deck.pw.x0, deck.bed(deck.pw.x0)], [6.5, F2 + 0.05]], null, 0.3); p.cut(rect(6.5, deck.top - 0.75, deck.pw.x0, deck.top), null, 0.5);
   // the second-floor walls, up to the ridge
   const top = beam[0], [pw] = P.U.walls.filter((w) => w.id === 'Patio wall');
   studWall(p, 0, 1, F2, top, { batts: false, plates: false });
@@ -116,7 +119,7 @@ function sectionA(cfg) {
   p.dims([0, CH], W + 14 + GAP * 1.2, { upright: true, side: 1 });
   p.dims([F2, peak], W + 14 + GAP * 1.2, { upright: true, side: 1 });
   p.dims([0, CH], 225, { upright: true }); p.dims([F2, peak], 425, { upright: true });
-  p.dims([F2, F2 + 36, F2 + 90], 38, { upright: true });
+  p.dims([deck.top, F2 + 40, F2 + 90], 38, { upright: true });
   for (const [y, s] of [[G, 'GROUND'], [0, '1ST FLOOR'], [P.BT, 'TOP OF BLOCK'], [CH, 'CEILING'], [F2, '2ND FLOOR'], [WT, 'CEILING AT THE EAVES'], [peak, 'CEILING AT THE RIDGE'], [g.ridgeY, 'ROOF PEAK']]) p.level(y, W + 48, s, y === G);
   const br = cfg.walls.find((w) => w.id === 'Bedroom 1 east wall'), b = P.foot - 22, up = P.U.walls.find((w) => w.id.startsWith('Bath 2 |'));
   p.dims([0, P.t, IN1, br.x0, br.x1, W - IN1, W - P.t, W], b, { from: P.foot - 10 });

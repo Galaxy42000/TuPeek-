@@ -143,7 +143,7 @@ export function wallFraming(mat, L, t, H, allOps, topAt, cuts = [], ridge = null
       // cripples above the header and below the sill
       if (x > o.a + (1 + o.j) * T && x < o.b - (1 + o.j) * T) {
         if (o.hh) tall(x, o.head + o.hh, o.top);
-        if (o.bottom > 0) stud(x, T, o.bottom - T);
+        if (o.bottom > 4 * T) stud(x, T, o.bottom - T);
       }
     }
   }
@@ -157,7 +157,9 @@ export function wallFraming(mat, L, t, H, allOps, topAt, cuts = [], ridge = null
     }
     // header (on edge, the full wall thickness) and the rough sill under a window
     if (o.hh) fm.add([o.a + T, o.head + o.hh / 2, zc], [o.b - T, o.head + o.hh / 2, zc], across, d, o.hh);
-    if (o.bottom > 0) flat(o.a + (1 + o.j) * T, o.b - (1 + o.j) * T, o.bottom - T / 2);
+    // (a door up a step: laid flat, one on another, from the plate up)
+    if (o.bottom > 4 * T) flat(o.a + (1 + o.j) * T, o.b - (1 + o.j) * T, o.bottom - T / 2);
+    else for (let y = T; y + T <= o.bottom + 0.01; y += T) flat(o.a + (1 + o.j) * T, o.b - (1 + o.j) * T, y + T / 2);
   }
 
   // above the top plate: gable / rake studs up to topAt, under a sloped plate

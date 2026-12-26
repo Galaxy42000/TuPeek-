@@ -273,11 +273,11 @@ export function buildHouse(cfg, focus) {
     const fg = new THREE.Group();
     root.add(fg);
     const cut = [...floorHoles, ...(r.except || []).map((e) => ({ x: e.x0, y: e.z0, w: e.x1 - e.x0, h: e.z1 - e.z0 }))];
-    for (const q of carveAll([{ x: r.x0, y: r.z0, w, h: d }], cut)) addBox(fg, r.floor === 'tile' ? M.tileFloor : M.floor, q.x, r.floor === 'tile' ? -0.75 : -1, q.y, q.w, 1, q.h, { cast: false });
+    for (const q of carveAll([{ x: r.x0, y: r.z0, w, h: d }], cut)) addBox(fg, r.floor === 'tile' ? M.tileFloor : M.floor, q.x, r.floor === 'tile' ? -0.75 : -1, q.y, q.w, 1 + (r.raise || 0), q.h, { cast: false }); // (raise: how far the finished surface stands over the floor's level)
     const f = fg;
     tag(f, { id: r.name, type: 'Room', width: w, depth: d, materials: mats(r.materials, r.floor === 'tile' ? 'tileFloor' : 'floor'), notes: `${fmtFt(w)} ${trueDir('east–west')} × ${fmtFt(d)} ${trueDir('north–south')}${r.except ? ' overall' : ''}, wall to wall.${r.notes ? ' ' + r.notes : ''}` });
     const [lx, lz] = r.labelAt || [(r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2];
-    if (r.label !== false) label(root, `<b>${r.name}</b><br>${fmtFt(w)} × ${fmtFt(d)}`, lx, 2, lz, 'room').userData.owner = f;
+    if (r.label !== false) label(root, `<b>${r.name}</b><br>${fmtFt(w)} × ${fmtFt(d)}`, lx, 2 + (r.raise || 0), lz, 'room').userData.owner = f;
   }
 
   // ---------- rooms built in detail (kitchen) ----------
@@ -711,6 +711,7 @@ export function buildHouse(cfg, focus) {
       else F.opening(og, ctx, o, t);
       if (!spec.exterior && o.type !== 'opening' && o.casing !== false) backCasing(og, M, o, t);
       if (o.type === 'door') doorLeaf(og, ctx, o, t);
+      if (o.type === 'door' && o.bottom > 0) addBox(og, M.frame, o.start, o.bottom - 1.25, -t - 1, o.width, 1.25, t + 1.5); // the threshold of a door up a step
       if (spec.exterior && roof && !cmu && !vaulted && o.type !== 'opening' && o.type !== 'screen') exteriorTrim(og, M, o, t);
       const kind = o.type === 'window' ? (o.kind || 'Window') : o.type === 'screen' ? 'Screened opening' : o.type === 'opening' ? 'Cased opening' : { swing: 'Hinged door', pair: 'Pair of hinged doors', pocket: 'Pocket door', bypass: 'Bypass (sliding) doors', slider: 'Sliding glass door', bifold: 'Bifold doors' }[o.door] || 'Doorway';
       tag(og, {
@@ -881,6 +882,7 @@ export function buildHouse(cfg, focus) {
       else if (IB.KINDS.has(it.kind)) IB.fixture(g, ctx, I, { ceiling: CH, ...it });
       if (it.kind === 'awning') g.name = 'awning'; // the viewer's Awnings checkbox finds them by name
     }
+    if (it.raise) g.position.y += it.raise; // on a raised floor
     if (it.hvac === true) g.userData.hvac = true; // (stays solid in the Heating view)
     root.add(g);
     const size = it.kind === 'cornerShower' ? { width: it.size, depth: it.size } : { width: it.width, depth: it.depth, height: it.height };
@@ -1437,7 +1439,7 @@ function doorLeaf(parent, ctx, o, t) {
     const right = o.hingeSide === 'right', out = o.swing === 'out';
     const pivot = new THREE.Group();
     pivot.name = 'door leaf'; // the blueprint floor plan draws its own (open, with its swing)
-    pivot.position.set(right ? x + w - 0.75 : x + 0.75, 0, out ? -t : 0);
+    pivot.position.set(right ? x + w - 0.75 : x + 0.75, o.bottom || 0, out ? -t : 0);
     const ang = THREE.MathUtils.degToRad(o.open ?? 80);
     pivot.rotation.y = (right ? 1 : -1) * (out ? -1 : 1) * ang;
     const zf = out ? 0 : -th;

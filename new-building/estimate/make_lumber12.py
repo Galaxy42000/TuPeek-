@@ -60,10 +60,10 @@ plates = [(6, 330), (2, 227.5), (6, 150), (3, 227.5)]
 lum('2×6', 16, pack(plates, 16), G2, 'Bottom plates and double top plates', .08)
 lum('2×6', 12, 6, G2, 'Sloped plates at the three gables, about 10′-5″', .1)
 short = [(2, 57), (2, 57), (5, 21), (2, 7.8), (1, 51), (4, 33), (1, 13.8), (6, 21), (1, 21.8), (1, 29.8), (1, 37.8), (1, 45.8), (1, 53.8), (1, 61.8),
-         (1, 41.8), (1, 49.8), (1, 53.6), (1, 45.6), (30, 33), (12, 13.5), (3, 12), (2, 58.6)]
-sills = [(4, 48), (2, 48), (2, 36), (2, 30), (1, 36), (6, 42.7), (4, 50), (2, 92), (2, 103)]
+         (1, 41.8), (1, 49.8), (1, 53.6), (1, 45.6), (30, 37), (12, 13.5), (3, 12), (2, 58.6)]
+sills = [(4, 48), (2, 48), (2, 36), (2, 30), (1, 36), (2, 36), (6, 42.7), (4, 50), (2, 92), (2, 103)]
 over = [(55, 7.8)]                                      # over the headers under the eaves
-lum('2×6', 12, pack(short + sills + over, 12), G2, 'Sills, short studs, knee walls and screen frames', .08)
+lum('2×6', 12, pack(short + sills + over, 12), G2, 'Sills, short studs, knee walls, screen frames and the raised patio door sill', .08)
 lum('2×6', 12, pack([(3*13, 14.5)], 12), G2, 'Blocking halfway up the tall gable walls', .1)
 lum('2×8', 12, pack([(3*n, L) for n, L in [(4, 51), (2, 33), (2, 39), (2, 39), (6, 45.7), (4, 53)]], 12), G2, 'Headers over windows, patio door and patio screens, three boards thick', .08)
 # ---- D: roof ----
@@ -84,7 +84,7 @@ item('Engineered post, 3½″ × 5¼″', '14′', 'PSL or equal', 1, 'pc', 'Und
 item('Engineered post, 5¼″ × 5¼″', '10′', 'PSL or equal', 2, 'pcs', 'First floor, below the two middle ridge posts')
 # ---- F: sheathing ----
 roof = 2*(156.25*math.hypot(12, 6)/12)*43/12
-wall_out, wall_patio = 1223, 359
+wall_out, wall_patio = 1238, 374
 floor = 480*240.5/144 - 124*44/144
 PLY = [
  ('Roof sheathing', '⅝″ (19/32)', 'CDX plywood, exposure 1, 40/20', roof, 45, 'Laid across the rafters: three full rows and a ripped row on each side'),

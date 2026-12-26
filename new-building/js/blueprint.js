@@ -311,7 +311,7 @@ export function planDrawing(cfg, { cut, paper, line, clippingPlanes = null, roof
       const atStart = o.hinge === start, j = a0 + o.at;
       const pivot = at(ax, atStart ? j + 0.75 : j + o.width - 0.75, o.swing === 'out' ? outer : inner);
       const closed = at(ax, atStart ? 1 : -1, 0), open = o.swing === 'out' ? s.into.map((v) => -v) : s.into, r = o.width - 1.5;
-      const p = (k, c) => new THREE.Vector3(pivot[0] + (closed[0] * c + open[0] * k) * r, 1, pivot[1] + (closed[1] * c + open[1] * k) * r);
+      const p = (k, c) => new THREE.Vector3(pivot[0] + (closed[0] * c + open[0] * k) * r, 1 + (o.bottom || 0), pivot[1] + (closed[1] * c + open[1] * k) * r);
       doors.push(p(0, 0), p(1, 0)); // the leaf, open 90°
       for (let i = 0; i < 24; i++) {
         const t0 = (i / 24) * Math.PI / 2, t1 = ((i + 1) / 24) * Math.PI / 2;
