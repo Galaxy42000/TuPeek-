@@ -14,7 +14,7 @@ export const rect = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]];
 // what is drawn next; lettering and dimension offsets are in sheet inches whatever the scale.
 export class Pen {
   constructor() {
-    Object.assign(this, { beyond: [], fills: [], light: [], thin: [], heavy: [], words: [], bubbles: [], spots: [], cells: [], snaps: [], s: 1, ox: 0, oy: 0 });
+    Object.assign(this, { beyond: [], fills: [], light: [], thin: [], heavy: [], words: [], bubbles: [], spots: [], cells: [], snaps: [], tints: [], contour: [], water: [], s: 1, ox: 0, oy: 0 });
     this.area = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
   }
   view(s, ox, oy) { Object.assign(this, { s, ox, oy }); }
@@ -59,8 +59,8 @@ export class Pen {
     this.line('light', ...pts);
   }
   // lettering at a sheet position; align -1: starts there, 0: centered, 1: ends there
-  text(str, [x, y], size, { align = 0, upright = false, bold = false } = {}) {
-    this.words.push({ str, x, y, size, align, upright, bold });
+  text(str, [x, y], size, { align = 0, upright = false, bold = false, turn = 0, color = null } = {}) {
+    this.words.push({ str, x, y, size, align, upright, bold, turn, color });
     const w = str.length * size * (bold ? 0.66 : 0.6), lo = align < 0 ? 0 : align ? -w : -w / 2;
     if (upright) { this.cover([x - size / 2, y - w / 2]); this.cover([x + size / 2, y + w / 2]); } else { this.cover([x + lo, y - size / 2]); this.cover([x + lo + w, y + size / 2]); }
   }
@@ -126,6 +126,13 @@ export class Pen {
     const add = (o, order) => { o.renderOrder = order; o.raycast = () => {}; g.add(o); };
     const lines = (pts, m, order) => pts.length && add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts.map(V)), m), order);
     const flat = (tris, color, order) => tris.length && add(new THREE.Mesh(new THREE.BufferGeometry().setFromPoints(tris.map(V)), new THREE.MeshBasicMaterial({ color, toneMapped: false, transparent: true, depthTest: false, side: THREE.DoubleSide })), order);
+    // the site plan's own colors: tinted land and ponds, contours, and streams by their width
+    const mix = (a, b, t) => `#${new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString()}`, tone = this.water.length ? { land: mix(colors.paper, colors.line, 0.13), pond: mix(colors.paper, '#7fd4ff', 0.3), contour: '#c9bd86', faint: mix(colors.paper, colors.line, 0.6) } : {};
+    for (const { pts, color } of this.tints) flat(THREE.ShapeUtils.triangulateShape(pts.map((q) => new THREE.Vector2(...q)), []).flatMap((t) => t.map((i) => pts[i])), tone[color], color === 'land' ? 996 : 997);
+    lines(this.contour, new THREE.LineBasicMaterial({ color: tone.contour, toneMapped: false, transparent: true, opacity: 0.75, depthTest: false }), 998);
+    const strip = ([a, b, w]) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = [((b[0] - a[0]) / L) * (w / 2), ((b[1] - a[1]) / L) * (w / 2)], n = [-d[1], d[0]]; const q = [[a[0] - d[0] + n[0], a[1] - d[1] + n[1]], [b[0] + d[0] + n[0], b[1] + d[1] + n[1]], [b[0] + d[0] - n[0], b[1] + d[1] - n[1]], [a[0] - d[0] - n[0], a[1] - d[1] - n[1]]]; return [q[0], q[1], q[2], q[0], q[2], q[3]]; };
+    flat(this.water.filter((q) => !q[3]).flatMap(strip), mix(colors.paper, '#7fd4ff', 0.6), 999);
+    flat(this.water.filter((q) => q[3]).flatMap(strip), '#7fd4ff', 1000.5);
     lines(this.beyond, faint, 1000);
     flat(this.fills.flatMap((P) => THREE.ShapeUtils.triangulateShape(P.map((q) => new THREE.Vector2(...q)), []).flatMap((t) => t.map((i) => P[i]))), colors.paper, 1001);
     lines(this.light, faint, 1002);
@@ -135,8 +142,9 @@ export class Pen {
       return [q[0], q[1], q[2], q[0], q[2], q[3]];
     }), colors.line, 1003);
     lines(this.thin, ink, 1004);
-    for (const { str, x, y, size, align, upright, bold } of this.words) {
-      const m = textMesh(str, size, colors, bold), w = m.userData.width;
+    for (const { str, x, y, size, align, upright, bold, turn, color } of this.words) {
+      const m = textMesh(str, size, color ? { ...colors, line: tone[color] } : colors, bold), w = m.userData.width;
+      if (turn) m.geometry.rotateZ(turn);
       if (upright) m.geometry.rotateZ(Math.PI / 2);
       m.position.set(x - (align * w) / 2, y, z);
       m.renderOrder = 1005;

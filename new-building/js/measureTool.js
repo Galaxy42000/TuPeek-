@@ -1,6 +1,9 @@
 import * as THREE from 'three';
-import { fig } from './drawingPen.js';
+import { fig as inches } from './drawingPen.js';
 import { IN } from './units.js';
+
+// a size as written on the sheet; on the site plan, in tenths of a foot (its map is no finer)
+const fig = (v, k = 1) => (k < 0.15 ? `${(v / 12).toFixed(1)}′` : inches(v));
 
 // The blueprint's Measure tool: two clicks make a dimension, which stays on that sheet until it
 // is erased. The dimensions are drawn over the canvas (an SVG), in their own color. Positions
@@ -129,7 +132,7 @@ export function createMeasure({ canvas, layer, ortho, get, ui, onToggle = () => 
   function dimension(f, id, m, pending = false) {
     const { L, d } = run(m), n = [-d[1], d[0]], at = (t, o) => toPx(f, [m.a[0] + d[0] * t + n[0] * o, m.a[1] + d[1] * t + n[1] * o]);
     const p = at(0, m.off), q = at(L, m.off), len = Math.hypot(q[0] - p[0], q[1] - p[1]), dir = len ? [(q[0] - p[0]) / len, (q[1] - p[1]) / len] : [1, 0], T = [(dir[0] - dir[1]) * 6, (dir[1] + dir[0]) * 6];
-    const ln = (a, b, c) => svg('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], ...(c ? { class: c } : {}) }), str = fig(L / m.k);
+    const ln = (a, b, c) => svg('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], ...(c ? { class: c } : {}) }), str = fig(L / m.k, m.k);
     const g = svg('g', { class: pending ? 'dim pending' : 'dim' });
     for (const [from, to] of [[toPx(f, m.a), p], [toPx(f, m.b), q]]) if (Math.hypot(from[0] - to[0], from[1] - to[1]) > 2) g.append(ln(from, to, 'ext'));
     g.append(ln(p, q));
@@ -216,12 +219,12 @@ export function createMeasure({ canvas, layer, ortho, get, ui, onToggle = () => 
     touch = e.pointerType === 'touch';
     const c = land(x, y, e.shiftKey);
     if (!first) { first = c.at; cursor = { ...c, shift: e.shiftKey }; ask(); draw(true); return; }
-    if (cellAt(first) !== cellAt(c.at)) { say('Pick both points in the same detail: each is drawn at its own scale.'); return; }
+    if (cellAt(first) !== cellAt(c.at)) { say('Pick both points in the same drawing: each is at its own scale.'); return; }
     const m = between(first, c.at, e.shiftKey), size = run(m).L / m.k;
     if (size < 0.05) { say('That is the same point. Click the second point.'); return; }
     first = null; cursor = null;
     change([[`d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, m]]);
-    say(`${fig(size)} added. Click the first point of the next one.`);
+    say(`${fig(size, m.k)} added. Click the first point of the next one.`);
   }
   const moved = (e) => {
     if (drag) {
@@ -242,14 +245,15 @@ export function createMeasure({ canvas, layer, ortho, get, ui, onToggle = () => 
       if (!on || e.buttons) return;
       touch = false;
       cursor = { ...land(e.clientX, e.clientY, e.shiftKey), shift: e.shiftKey };
-      if (first) { const m = between(first, cursor.at, e.shiftKey); say(`Click the second point · ${fig(run(m).L / m.k)}`); }
+      if (first && cellAt(first) !== cellAt(cursor.at)) say('Pick both points in the same drawing: each is at its own scale.');
+      else if (first) { const m = between(first, cursor.at, e.shiftKey); say(`Click the second point · ${fig(run(m).L / m.k, m.k)}`); }
       draw(true);
     });
   };
   window.addEventListener('pointermove', moved);
   pic.addEventListener('pointerdown', (e) => {
     const gone = e.target.closest('[data-erase]'), held = e.target.closest('[data-move]');
-    if (gone) { const m = list.get(gone.dataset.erase); if (m) { change([[gone.dataset.erase, null]]); say(`${fig(run(m).L / m.k)} erased. Undo brings it back.`); } }
+    if (gone) { const m = list.get(gone.dataset.erase); if (m) { change([[gone.dataset.erase, null]]); say(`${fig(run(m).L / m.k, m.k)} erased. Undo brings it back.`); } }
     else if (held) { const m = list.get(held.dataset.move); drag = { id: held.dataset.move, was: m, off: m.off, x: e.clientX, y: e.clientY, from: toSheet(frame(), e.clientX, e.clientY) }; }
     e.preventDefault();
   });
