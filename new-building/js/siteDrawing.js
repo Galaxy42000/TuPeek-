@@ -51,6 +51,9 @@ const sides = (P) => P.map((p, i) => [p, P[(i + 1) % P.length]]);
 // the line between the two lots is inside the property; the rest is its edge
 const SHARED = sides(MINE[0].P).filter(([a, b]) => MINE[1].P.some((q) => near(q, a)) && MINE[1].P.some((q) => near(q, b)));
 const EDGE = MINE.flatMap((l) => sides(l.P)).filter(([a, b]) => !SHARED.some(([p, q]) => (near(a, p) && near(b, q)) || (near(a, q) && near(b, p))));
+// a place given from the house: feet east of its west wall and north of its north wall
+const fromHouse = (east, north) => { const { x, y, w, d, turn } = SITE.house, a = (turn * Math.PI) / 180, i = east - w / 2, j = north + d / 2; return [x + i * Math.cos(a) - j * Math.sin(a), y + i * Math.sin(a) + j * Math.cos(a)]; };
+const WELL = fromHouse(SITE.well.east, SITE.well.north);
 const HOUSE = box(SITE.house.x, SITE.house.y, SITE.house.w, SITE.house.d, SITE.house.turn);
 
 function draw(p, w, s, ox, oy, close) {
@@ -97,6 +100,12 @@ function draw(p, w, s, ox, oy, close) {
   for (const f of SITE.outbuildings) p.cut(pairs(f), null, close ? 0.7 : 0.4);
   p.cut(HOUSE, null, close ? 1.4 : 0.8);
   p.hatch(HOUSE, 45, close ? 4 : 1.6, 'thin');
+  // the well: a ring with a dot in it
+  { const [x, y] = p.p(WELL), r = close ? 3.4 : 2.2, on = (k) => [x + r * Math.cos((k * Math.PI) / 12), y + r * Math.sin((k * Math.PI) / 12)], ring = Array.from({ length: 24 }, (_, k) => on(k));
+    p.fills.push(ring);
+    ring.forEach((q, k) => p.heavy.push([q, on(k + 1), close ? 0.9 : 0.7]));
+    p.heavy.push([[x - 0.1, y], [x + 0.1, y], close ? 1.8 : 1.2]);
+    p.snap([x, y], [x, y]); }
   const F = [[w.x0, w.y0], [w.x1, w.y0], [w.x1, w.y1], [w.x0, w.y1]].map(at);
   F.forEach((q, i) => p.raw('thin', q, F[(i + 1) % 4]));
   p.cells.push({ x0: F[0][0], x1: F[2][0], y0: F[0][1], y1: F[2][1], s: s / 12, feet: true });
@@ -134,6 +143,24 @@ function scaleBar(p, [x, y], s, step, n) {
   for (let i = 0; i <= n; i++) p.text(i === n ? `${i * step} ft` : `${i * step}`, [x + i * step * s, y - 6], TXT.note);
 }
 
+// A compass on a site drawing, centered at a sheet position and `r` in radius. The map's grid is
+// straight up the sheet; true north lies a little west of it.
+function compass(p, [x, y], r) {
+  const t = (SITE.trueNorth * Math.PI) / 180, at = (deg, d) => { const a = t + ((90 - deg) * Math.PI) / 180; return [x + d * Math.cos(a), y + d * Math.sin(a)]; };
+  p.fills.push(Array.from({ length: 36 }, (_, i) => at(i * 10, r * 1.62)));
+  for (let i = 0; i < 48; i++) p.raw('thin', at(i * 7.5, r), at((i + 1) * 7.5, r));
+  for (let i = 0; i < 24; i++) p.raw('thin', at(i * 15, r), at(i * 15, r * (i % 3 ? 0.93 : 0.86)));
+  // the four points, one half of each solid; between them, shorter ones
+  for (const [first, tip, waist] of [[45, 0.6, 0.15], [0, 0.98, 0.2]]) for (let k = 0; k < 4; k++) {
+    const d = first + k * 90, T = at(d, r * tip), [L, R] = [at(d - 45, r * waist), at(d + 45, r * waist)];
+    p.fills.push([L, T, R]);
+    for (const q of [L, R]) { p.raw('thin', q, T); p.raw('thin', q, [x, y]); }
+    p.raw('thin', [x, y], T);
+    if (!first) for (let i = 0; i <= 12; i++) { const u = i / 12, q = [x + (R[0] - x) * u, y + (R[1] - y) * u]; p.heavy.push([q, T, 0.35]); }
+  }
+  for (const [d, s] of [[0, 'N'], [90, 'E'], [180, 'S'], [270, 'W']]) p.text(s, at(d, r * 1.3), d ? r * 0.3 : r * 0.42, { bold: true });
+}
+
 export function drawSite(colors, z) {
   const p = new Pen(), w = SITE.frame, m = SITE.near, H = (w.y1 - w.y0) * PLAN, W = (w.x1 - w.x0) * PLAN, X = W + 46, nh = (m.y1 - m.y0) * NEAR, ny = H - nh;
   // ---------- the whole property ----------
@@ -163,12 +190,10 @@ export function drawSite(colors, z) {
     if (L * PLAN > 40) along(p, a, b, feet(L), outward * 7.5);
   }
   p.note('HOUSE', HOUSE[1], [62, 26], 6);
+  p.note('WELL', WELL, [-40, 24], 6);
   p.title('SITE PLAN', `Lots 59 and 75 together: ${(a59.acres + a75.acres).toFixed(2)} ac by the county's figures`, [0, -20]);
   scaleBar(p, [W - 600 * PLAN - 14, -22], PLAN, 100, 6);
-  // north: the grid's is straight up, true north a little west of it
-  { const o = [W - 26, H - 62], t = (SITE.trueNorth * Math.PI) / 180, d = [-Math.sin(t), Math.cos(t)], n = [d[1], -d[0]], q = (u, v) => [o[0] + d[0] * u + n[0] * v, o[1] + d[1] * u + n[1] * v];
-    p.fills.push([[o[0] - 13, o[1] - 6], [o[0] + 13, o[1] - 6], [o[0] + 13, o[1] + 52], [o[0] - 13, o[1] + 52]]);
-    p.heavy.push([q(0, 0), q(36, 0), 0.9], [q(36, 0), q(24, 5), 0.9], [q(36, 0), q(24, -5), 0.9]); p.text('N', q(44, 0), 9, { bold: true }); }
+  compass(p, [W - 40, H - 42], 23);
 
   // ---------- around the house, enlarged ----------
   draw(p, m, NEAR, X, ny, true);
@@ -179,7 +204,15 @@ export function drawSite(colors, z) {
   const across = EDGE.filter(([a, b]) => Math.abs(b[1] - a[1]) > Math.abs(b[0] - a[0])).map((l) => toHouse([l])).sort((a, b) => a.L - b.L);
   for (const [east, t] of [[true, 0.5], [false, 0.36]]) { const k = across.find((q) => q.b[0] > SITE.house.x === east); span(p, k.a, k.b, feet(k.L), { t, size: 5.5 }); }
   p.note(["EXISTING HOUSE", `${SITE.house.w}′ × ${SITE.house.d}′ BLOCK WALLS`], [1243, 1036], [49, 6], 5.5);
-  p.note('OUTBUILDINGS', [1234, 1131], [-34, 14], 5.5);
+  // the well, from the house's walls
+  { const corner = fromHouse(0, 0), beside = fromHouse(0, SITE.well.north);
+    p.dashed('thin', corner, fromHouse(0, SITE.well.north + 5), 3, 2);
+    span(p, WELL, fromHouse(SITE.well.east, 0), feet(SITE.well.north), { size: 5.5 });
+    span(p, beside, WELL, feet(SITE.well.east), { size: 5.5 }); }
+  p.note('WELL HEAD', WELL, [30, 14], 5.5);
+  compass(p, [X + (m.x1 - m.x0) * NEAR - 38, H - 40], 21);
+  p.note('GARAGE', [1279, 1148], [30, 12], 5.5);
+  p.note(['STORAGE TRAILER', '(ON WHEELS)'], [1251, 1147], [-24, 14], 5.5);
   p.note(['DRIVE, TO DELPS RD', 'ACROSS LOT 8'], [1262, 874], [32, 3], 5.5);
   p.say('LOT 59', [1140, 1165], 9, { bold: true });
   p.say('LOT 75', [1335, 978], 9, { bold: true });
@@ -197,12 +230,13 @@ export function drawSite(colors, z) {
   key((v) => p.water.push([[kx, v], [kx + 32, v], 1.5, true]), 'STREAM');
   key((v) => { for (let t = 0; t < 32; t += 4) p.water.push([[kx + t, v], [kx + t + 2.2, v], 1.2, true]); }, 'STREAM, HIDDEN (CULVERT OR UNDER A DRIVE)');
   key((v) => { p.raw('contour', [kx, v], [kx + 32, v]); p.text('750', [kx + 16, v], 4.4, { color: 'contour' }); }, 'GROUND CONTOUR, FEET ABOVE SEA LEVEL, EVERY 10 FT');
+  key((v) => { const on = (k) => [kx + 16 + 3.4 * Math.cos((k * Math.PI) / 12), v + 3.4 * Math.sin((k * Math.PI) / 12)]; for (let k = 0; k < 24; k++) p.heavy.push([on(k), on(k + 1), 0.9]); p.heavy.push([[kx + 15.9, v], [kx + 16.1, v], 1.8]); }, 'WELL HEAD');
   let v = ny - 58; const nx = X + 262, L = SITE.checks.map((c) => [c.wrote, feet(dist(c.from, c.to))]);
   p.text('NOTES', [nx, v], 7, { align: -1, bold: true }); v -= 12;
   for (const s of [
     ...L.map(([a, b]) => `“${a}” BY HAND ON THE PRINTOUT: ${b} HERE, STREAM TO STREAM.`),
     'LOTS, STREAMS AND CONTOURS: NORTHAMPTON COUNTY GIS.',
-    'HOUSE, OUTBUILDINGS AND DRIVE: TRACED FROM THE',
+    'HOUSE, GARAGE, TRAILER AND DRIVE: TRACED FROM THE',
     "COUNTY'S AERIAL PHOTOS, GOOD TO ABOUT 3 FT.",
     'NOT A SURVEY. HAVE THE LOT LINES AND STREAMS',
     'SURVEYED BEFORE RELYING ON ANY DISTANCE.',

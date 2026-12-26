@@ -309,6 +309,16 @@ function firepit(f, base, out, r) {
   }
 }
 
+// a drilled well's head: 6″ steel casing standing 18″ out of the ground, its bolted cap, and
+// the pump cable's conduit up its side
+function wellHead(w, base, out) {
+  const steel = new THREE.Color('#6f7478'), cap = new THREE.Color('#2f5d8a'), tube = (x, y, z, r, h, c) => out.add(new THREE.CylinderGeometry(r, r, h, 20), place(x, y, z, 1, 1, 1), c);
+  tube(w.x, base + 9, w.z, 3.3, 18, steel);
+  tube(w.x, base + 18.6, w.z, 4.6, 1.6, cap);
+  tube(w.x, base + 20.2, w.z, 3.9, 2, cap);
+  tube(w.x + 4.9, base + 8.5, w.z, 0.7, 19, new THREE.Color('#8d9296'));
+}
+
 // ---------- ground ----------
 // a filled outline whose edge fades out over `feather` inches, so beds blend into the lawn
 // (hill: the height above y of the ground at (x, z), and the box round the part that is not
@@ -446,6 +456,7 @@ export function buildEnvironment(env, cfg = {}) {
   for (const f of env.fences || []) fence(f, base, bark, r);
   for (const b of env.buildings || []) building(b, base, bark);
   for (const f of env.firepits || []) firepit(f, base, bark, r);
+  for (const w of env.wells || []) wellHead(w, base + (hill ? hill.at(w.x, w.z) : 0), bark);
 
   const leafMesh = leaves.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85 }));
   const barkMesh = bark.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 }));

@@ -14,8 +14,11 @@ export default {
   near: { x0: 960, y0: 860, x1: 1440, y1: 1200 }, // the enlarged plan
   // 40′ × 20′ block walls, long side parallel to lot 59's front line
   house: { x: 1224, y: 1035, w: 40, d: 20, turn: 14.4 },
+  // the well head, from the house's block walls: feet north of the north wall and east of the
+  // west wall (given by the owner)
+  well: { north: 30, east: 15 },
+  // (the photos show a third one just west of the trailer, which has since been removed)
   outbuildings: [
-    [1228.5, 1138.5, 1244, 1144, 1251.5, 1124.5, 1234.5, 1118.5],
     [1245.5, 1150.5, 1253, 1153, 1261, 1130.5, 1254, 1127.5],
     [1254.5, 1149, 1275, 1156, 1285, 1131.5, 1262, 1124],
   ],

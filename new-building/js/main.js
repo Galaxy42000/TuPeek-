@@ -959,7 +959,7 @@ function setSheet(name, keep = false) {
   const was = keep && { pos: ortho.position.clone(), target: controls.target.clone(), half: ortho.userData.half, zoom: ortho.zoom };
   sheet = name;
   viewName = name;
-  document.body.classList.toggle('on-details', name.startsWith('details') || name === 'site'); // (the details face no one way, and the site has its own north arrow: no compass)
+  document.body.classList.toggle('on-details', name.startsWith('details') || name === 'site'); // (the details face no one way, and the site's drawings have their own compasses)
   tween = null;
   document.querySelectorAll('[data-sheet]').forEach((b) => b.classList.toggle('active', b.dataset.sheet === name));
   const { H, floor: f } = room.bounds;

@@ -1,3 +1,5 @@
+import SITE from './siteMap.js';
+
 // Inches, plan directions, as in building.js.
 
 // The landscape plan for the site, shared by versions 7, 8 and 9 (the Surroundings
@@ -7,7 +9,7 @@
 // Site layout (⚠ to be fitted to the survey): Delps Road to the south; the gravel drive
 // up the west side of the house, round the north side past the north door, and curving
 // round behind the house to the existing garage about 100′ north and 100′ east of the
-// house's north-east corner; Blue
+// house's north-east corner; the well head 30′ north of the house, inside the drive's curve; Blue
 // Mountain beyond to the north. The idea:
 // keep the mature hardwoods but clear them 25′+ from the house (falling limbs, roof leaves,
 // damp), mow a modest lawn clearing, and plant native, deer-resistant, shade-tolerant
@@ -18,10 +20,10 @@ const GX0 = 1850, GZ1 = -1444;
 // round the north-west corner, along the north side past the north door, then sweeping
 // round behind the house to the garage doors
 const DRIVE = (() => {
-  // (a wide arc round the north-west corner, its centre line about 33′ off the north wall)
+  // (a wide arc round the north-west corner, its centre line about 43′ off the north wall, clear of the well head)
   const pts = [[-200, 1500], [-200, 100]];
-  for (let i = 1; i <= 14; i++) { const a = Math.PI + (i / 14) * (Math.PI / 2); pts.push([300 + 500 * Math.cos(a), 100 + 500 * Math.sin(a)]); }
-  const [P0, P1, P2, P3] = [[300, -400], [1100, -400], [GX0 + 138, -720], [GX0 + 138, GZ1 + 140]];
+  for (let i = 1; i <= 14; i++) { const a = Math.PI + (i / 14) * (Math.PI / 2); pts.push([300 + 500 * Math.cos(a), 100 + 620 * Math.sin(a)]); }
+  const [P0, P1, P2, P3] = [[300, -520], [1100, -520], [GX0 + 138, -720], [GX0 + 138, GZ1 + 140]];
   for (let i = 1; i <= 24; i++) {
     const t = i / 24, u = 1 - t, k = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
     pts.push([0, 1].map((c) => k[0] * P0[c] + k[1] * P1[c] + k[2] * P2[c] + k[3] * P3[c]));
@@ -66,7 +68,7 @@ export function siteLandscape({ porch = true, porchDepth = 72, trees = true, wal
       // no porch: a bluestone walk from the parking spur along the front, with a step to each door
       : [{ kind: 'flagstone', shape: [[-30, walkZ], [410, walkZ], [410, walkZ + 40], [-30, walkZ + 40]], feather: 3 },
         ...[127, 366].map((x) => ({ kind: 'flagstone', shape: [[x, 244], [x + 36, 244], [x + 36, walkZ], [x, walkZ]], feather: 3 }))]),
-    ...(bank ? [[[300, -42], [361, -42], [361, -78], [300, -78]], [[310, -153], [351, -153], [351, -346], [310, -346]]] : [[[312, -8], [352, -8], [352, -346], [312, -346]]]).map((shape) => ({ kind: 'flagstone', shape, feather: 3 })),
+    ...(bank ? [[[300, -42], [361, -42], [361, -78], [300, -78]], [[310, -153], [351, -153], [351, -466], [310, -466]]] : [[[312, -8], [352, -8], [352, -466], [312, -466]]]).map((shape) => ({ kind: 'flagstone', shape, feather: 3 })),
     // bluestone patio and fire pit on the east side (the old drive), and the path to it from the north door
     { kind: 'flagstone', shape: [790, 30, 140, 100, 0.15], feather: 6, wobble: 0.08 },
     { kind: 'flagstone', shape: bank ? [[348, -200], [730, -200], [730, -40], [700, -40], [700, -170], [348, -170]] : [[352, -112], [730, -112], [730, -40], [700, -40], [700, -82], [352, -82]], feather: 3 }, // (round the foot of the bank)
@@ -127,6 +129,7 @@ export function siteLandscape({ porch = true, porchDepth = 72, trees = true, wal
     { from: [-90, 1320], to: [1500, 1320], span: 120 },
   ],
   firepits: [{ x: 790, z: 30, radius: 24, chairs: 4, chairColor: '#2f4a3a' }],
+  wells: [{ x: SITE.well.east * 12, z: -SITE.well.north * 12 }],
   buildings: [
     // the existing two-car garage, about 100′ north and 100′ east of the house's north-east
     // corner, its door facing south to the end of the drive
