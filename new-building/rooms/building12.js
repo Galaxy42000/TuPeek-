@@ -1,6 +1,7 @@
 import { siteHouse } from './building9.js';
 import { onSlab } from './slab12.js';
 import { heat12 } from './heat12.js';
+import { lineInside } from './insideFoam.js';
 
 // ============================================================================
 //  3088 DELPS — VERSION 12: version 9's layout and exterior, kept on the existing slab:
@@ -9,8 +10,11 @@ import { heat12 } from './heat12.js';
 //  • no raised ground against the house: the existing ground, 4″ below the slab;
 //  • the new drains and water lines in trenches cut through the slab (rooms/slab12.js);
 //  • ductless mini-splits (rooms/heat12.js);
-//  • the first floor's block left bare outside: no stone, foam or furring. The upstairs metal
+//  • the first floor's block left bare outside: no stone, foam or furring; it is
+//    insulated inside instead, with 2″ of foam behind the drywall (rooms/insideFoam.js). The upstairs metal
 //    siding comes down over the short framed wall to the top of the block, 8′ up;
+//  • one large bedroom upstairs in place of bedrooms 2 and 3 (a two-bedroom house), and pine
+//    ceilings on both porches;
 //  • 2×12 rafters with R-30 batts between them and nothing under them but the drywall.
 //  The number was used once before, for a layout that was removed.
 //  Inches, plan directions, as in building.js.
@@ -22,9 +26,52 @@ const v12 = siteHouse({
   porchNote: 'The covered porch\'s floor, 38′ × 6′-0″, 2½″ below the door sills and just above the ground, falling away from the house. Stone pavers on compacted gravel: they lift out if the sewer, which runs under it at 20′-0″, ever has to be dug up.',
   stoopNote: 'At the north door, 5′-0″ × 3′-0″, 2½″ below the sill and just above the ground.',
 });
+lineInside(v12);
+
+// both porches' ceilings: tongue-and-groove pine (the posts, eaves and north canopy stay cedar)
+{
+  const PINE = '#dcb880', porch = v12.fixtures.find((f) => f.id === 'Front porch'), patio = v12.upper.roofCeilings.find((c) => c.id === 'Patio ceiling');
+  v12.palette.porchCeiling = PINE;
+  if (v12.upper.palette) v12.upper.palette.porchCeiling = PINE;
+  Object.assign(porch, { boards: true, materials: ['porchRoof12'], notes: porch.notes.replace('cedar ceiling', 'tongue-and-groove pine ceiling') });
+  Object.assign(patio, { materials: ['porchCeilingPine'], notes: 'Tongue-and-groove pine boards following the roof.' });
+  const room = v12.upper.rooms.find((r) => r.name === 'Screened patio');
+  room.notes = room.notes.replace('cedar ceiling', 'tongue-and-groove pine ceiling');
+}
+
+// upstairs: bedrooms 2 and 3 made one large bedroom, bed at the west end, a sitting area under
+// the east windows. The door by the landing stays; the other one goes.
+{
+  const U = v12.upper, W0 = 220.5, room = U.rooms.find((r) => r.name === 'Bedroom 2'), old = U.rooms.find((r) => r.name === 'Bedroom 3');
+  room.x1 = old.x1;
+  room.views = { eye: { pos: [464, 66, 118], target: [250, 40, 62] } };
+  room.notes = 'One large bedroom, 21′-1″ × 11′-11½″, where versions 6 and 9 have two: vaulted ceiling with two skylights, tall windows U1 and U2 to the north (egress) and U6 and U11 to the east, two built-in wardrobes, a sitting area at the east end, and a pocket door from the landing.';
+  U.rooms = U.rooms.filter((r) => r !== old);
+  U.walls = U.walls.filter((w) => w.id !== 'Bedroom 2 | bedroom 3 wall');
+  for (const w of U.walls) for (const o of w.openings || []) {
+    if (o.notes) o.notes = o.notes.replace(/Bedroom 3/, 'Bedroom 2').replace(' (version 9)', '');
+  }
+  const south = U.walls.find((w) => w.id === 'Rooms south wall (2nd floor)');
+  south.openings = south.openings.filter((o) => o.id !== 'BR2 door');
+  south.openings.find((o) => o.id === 'BR3 door').id = 'BR2 door';
+  U.fixtures = U.fixtures.filter((f) => !/BR[23]/.test(f.id));
+  U.fixtures.push(
+    { id: 'Bed (BR2)', type: 'King bed', kind: 'bed', x: W0, z: 25, width: 76, depth: 80, facing: 'east', label: false },
+    { id: 'Nightstand BR2 7', type: 'Nightstand', kind: 'nightstand', x: W0, z: 7.5, width: 16, depth: 18, facing: 'east', label: false },
+    { id: 'Nightstand BR2 102', type: 'Nightstand', kind: 'nightstand', x: W0, z: 102.5, width: 16, depth: 18, facing: 'east', label: false },
+    { id: 'Wardrobe (BR2, west)', type: 'Built-in wardrobe', kind: 'wardrobe', x: 244, z: 126, width: 100, depth: 24, facing: 'north', height: 96, label: false },
+    { id: 'Wardrobe (BR2, east)', type: 'Built-in wardrobe', kind: 'wardrobe', x: 396, z: 126, width: 60, depth: 24, facing: 'north', height: 96, label: false },
+    { id: 'Rug (BR2)', type: 'Area rug', kind: 'rug', x: 366, z: 28, width: 84, depth: 74, label: false },
+    { id: 'Armchair 1 (BR2)', type: 'Armchair', kind: 'armchair', x: 428, z: 20, width: 30, depth: 32, facing: 'west', label: false },
+    { id: 'Armchair 2 (BR2)', type: 'Armchair', kind: 'armchair', x: 428, z: 76, width: 30, depth: 32, facing: 'west', label: false },
+    { id: 'Side table (BR2)', type: 'Side table', kind: 'coffeeTable', x: 432, z: 54, width: 18, depth: 18, facing: 'west', label: false },
+  );
+  U.rooms.find((r) => r.name === 'Hall').notes = U.rooms.find((r) => r.name === 'Hall').notes.replace('the bedrooms', 'the bedroom');
+}
+v12.insulationView.inside = [140, 285, 385]; // where the block, the foam and the strips stop along the north wall, to show each layer
 v12.id = 'building-v12';
 v12.name = '3088 Delps · Version 12';
-v12.versionLabel = 'Version 12<br><small>Existing slab · bare block</small>';
+v12.versionLabel = 'Version 12<br><small>Existing slab · bare block · 2 bedrooms</small>';
 v12.style = { ...v12.style, exterior: 'Bare block and metal siding' };
 Object.assign(v12.roof, { batts: { depth: 9.5, name: 'R-30 batts' }, framing: ['roofFraming12'], battsMaterial: ['roofBatts12'] });
 

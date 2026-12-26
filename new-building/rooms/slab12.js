@@ -13,7 +13,7 @@ import { EXT, W, D, FLOOR2, OLD, COLD, fall, last, run } from './crawlShared.js'
 
 export const BLOCK_TOP = 96; // the existing walls: 8′ of block
 const HOT = '#d8322f', SLAB_T = 4, SEWER = -18; // ⚠ existing pipe, assumed 18″ below the slab
-const V1X = 26, WZ = 147.75, BX = 168.5, SZ = 12.25, LX = 468.5, LZ = 229.5, KX = 456, MZ = 212; // where the drains come down; MZ: the main trench's middle
+const V1X = 26, WZ = 147.75, BX = 168.5, SZ = 12.25, LX = 468.5, LZ = 229.5, KX = 456, MZ = 212, PZ = 226.4; // where the drains come down; MZ: the main trench's middle; PZ: the water manifold, on the south wall's inside face
 
 // ---------- the trenches: [x0, z0, x1, z1] ----------
 const A = MZ - 12, B = MZ + 12, IN_S = D - EXT, E = W - EXT;
@@ -58,8 +58,8 @@ export const makeSlabPlumbing = (roofAt) => [
   run('Exterior cleanout', 4, [[240, SEWER - 1.6, D + 84], [240, -3.5, D + 84]], 'drain', 'Two-way cleanout at the ground, just clear of the porch.'),
   // ---- bath 1 ----
   run('Bath 1 vanity', 2, [[V1X, 18, 156], [V1X, 17.9, WZ], ...lav1], 'drain', '1½″ trap at the wall, 2″ down in the wall and south under the slab. It carries only the vanity, so it also vents the shower and the toilet that join it (a horizontal wet vent). Cleanout in the wall above the floor.', { label: 'Vanity 2″', labelAt: [44, 0, 160] }),
-  run('Bath 1 shower', 2, [[25, 0, 221], [25, -13.4, 221], [25, -13.4, 219], [25, -10.2, 217.5], [V1X, lav1[1][1], MZ]], 'drain', '2″ trap, about 8″ from the line that vents it. Leave a boxed-out hole in the patch round the trap so it can be set to the pan.', { label: 'Shower 2″', labelAt: [24, 0, 230] }),
-  run('Bath 1 toilet', 3, [[72, 0, 220.9], [72, main1[0][1] + 0.2, 220.9], main1[0]], 'drain', 'Flange 12″ off the finished south wall, fixed to the new concrete.', { label: 'Toilet 3″', labelAt: [76, 0, 231] }),
+  run('Bath 1 shower', 2, [[28.25, 0, 217.75], [28.25, -13.4, 217.75], [28.25, -13.4, 215.75], [28.25, -10.3, 214.3], [V1X, lav1[1][1], MZ]], 'drain', '2″ trap, about 6″ from the line that vents it. Leave a boxed-out hole in the patch round the trap so it can be set to the pan.', { label: 'Shower 2″', labelAt: [24, 0, 230] }),
+  run('Bath 1 toilet', 3, [[72, 0, 217.65], [72, main1[0][1] + 0.12, 217.65], main1[0]], 'drain', 'Flange 12″ off the finished south wall, fixed to the new concrete.', { label: 'Toilet 3″', labelAt: [76, 0, 231] }),
   run('Bath 1 main', 3, main1, 'drain', '3″ from the toilet east under the slab at ¼″ per foot.', { label: '3″ · bath 1 · ¼″/ft', labelAt: [122, 0, 196] }),
   run('Bath 2 stack', 3, [[BX, 112.3, SZ], [BX, main2[0][1], SZ], ...main2.slice(1)], 'drain', '3″, down in a boxed corner behind the TV wall and south under the living room at ¼″ per foot. Wrap the vertical part in mineral wool for noise. Cleanout just above the floor at its foot.', { label: '3″ · bath 2 · ¼″/ft', labelAt: [BX, 0, 110] }),
   // ---- kitchen and laundry ----
@@ -68,16 +68,16 @@ export const makeSlabPlumbing = (roofAt) => [
   run('Kitchen and laundry line', 3, [...east, [240, SEWER + 1, MZ]], 'drain', '3″ west along the main trench at ¼″ per foot to the sewer connection.', { label: '3″ · kitchen + laundry · ¼″/ft', labelAt: [372, 0, 196] }),
   ...makeDrains(roofAt).filter((r) => UPSTAIRS.has(r.id)).map((r) => (r.id === 'Laundry stack' ? { ...r, path: [r.path[0], laundry[0]], label: undefined } : r)),
   // ---- water ----
-  { id: 'H₂O', kind: 'main', color: COLD, type: 'Water service', path: [[286, -18, D + 36], [286, -18, IN_S - 3], [286, 24, IN_S - 3]], notes: 'Existing water service, about 24′ from the west end, up under the high end of the stair to a shut-off beside the manifold. It stays where it is. ⚠ Route below the slab assumed.' },
-  { id: 'Water manifold', kind: 'main', color: '#5b6b78', d: 3, type: 'Hot and cold PEX manifold', path: [[289, 30, IN_S - 3], [309, 30, IN_S - 3]], notes: 'On the south wall under the stair, in the open where it can be reached. Each group of fixtures has its own shut-off here.', label: 'Water manifold', labelAt: [299, 0, 240] },
-  ...pair('Bath 1', (o) => [[294 + o, 30, 229.5], [294 + o, WY, 229.5], [294 + o, WY, 207.5 - o], [31 + o, WY, 207.5 - o], [31 + o, WY, WZ], [31 + o, 20, WZ]], `${PEX} Up in the wall to the vanity; ½″ branches to the shower and toilet are not drawn.`),
-  ...pair('Bath 2', (o) => [[299 + o, 30, 229.5], [299 + o, WY, 229.5], [299 + o, WY, 217 + o], [159.5 + o, WY, 217 + o], [159.5 + o, WY, 12], [159.5 + o, 114, 12], [159.5 + o, 114, 98 + o * 2], [154.6, 114, 98 + o * 2], [154.6, F2 + 20, 98 + o * 2]], `${PEX} Up the boxed corner beside bath 2's stack and south between two joists. No joist is cut.`),
-  ...pair('Kitchen', (o) => [[304 + o, 30, 229.5], [304 + o, WY, 229.5], [304 + o, WY, 207.5 - o], [450 - o, WY, 207.5 - o], [450 - o, WY, 133], [462, WY, 133 + o], [462, 18, 133 + o]], `${PEX} Up inside the sink cabinet.`),
-  water('Cold water to heater', 'cold', [[308, 30, 229.5], [308, WY, 229.5], [308, WY, 220.5], [460, WY, 220.5], [466.5, WY, 225.7], [466.5, F2 + 5.4, 225.7], [472.4, F2 + 5.4, 225.7], [472.4, F2 + 5.4, 175.5], [472.4, F2 + 48.5, 175.5]], `${PEX} Up the corner chase with the laundry stack to the water heater.`),
-  water('Hot water from heater', 'hot', [[472.4, F2 + 48.5, 170], [472.4, F2 + 3.6, 170], [472.4, F2 + 3.6, 225.7], [468.6, F2 + 3.6, 225.7], [468.6, WY, 225.7], [460, WY, 223], [291, WY, 223], [291, WY, 229.5], [291, 30, 229.5]], `${PEX} Insulated, back down to the manifold.`),
+  { id: 'H₂O', kind: 'main', color: COLD, type: 'Water service', path: [[286, -18, D + 36], [286, -18, PZ], [286, 24, PZ]], notes: 'Existing water service, about 24′ from the west end, up under the high end of the stair to a shut-off beside the manifold. The riser moves about 3″ into the room, clear of the insulated wall. ⚠ Route below the slab assumed.' },
+  { id: 'Water manifold', kind: 'main', color: '#5b6b78', d: 3, type: 'Hot and cold PEX manifold', path: [[289, 30, PZ], [309, 30, PZ]], notes: 'On the south wall under the stair, in the open where it can be reached. Each group of fixtures has its own shut-off here.', label: 'Water manifold', labelAt: [299, 0, 240] },
+  ...pair('Bath 1', (o) => [[294 + o, 30, PZ], [294 + o, WY, PZ], [294 + o, WY, 207.5 - o], [31 + o, WY, 207.5 - o], [31 + o, WY, WZ], [31 + o, 20, WZ]], `${PEX} Up in the wall to the vanity; ½″ branches to the shower and toilet are not drawn.`),
+  ...pair('Bath 2', (o) => [[299 + o, 30, PZ], [299 + o, WY, PZ], [299 + o, WY, 217 + o], [159.5 + o, WY, 217 + o], [159.5 + o, WY, 12], [159.5 + o, 114, 12], [159.5 + o, 114, 98 + o * 2], [154.6, 114, 98 + o * 2], [154.6, F2 + 20, 98 + o * 2]], `${PEX} Up the boxed corner beside bath 2's stack and south between two joists. No joist is cut.`),
+  ...pair('Kitchen', (o) => [[304 + o, 30, PZ], [304 + o, WY, PZ], [304 + o, WY, 207.5 - o], [450 - o, WY, 207.5 - o], [450 - o, WY, 133], [462, WY, 133 + o], [462, 18, 133 + o]], `${PEX} Up inside the sink cabinet.`),
+  water('Cold water to heater', 'cold', [[308, 30, PZ], [308, WY, PZ], [308, WY, 220.5], [460, WY, 220.5], [466.5, WY, 225.7], [466.5, F2 + 5.4, 225.7], [472.4, F2 + 5.4, 225.7], [472.4, F2 + 5.4, 175.5], [472.4, F2 + 48.5, 175.5]], `${PEX} Up the corner chase with the laundry stack to the water heater.`),
+  water('Hot water from heater', 'hot', [[472.4, F2 + 48.5, 170], [472.4, F2 + 3.6, 170], [472.4, F2 + 3.6, 225.7], [468.6, F2 + 3.6, 225.7], [468.6, WY, 225.7], [460, WY, 223], [291, WY, 223], [291, WY, PZ], [291, 30, PZ]], `${PEX} Insulated, back down to the manifold.`),
 ];
 
-const BLOCK_NOTE = 'The existing 8′ of block stays, bare outside and painted inside, with a short framed wall of 2×8s on top (12¾″: a treated sill, studs and a double plate) to bring the ceiling to 9′-0″; the second-floor joists sit on it. No insulation on the block: ⚠ it loses several times the heat of version 9\'s insulated wall, and wind-driven rain soaks through bare block unless it is sealed with a breathable (silane or siloxane) water repellent. ⚠ The joint between block and wood is a hinge under wind: the engineer has to design the grouted top course, anchor bolts and straps.';
+const BLOCK_NOTE = 'The existing 8′ of block stays, bare outside, with a short framed wall of 2×8s on top (12¾″: a treated sill, studs and a double plate) to bring the ceiling to 9′-0″; the second-floor joists sit on it. ⚠ Wind-driven rain soaks through bare block, and with the insulation inside it stays colder and dries more slowly, so frost can flake it: repoint it and seal it with a breathable (silane or siloxane) water repellent. ⚠ The joint between block and wood is a hinge under wind: the engineer has to design the grouted top course, anchor bolts and straps.';
 
 // Set version `v` on the slab
 export function onSlab(v, { roofAt }) {

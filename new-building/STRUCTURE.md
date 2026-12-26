@@ -190,9 +190,11 @@ Version 9's house without the raised floor, the stone or the outside foam. The s
 
 **Walls.** The existing block stays at 8′-0″. A 12¾″ wall of 2×8s stands on it (treated sill, studs at 16″, double plate) up to the underside of the 2×12 joists at 9′-0¾″, which sit on it instead of hanging from ledgers. The joint between block and wood acts as a hinge under wind, so the grouted top course, anchor bolts and straps have to be designed. ⚠ Only one course of block is left over the 16′ east storefront: it needs a steel lintel.
 
-**Block.** Bare outside, painted inside, not insulated (about R-2). ⚠ Seal it with a breathable water repellent, since wind-driven rain soaks through bare block.
+**Block.** Bare outside. Inside: 2″ of foil-faced polyiso (about R-13), 1×3 strips at 16″ screwed through it into the block, and ½″ drywall, 3¼″ in all. The foam's seams and edges are taped and sealed, so room air cannot reach the cold block and leave water on it. ⚠ With the insulation inside, the block stays colder and dries more slowly, so frost can flake wet block: repoint it and seal it with a breathable water repellent, and keep roof water off it.
 
 **Roof.** 2×12 rafters at 16″ on centre with R-30 batts (9½″) and a 1¾″ vent gap. They are deeper than the 2×10s sized above for the same span, so strength is not in question. About R-27 counting the wood. ⚠ The current codes ask for more than R-30 under most vaulted ceilings; ask the inspector first.
+
+**Ridge beam.** Upstairs, the wall between bedrooms 2 and 3 is gone, so no post can stand there. ⚠ The ridge beam has to span about 21′ over the large bedroom, from the bath 2 wall to the east wall, so it will be deeper than version 9's. The engineer sizes it and the posts and footings under its ends; the east post comes down over the 16′ storefront.
 
 **Drains.** All at ¼″ per foot, measured to the pipe's center below the finished floor.
 
@@ -208,13 +210,12 @@ The existing sewer has to be at least about 16″ below the slab for this to wor
 
 **Slab.** About 120 sq ft comes out in trenches 18″ and 24″ wide, and about 1½ cubic yards goes back at 4″ thick. The main trench stays about 9″ off the south wall. ⚠ Find the footing before digging, and do not dig below its bottom close beside it. While the slab is open, put in a radon pipe: it costs little now and a lot later. Water lines under concrete are unbroken PEX in sleeves, with every joint above the floor.
 
-**Heating and cooling.** Version 9 loses about 17,000 BTU/h at 7°F outside (rough). The bare block, about 725 sq ft of it, adds about 21,000, for about 38,000 in all. **⚠ The sizes below suit insulated walls. With the block left bare, the two first-floor heads are too small.** About R-13 on the inside of the block brings the whole house back to about 18,000.
+**Heating and cooling.** Version 9 loses about 17,000 BTU/h at 7°F outside (rough). This one loses about 22,000: about 900 more through the first-floor walls (R-13 for R-17), 600 through the roof (R-30 for R-50), and 3,500 at the slab's edge, which has no foam outside it now. About 16,000 of it is on the first floor, against 18,000 of heads there. Leaving the block uninsulated would have added about 20,000. ⚠ To cut the slab's share, put 2″ of foam against its outside edge, 2′ down.
 
 | Head | Class | Outdoor unit |
 |---|---|---|
 | Living and kitchen | 12,000 BTU/h | A, two-zone, 18,000 |
 | Bedroom 1 | 6,000 | A |
-| Bedroom 2 | 6,000 | B, two-zone, 18,000 |
-| Bedroom 3 | 6,000 | B |
+| Bedroom 2 (the whole upstairs) | 9,000 | B, single-zone, 9,000 |
 
-The bedrooms need much less than the smallest heads give, so the units have to turn down low. ⚠ The installer does Manual J and S; one outdoor unit for all four heads costs less but leaves no backup. The baths have electric floor mats and small wall heaters. With no ducts there is no fresh-air system: run a quiet bath fan continuously, or add a small heat-recovery ventilator.
+Bedroom 1 needs less than the smallest head gives, so the units have to turn down low. ⚠ The installer does Manual J and S; one outdoor unit for all three heads costs less but leaves no backup. The baths have electric floor mats and small wall heaters. With no ducts there is no fresh-air system: run a quiet bath fan continuously, or add a small heat-recovery ventilator.

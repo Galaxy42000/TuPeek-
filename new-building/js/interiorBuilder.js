@@ -298,8 +298,17 @@ export function fixture(g, ctx, I, it) {
         for (let u = -w / 2 + 0.55 ; u < w / 2 - 1; u += 16) us.push(u);
         deck.add(seamRibs(us.filter((u) => u > -w / 2 + 1), (u, v) => [u, 0.64, v], -len / 2 + 0.125, len / 2 - 0.125, ctx.M.roofSeam, { h: 1.25 }));
       }
-      // level underside: cedar slats and LED downlights
-      for (let z = 3; z + 3 <= d - 3; z += 4) addBox(g, cedar, 2.5, b + 1, z, w - 5, 0.75, 3, { cast: false });
+      // level underside: cedar slats (or, with `boards`, tongue-and-groove boards in
+      // palette.porchCeiling running the length of it) and LED downlights
+      if (it.boards) {
+        const pg = new THREE.PlaneGeometry(w - 4, d - 4).rotateX(Math.PI / 2), q = pg.attributes.position, uv = pg.attributes.uv;
+        for (let i = 0; i < q.count; i++) uv.setXY(i, q.getX(i) + w / 2, q.getZ(i));
+        ctx.M.porchBoards ??= Object.assign(ctx.M.ceilingWood.clone(), { emissive: new THREE.Color('#ffffff'), emissiveMap: ctx.M.ceilingWood.map, emissiveIntensity: 0.3 }); // (the downlights' glow, so the boards' color shows in the shade)
+        const boards = new THREE.Mesh(pg, ctx.M.porchBoards);
+        boards.position.set(w / 2, b + 1, d / 2);
+        boards.receiveShadow = true;
+        g.add(boards);
+      } else for (let z = 3; z + 3 <= d - 3; z += 4) addBox(g, cedar, 2.5, b + 1, z, w - 5, 0.75, 3, { cast: false });
       for (let x = 24; x < w - 12; x += 48) {
         const m = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.2, 20), I.led);
         m.position.set(x, b + 0.9, d / 2);

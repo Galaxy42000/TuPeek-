@@ -522,6 +522,28 @@ export function buildHouse(cfg, focus) {
       // the upstairs siding, with a drip flashing where they meet)
       const bareTop = spec.exterior && !foam && cfg.blockTop;
       fin.add(masonryWall(spec.exterior ? [M.cmuOut, M.cmuIn, M.cmuOut] : [M.cmuIn, M.cmuIn, M.cmuIn], L, t, gb, bareTop || H, ops, bareTop ? null : topAt)); // (outside walls' ends and top match their outside face)
+      // cfg.insideFoam: { depth, strap, board }: insulation inside an outside block wall: foam,
+      // strips and drywall, their face that much further into the room; the foam and strips on
+      // their own under the Framing checkbox. (Walls along x stop inside the end walls.)
+      const LN = spec.exterior ? cfg.insideFoam : null;
+      if (LN) {
+        const li = LN.depth + LN.strap + LN.board, trim = fr.along === 'x' ? t : 0, l2 = L - 2 * trim, holes = ops.map((o) => ({ ...o, start: o.start - trim }));
+        const slab = (m, from, d, y1) => { const w = masonryWall([m, m, m], l2, d, 0, y1, holes, null); w.position.set(trim, 0, from + d); return w; };
+        const board = slab(M.wall, 0.02, li - 0.02, H);
+        fin.add(board);
+        tag(board, { id: `${spec.id} (inside)`, type: 'Insulated wall lining', depth: li, materials: ['insideFoam'], notes: spec.notes });
+        const layer = new THREE.Group();
+        M.foam ??= std('#a9c7dc', 0.9);
+        layer.add(slab(M.foam, 0.02, LN.depth - 0.02, CH));
+        for (let x = trim + 0.5; x < L - trim - 2.5; x += 16) {
+          let y = 0;
+          for (const [b, h] of [...ops.filter((o) => o.start < x + 2.5 && o.start + o.width > x).map((o) => [o.bottom, o.bottom + o.height]).sort((p, q) => p[0] - q[0]), [CH, CH]]) { if (b - y > 1) addBox(layer, FM, x, y, LN.depth, 2.5, b - y, LN.strap); y = Math.max(y, h); }
+        }
+        layer.visible = false;
+        g.add(layer);
+        framingLayers.push(layer);
+        tag(layer, { id: `${spec.id} (insulation)`, type: 'Rigid insulation, inside', depth: LN.depth, materials: ['insideFoam'], notes: spec.notes });
+      }
       if (bareTop) {
         const upper = masonryWall([M.sidingPlain, M.wall, M.sidingPlain], L, t, bareTop, H, [], null), e = fr.along === 'z' ? t : 0;
         tag(upper, { id: `${spec.id} (short wall on the block)`, type: 'Framed wall in metal siding', height: H - bareTop, materials: ['blockTopWall'], notes: 'The upstairs siding carried down over the short framed wall to the top of the block.' });
@@ -1212,11 +1234,12 @@ function focusRoom(cfg, name, { root, ceiling, labels, wallGroups, label, H }) {
   const own = find(name), all = [own, ...(own.with || []).map(find)];
   const r = { x0: Math.min(...all.map((a) => a.x0)), x1: Math.max(...all.map((a) => a.x1)), z0: Math.min(...all.map((a) => a.z0)), z1: Math.max(...all.map((a) => a.z1)), views: own.views };
   const overlaps = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0) > 1;
+  const li = (w) => (w.exterior && cfg.insideFoam ? cfg.insideFoam.depth + cfg.insideFoam.strap + cfg.insideFoam.board : 0); // (an outside wall's lining, inside)
   const sides = {
-    north: { inward: [0, 1], edge: [r.x0, r.z0, r.x1, r.z0], find: (w) => Math.abs(w.z1 - r.z0) < 0.5 && overlaps(w.x0, w.x1, r.x0, r.x1), t: (w) => w.z1 - w.z0 },
-    south: { inward: [0, -1], edge: [r.x0, r.z1, r.x1, r.z1], find: (w) => Math.abs(w.z0 - r.z1) < 0.5 && overlaps(w.x0, w.x1, r.x0, r.x1), t: (w) => w.z1 - w.z0 },
-    west: { inward: [1, 0], edge: [r.x0, r.z0, r.x0, r.z1], find: (w) => Math.abs(w.x1 - r.x0) < 0.5 && overlaps(w.z0, w.z1, r.z0, r.z1), t: (w) => w.x1 - w.x0 },
-    east: { inward: [-1, 0], edge: [r.x1, r.z0, r.x1, r.z1], find: (w) => Math.abs(w.x0 - r.x1) < 0.5 && overlaps(w.z0, w.z1, r.z0, r.z1), t: (w) => w.x1 - w.x0 },
+    north: { inward: [0, 1], edge: [r.x0, r.z0, r.x1, r.z0], find: (w) => Math.abs(w.z1 + li(w) - r.z0) < 0.5 && overlaps(w.x0, w.x1, r.x0, r.x1), t: (w) => w.z1 - w.z0 + li(w) },
+    south: { inward: [0, -1], edge: [r.x0, r.z1, r.x1, r.z1], find: (w) => Math.abs(w.z0 - li(w) - r.z1) < 0.5 && overlaps(w.x0, w.x1, r.x0, r.x1), t: (w) => w.z1 - w.z0 + li(w) },
+    west: { inward: [1, 0], edge: [r.x0, r.z0, r.x0, r.z1], find: (w) => Math.abs(w.x1 + li(w) - r.x0) < 0.5 && overlaps(w.z0, w.z1, r.z0, r.z1), t: (w) => w.x1 - w.x0 + li(w) },
+    east: { inward: [-1, 0], edge: [r.x1, r.z0, r.x1, r.z1], find: (w) => Math.abs(w.x0 - li(w) - r.x1) < 0.5 && overlaps(w.z0, w.z1, r.z0, r.z1), t: (w) => w.x1 - w.x0 + li(w) },
   };
   const margin = {};
   const walls = [];

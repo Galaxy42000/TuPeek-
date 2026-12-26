@@ -44,7 +44,7 @@ function boxes(list, color, { edges = true, opacity = 1 } = {}) {
 
 // The parts that have a switch of their own (the Insulation parts row, js/main.js): every piece
 // and label carries its part's key in userData.part.
-export const INSULATION_PARTS = [['block', 'Block'], ['coat', 'Coating'], ['water', 'Below-ground waterproofing'], ['foam', 'Wall foam'], ['strips', 'Furring strips'], ['face', 'Stone or siding'], ['walls', 'Upstairs walls'], ['roofBatts', 'Roof batts'], ['roofFoam', 'Roof foam'], ['porch', 'Porch floor'], ['labels', 'Labels']];
+export const INSULATION_PARTS = [['block', 'Block'], ['coat', 'Coating'], ['water', 'Below-ground waterproofing'], ['foam', 'Wall foam'], ['strips', 'Furring strips'], ['face', 'Stone or siding'], ['board', 'Drywall'], ['walls', 'Upstairs walls'], ['roofBatts', 'Roof batts'], ['roofFoam', 'Roof foam'], ['porch', 'Porch floor'], ['labels', 'Labels']];
 
 export function buildInsulation(root, cfg, { tag, label, M, Y, detail }) {
   const layer = new THREE.Group(), V = cfg.insulationView, bareBlock = !cfg.palette.exteriorFoam, F = cfg.palette.exteriorFoam ?? { depth: 0, furring: 0, base: 0, out: 0 }, ws = cfg.palette.wainscot;
@@ -251,12 +251,28 @@ export function buildInsulation(root, cfg, { tag, label, M, Y, detail }) {
   }
   // the block left bare (no palette.exteriorFoam): just the block, and the short framed wall on
   // it with batts between its studs
+  // (with cfg.insideFoam: its foam, strips and drywall inside, the north wall's peeled back
+  // from the west so each shows from outside: V.inside, where the block, foam and strips stop)
   const bareWall = (w) => {
     const side = sideOf(w), ns = side === 'N' || side === 'S', t = 7.625, a0 = ns ? w.x0 : w.z0, L = (ns ? w.x1 : w.z1) - a0, y1 = ns ? cfg.upper.floorFraming.top - cfg.upper.floorFraming.depth : H;
     const at = { N: [a0, t, 0], S: [a0 + L, D - t, Math.PI], W: [t, a0 + L, Math.PI / 2], E: [W - t, a0, -Math.PI / 2] }[side]; // (its inside face; its outside at -t)
     const flip = side === 'S' || side === 'W', put = (m) => { m.position.set(at[0], 0, at[1]); m.rotation.y = at[2]; return m; };
     const ops = (w.openings || []).map((o) => ({ start: flip ? L - o.at - o.width : o.at, width: o.width, bottom: o.bottom ?? 0, height: o.height }));
-    add(put(blockFraming(M.cmuBlock, L, t, cfg.blockTop ?? H, ops, null, FT)), { part: 'block', id: `${w.id} (block)`, type: 'Concrete block wall, bare', depth: t, materials: ['cmuBare'], notes: 'No insulation, inside or out.' });
+    const LN = cfg.insideFoam, [kb, kf, ks] = side === 'N' && LN && V.inside ? V.inside : [L, L, L];
+    const upTo = (k) => ops.filter((o) => o.start < k).map((o) => ({ ...o, width: Math.min(o.width, k - o.start) }));
+    add(put(blockFraming(M.cmuBlock, kb, t, cfg.blockTop ?? H, upTo(kb), null, FT)), { part: 'block', id: `${w.id} (block)`, type: 'Concrete block wall, bare outside', depth: t, materials: ['cmuBare'], notes: LN ? 'Bare outside, insulated inside.' : 'No insulation, inside or out.' });
+    if (LN) {
+      const lo = ns ? t : 0, hi = L - lo, CH = cfg.ceilingHeight ?? 108, holes = ops.map((o) => [o.start, o.start + o.width, o.bottom, o.bottom + o.height]);
+      const list = [];
+      for (let y = 0; y < CH; y += 48) for (let x = lo - (y % 96 ? 48 : 0); x < Math.min(hi, kf); x += 96) { const a = Math.max(lo, x), b = Math.min(x + 95.8, hi, kf); if (b - a > 0.2) list.push(...cutAll([[a, b, y, Math.min(y + 47.8, CH)]], holes)); }
+      add(put(boxes(list.map(([a, b, y0, y1]) => [a, y0, 0.05, b, y1, LN.depth]), COLORS.foam1)), { part: 'foam', id: `${w.id} (foam, inside)`, type: '2. Rigid foam, inside the block', depth: LN.depth, materials: ['insideFoam'], notes: '2″ foil-faced polyiso boards, 4′ × 8′, about R-13, tight to the block, every seam and edge taped and sealed.' });
+      const strips = [];
+      for (let x = lo + 0.5; x < Math.min(hi, ks) - 2.5; x += 16) strips.push(...cutAll([[x, x + 2.5, 0, CH]], holes));
+      for (const [a, b, y0, y1] of holes) if (b < ks) strips.push([a - 2.5, b + 2.5, y1, Math.min(CH, y1 + 2.5)], ...(y0 > 0 ? [[a - 2.5, b + 2.5, y0 - 2.5, y0]] : []));
+      add(put(boxes(strips.map(([a, b, y0, y1]) => [a, y0, LN.depth + 0.02, b, y1, LN.depth + LN.strap]), COLORS.strip)), { part: 'strips', id: `${w.id} (strips, inside)`, type: '3. 1×3 strips at 16″', depth: LN.strap, materials: ['insideFoam'], notes: 'Screwed through the foam into the block, with more round each opening.' });
+      const z0 = LN.depth + LN.strap;
+      add(put(boxes(cutAll([[lo, hi, 0, CH]], holes).map(([a, b, y0, y1]) => [a, y0, z0 + 0.02, b, y1, z0 + LN.board]), '#e9e7e1', { edges: false })), { part: 'board', id: `${w.id} (drywall)`, type: '4. Drywall, ½″', depth: LN.board, materials: ['insideFoam'], notes: 'Screwed to the strips. It also protects the foam from fire, which the code requires.' });
+    }
     if (!cfg.blockTop) return;
     add(put(blockTopFraming(framingMaterial(), L, cfg.blockTop, y1, -t)), { part: 'block', id: `${w.id} (framing on the block)`, type: 'Short framed wall on the block', depth: 7.25, materials: ['blockTopWall'] });
     const fill = [];
@@ -266,7 +282,11 @@ export function buildInsulation(root, cfg, { tag, label, M, Y, detail }) {
   const open = { foam1: -1e4, foam2: -1e4, strips: -1e4, ...(siding ? { cross: -1e4 } : {}) }; // the other walls: up to the strips
   if (bareBlock) {
     outside.forEach(bareWall);
-    text('First floor: bare block, not insulated', W * 0.62, 50, -4, 'block');
+    if (cfg.insideFoam && V.inside) {
+      const [kb, kf, ks] = V.inside;
+      [['1. Block, bare outside', 14, 0, 'block'], ['2. 2″ foam inside the block, about R-13', kb + 14, 7.6, 'foam'], ['3. 1×3 strips at 16″', kf + 14, 9.7, 'strips'], ['4. ½″ drywall', ks + 14, 10.4, 'board']]
+        .forEach(([t, x, z, part], i) => callout(t, x, FT - 12 - (3 - i) * 9, -14, G + 12, part, 1));
+    } else text('First floor: bare block, not insulated', W * 0.62, 50, -4, 'block');
   } else {
   for (const w of outside) wall(w, { from: w === north ? V.peel : open });
   const px = V.peel, starts = [0, px.coat, px.foam1, px.foam2, px.strips, Math.min(px.cross ?? 1e4, px.board ?? 1e4), px.face];
