@@ -22,6 +22,8 @@ export function lineInside(v) {
   const bed1 = v.rooms.find((r) => r.name === 'Bedroom 1');
   bed1.notes = bed1.notes.replace('Narrowed to 12′-0″ east–west in this version.', '11′-8¾″ east–west inside the insulated walls.');
   for (const id of ['Refrigerator', 'Kitchen counter (north)', 'Bed (BR1)', 'Nightstand BR1 72', 'Nightstand BR1 152']) fix(id).z += I;
+  fix('Bed (BR1)').z += 1; // (its headboard stands 1″ behind it)
+  for (const id of ['Bed (BR1)', 'Nightstand BR1 72', 'Nightstand BR1 152']) fix(id).x -= 7; // (clear of the closet's corner)
   // the cabinets: each run stays in its corner, its end cabinets that much narrower (the sink
   // and dishwasher stay where they were, over their drains)
   const trim = (f, i) => { f.parts[i].width -= I; f.width -= I; };

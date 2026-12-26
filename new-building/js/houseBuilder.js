@@ -528,7 +528,7 @@ export function buildHouse(cfg, focus) {
       const LN = spec.exterior ? cfg.insideFoam : null;
       if (LN) {
         const li = LN.depth + LN.strap + LN.board, trim = fr.along === 'x' ? t : 0, l2 = L - 2 * trim, holes = ops.map((o) => ({ ...o, start: o.start - trim }));
-        const foot = cfg.slabWork?.top ?? 0, slab = (m, from, d, y1, y0 = 0) => { const w = masonryWall([m, m, m], l2, d, y0, y1, holes.map((o) => (o.bottom ? o : { ...o, bottom: y0, height: o.height - y0 })), null); w.position.set(trim, 0, from + d); return w; };
+        const foot = cfg.slabWork?.top ?? 0, slab = (m, from, d, y1, y0 = 0) => { const w = masonryWall([m, m, m], l2, d, y0, y1, holes.map((o) => (o.bottom ? o : { ...o, bottom: y0, height: o.height - y0 })), null); w.position.set(trim, 0, from); return w; };
         const board = slab(M.wall, 0.02, li - 0.02, H);
         fin.add(board);
         tag(board, { id: `${spec.id} (inside)`, type: 'Insulated wall lining', depth: li, materials: ['insideFoam'], notes: spec.notes });
