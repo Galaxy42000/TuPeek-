@@ -36,6 +36,9 @@ lineInside(v12);
 // where the blueprint's cross sections cut it: along the ridge, and through the stair, a skylight
 // and the bedroom's north window (js/sectionDrawing.js)
 v12.sections = { ew: 120.25, ns: 280 };
+// the skylights' openings at the size of the ones chosen (Velux FCM 2246: 22½″ × 46½″ inside the
+// curb, the long way measured up the 6-in-12 slope)
+v12.upper.skylights = v12.upper.skylights.map(([a, b, c, d]) => [(a + c) / 2 - 11.25, (b + d) / 2 - 20.8, (a + c) / 2 + 11.25, (b + d) / 2 + 20.8]);
 
 // both porches' ceilings: tongue-and-groove pine (the posts, eaves and north canopy stay cedar)
 {

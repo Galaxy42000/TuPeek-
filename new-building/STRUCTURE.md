@@ -223,3 +223,12 @@ The existing sewer has to be at least about 16″ below the slab for this to wor
 | Bedroom 2 (the whole upstairs) | 9,000 | B, single-zone, 9,000 |
 
 Bedroom 1 needs less than the smallest head gives, so the units have to turn down low. ⚠ The installer does Manual J and S; one outdoor unit for all three heads costs less but leaves no backup. The baths have electric floor mats and small wall heaters. With no ducts there is no fresh-air system: run a quiet bath fan continuously, or add a small heat-recovery ventilator.
+
+## Version 12: what the lettered details settle, and what they leave open
+
+The blueprint's Details 1 and Details 2 sheets (`js/detailDrawings.js`) show how the parts go together. They are design drawings, not engineered ones: sizes marked "by engineer" are not settled.
+
+- **⚠ Windows in the block are smaller than their openings.** Each sits in a treated 2×8 frame with about ¼″ round it, so order it about 3½″ smaller each way than the block opening, from the openings as measured. The model and the materials list still use the opening's size.
+- **⚠ The patio's surface ends up about 4″ above the hall floor.** Its floor framing is level with the bedroom's, and the layer that falls away from the house (¼″ a foot), the membrane and the pavers go on top. The patio door then has a step of about 5″, or the joists under the patio are set lower.
+- **⚠ The porch beam, at 11⅞″ deep, shows about 5″ below the porch ceiling.** Its size is the engineer's.
+- **Skylights:** 2×6 curb, 22½″ × 46½″ inside, for Velux FCM 2246. The maker's flashing kits suit shingles and tiles, so the roofer bends the flashing to suit the metal roof's seams.

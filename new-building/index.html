@@ -54,6 +54,19 @@
         <button data-sheet="right">Right</button>
         <button data-sheet="sectionA" title="Cross section, west to east" hidden>Section A</button>
         <button data-sheet="sectionB" title="Cross section, north to south" hidden>Section B</button>
+        <button data-sheet="details1" title="Construction details C to M, from Section B" hidden>Details 1</button>
+        <button data-sheet="details2" title="Construction details N to V, from Section A" hidden>Details 2</button>
+      </div>
+      <div class="btn-row measure" data-mode="bp">
+        <button id="measure-btn" aria-pressed="false" title="Measure between two points and keep the dimension (M)">Measure</button>
+      </div>
+      <div id="measure-bar" data-mode="bp" hidden>
+        <p id="measure-status" role="status"></p>
+        <div class="btn-row">
+          <button id="measure-undo" disabled>Undo</button>
+          <button id="measure-clear" disabled title="Erase every dimension you added to this sheet">Erase all</button>
+          <label title="Measure only straight across or straight up and down (or hold Shift)"><input type="checkbox" id="measure-straight"> Straight only</label>
+        </div>
       </div>
       <div class="toggles">
         <label><input type="checkbox" id="t-blueprint"> Blueprint</label>
@@ -76,7 +89,7 @@
       <!-- the insulation's parts, one switch each (filled in by main.js) -->
       <div class="toggles parts" id="insulation-parts" data-mode="3d" role="group" aria-label="Insulation parts" hidden></div>
       <p class="hint orbit-hint">Drag to orbit · right-drag or two fingers to pan · scroll or pinch to zoom · click anything for its size, label and materials.</p>
-      <p class="hint bp-hint">Flat 2D drawing · drag to pan · scroll or pinch to zoom · click anything for its size, label and materials.</p>
+      <p class="hint bp-hint">Flat 2D drawing · drag to pan · scroll or pinch to zoom · click anything for its size, label and materials, or a lettered bubble for its detail.</p>
       <p class="hint walk-hint">Drag to look · W A S D or arrow keys to move (Shift = faster) · Esc to leave.</p>
     </div>
   </header>

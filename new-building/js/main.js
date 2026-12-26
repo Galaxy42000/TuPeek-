@@ -16,6 +16,7 @@ import { addBlueprintLines, addSectionLines, planDrawing } from './blueprint.js'
 import { gableGeometry } from './roofBuilder.js';
 import { Realism, HAZE } from './realism.js';
 import { drawSection, planDetails } from './sectionDrawing.js';
+import { createMeasure } from './measureTool.js';
 import { buildingHeights, floorHeights, roomHeights, roofSlopes, drawDims, disposeDims, dimsWidth } from './elevationDims.js';
 import { createMaterials } from './materialsPanel.js';
 import ESTIMATE9 from '../rooms/estimate9.js';
@@ -443,6 +444,7 @@ function stepWalk(dt) {
 const keyName = (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key.toLowerCase());
 window.addEventListener('keydown', (e) => {
   if (e.target.closest('select, input')) return;
+  if (measure.key(e)) return;
   if (e.key === 'Escape') { exitWalk(); select(null); return; }
   if (walk.on) { walk.keys.add(keyName(e)); if (e.key.startsWith('Arrow')) e.preventDefault(); }
 });
@@ -481,17 +483,42 @@ window.addEventListener('pointermove', (e) => {
   down.ly = e.clientY;
 });
 window.addEventListener('pointerup', (e) => {
-  if (down && !down.moved && e.target === renderer.domElement) pick(e.clientX, e.clientY);
+  if (down && !down.moved && e.target === renderer.domElement) { if (measure.on) measure.click(e.clientX, e.clientY, e); else pick(e.clientX, e.clientY); }
   down = null;
 });
 
+// the blueprint's Measure tool
+const measure = createMeasure({
+  canvas: renderer.domElement, layer: viewport, ortho,
+  get: () => ({ on: opts.blueprint, room, sheet, view: $('#room-select').value }),
+  ui: { button: $('#measure-btn'), bar: $('#measure-bar'), undo: $('#measure-undo'), clear: $('#measure-clear'), straight: $('#measure-straight'), status: $('#measure-status') },
+  onToggle: (on) => { if (on) select(null); },
+});
+
 const raycaster = new THREE.Raycaster();
+// where a click falls on a section or detail sheet, in the drawing's inches
+const onPaper = (cx, cy) => { const p = new THREE.Vector3((cx / window.innerWidth) * 2 - 1, 1 - (cy / window.innerHeight) * 2, 0).unproject(ortho).divideScalar(IN); return onSection() ? p : { x: p.x, y: -p.z }; };
+const bubbleAt = (cx, cy) => { if (!opts.blueprint) return undefined; const p = onPaper(cx, cy); return room?.drawn?.userData.spots?.find((s) => Math.hypot(s.x - p.x, s.y - p.y) < s.r + 2); };
+// a bubble was clicked: show the sheet it points to, close in on the same letter there
+function openBubble(cx, cy) {
+  const from = bubbleAt(cx, cy);
+  if (!from) return;
+  setSheet(from.to);
+  const s = room.drawn?.userData.spots.find((q) => q.letter === from.letter);
+  if (!s || !from.to.startsWith('details')) return;
+  const f = freeWindow(), c = room.drawn.userData.cells.find((q) => s.x > q.x0 && s.x < q.x1 && s.y > q.y0 && s.y < q.y1), wide = (c ? c.x1 - c.x0 : 278) + 7, tall = 235, k = Math.max(wide / (f.x1 - f.x0), tall / (f.y1 - f.y0)); // inches a pixel
+  const x = s.x - 14 + wide / 2 + (f.W / 2 - (f.x0 + f.x1) / 2) * k, y = s.y + 14 - tall / 2 + ((f.y0 + f.y1) / 2 - f.H / 2) * k;
+  ortho.position.x = controls.target.x = x * IN; ortho.position.y = controls.target.y = y * IN;
+  ortho.zoom = (ortho.top - ortho.bottom) / IN / f.H / k;
+  ortho.updateProjectionMatrix(); controls.update();
+}
 function visibleInScene(o) {
   for (let p = o; p; p = p.parent) if (!p.visible) return false;
   return true;
 }
 function pick(cx, cy) {
-  if (!room || onSection()) return;
+  if (!room) return;
+  if (onSection() || bubbleAt(cx, cy)) return openBubble(cx, cy);
   const ndc = new THREE.Vector2((cx / window.innerWidth) * 2 - 1, -(cy / window.innerHeight) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
   const p = new THREE.Vector3();
@@ -659,6 +686,8 @@ const OPPOSITE = { north: 'south', south: 'north', east: 'west', west: 'east' };
 //    wall, ceiling and total heights beside them (js/elevationDims.js).
 //  • Section A and B (a config with `sections`): the house cut west to east and north to south,
 //    drawn on their own with the model hidden, always dimensioned (js/sectionDrawing.js).
+//    Details 1 and 2: the enlarged details their lettered bubbles point to; a click on a
+//    bubble goes to its detail, and on a detail's own bubble back to the section.
 // Every surface is filled flat in the paper colour, so lines behind it stay hidden, and
 // each mesh shows its edge lines (js/blueprint.js). Glass gets no fill. The plumbing and
 // wiring layers keep their colours. Lines are made the first time they are needed and kept.
@@ -668,7 +697,7 @@ const CUT = 48; // floor plan cut height, inches above the floor
 const PLANS = ['plan', 'plan2']; // first and second floor plans
 const planFloor = (name) => (name === 'plan2' ? room?.cfg.upper?.floor ?? 0 : 0);
 const ELEVATIONS = ['front', 'back', 'left', 'right'];
-const SECTIONS = ['sectionA', 'sectionB'];
+const SECTIONS = ['sectionA', 'sectionB', 'details1', 'details2'];
 const onSection = () => opts.blueprint && SECTIONS.includes(sheet);
 let sheet = 'plan'; // the blueprint sheet showing (kept when blueprint is switched off and on)
 const sheetSide = (name) => { const f = frontSide(); return { front: f, back: OPPOSITE[f], right: RIGHT_OF[f], left: OPPOSITE[RIGHT_OF[f]] }[name]; };
@@ -749,6 +778,7 @@ function applyBlueprint() {
     applyLabelVisibility();
     setView('overview', false);
   }
+  if (!on) measure.show();
 }
 
 function useCamera(c) {
@@ -887,8 +917,9 @@ function layoutPlan(name, y) {
   const { group, area } = drawPlan(sets, words, { colors: BLUEPRINT, y, k: roomOnly() ? 0.6 : 1 });
   // how each wall on this floor is built up, beside the plan (a house with section drawings)
   if (sets.length && cfg.sections && !roomOnly() && !twins.length && name !== 'roof' && room.level !== 'crawl') {
-    const d = planDetails(cfg, [name === 'plan2' ? 'second' : 'first', 'inside'], BLUEPRINT, { x: area.x1 + 34, y, z: area.z0 + 20 });
-    group.add(d.group);
+    const d = planDetails(cfg, name === 'plan2' ? [['U', [350, 4], [350, 32]], ['V', [275, 156], [262, 178]]] : [['T', [174, 233], [172, 204]], ['V', [153, 128], [181, 128]]], BLUEPRINT, { x: area.x1 + 34, y, z: area.z0 + 20 });
+    group.add(...d.groups);
+    Object.assign(group.userData, d.groups[0].userData); // its bubbles, and what can be measured
     area.x1 = d.area.x1; area.z1 = Math.max(area.z1, d.area.z1);
   }
   room.drawn = group;
@@ -926,6 +957,7 @@ function setSheet(name, keep = false) {
   const was = keep && { pos: ortho.position.clone(), target: controls.target.clone(), half: ortho.userData.half, zoom: ortho.zoom };
   sheet = name;
   viewName = name;
+  document.body.classList.toggle('on-details', name.startsWith('details')); // (they face no one way: no compass)
   tween = null;
   document.querySelectorAll('[data-sheet]').forEach((b) => b.classList.toggle('active', b.dataset.sheet === name));
   const { H, floor: f } = room.bounds;
@@ -1004,6 +1036,7 @@ function setSheet(name, keep = false) {
   showSheetLayers();
   applyLabelVisibility();
   updateTitleBlock();
+  measure.show();
 }
 
 // sky (or the blueprint paper behind the canvas), fog and the plain ground plate
@@ -1027,6 +1060,8 @@ function sheetTitle(name) {
   if (name === 'roof') return 'Roof plan';
   if (name === 'sectionA') return 'Section A · west to east, looking north';
   if (name === 'sectionB') return 'Section B · north to south, looking east';
+  if (name === 'details1') return 'Details C to M · from Section B';
+  if (name === 'details2') return 'Details N to V · from Section A';
   const side = sheetSide(name);
   if (room?.clip && !room.level) return `Interior elevation · ${capDir(OPPOSITE[side])} wall`;
   return `${name[0].toUpperCase()}${name.slice(1)} elevation · ${capDir(side)}`;
@@ -1043,6 +1078,11 @@ function updateTitleBlock() {
 let scaleKey = '';
 function updateScaleBar() {
   if (!opts.blueprint || !camera.isOrthographicCamera) return;
+  if (sheet.startsWith('details')) { // each detail has a scale of its own, drawn under its title
+    if (scaleKey !== 'details') { scaleKey = 'details'; $('#title-block .tb-bar').style.display = 'none'; $('#title-block .tb-scale-text').textContent = 'Under each title'; }
+    return;
+  }
+  $('#title-block .tb-bar').style.display = '';
   const inPerPx = (ortho.top - ortho.bottom) / ortho.zoom / IN / renderer.domElement.clientHeight;
   const want = (120 * inPerPx) / 12;
   const ft = [1, 2, 4, 5, 10, 20, 25, 50, 100, 200].reduce((b, v) => (Math.abs(Math.log(v / want)) < Math.abs(Math.log(b / want)) ? v : b));
@@ -1246,6 +1286,7 @@ renderer.setAnimationLoop((now) => {
   updateVisibility();
   updateCompass();
   updateScaleBar();
+  if (opts.blueprint) measure.frame();
   if (selected) highlight.setFromObject(selected);
   if (photo.on) { if (!stepPhoto()) renderer.render(scene, camera); return; }
   // ambient occlusion with the Realistic look, except in single-room (clipped) views

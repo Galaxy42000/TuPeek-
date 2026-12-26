@@ -226,6 +226,31 @@ body.blueprint [data-mode="3d"], body:not(.blueprint) [data-mode="bp"] { display
 .bp-hint { display: none; }
 body.blueprint .bp-hint { display: block; }
 body.blueprint .orbit-hint { display: none; }
+body.blueprint.on-details #compass { display: none; }
+/* the Measure tool: its controls, and the dimensions it keeps over the drawing */
+.btn-row.measure { margin-top: 6px; }
+#measure-bar { margin-top: 6px; padding: 8px; border: 1px solid var(--panel-border); border-radius: 8px; }
+#measure-bar[hidden] { display: none; }
+#measure-status { margin: 0 0 6px; font-size: 13px; min-height: 2.5em; }
+#measure-bar .btn-row { align-items: center; }
+#measure-bar button:disabled { opacity: 0.45; cursor: default; }
+#measure-bar label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+body.measuring #viewport canvas { cursor: crosshair; }
+.measure-layer { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; }
+body.blueprint .measure-layer { display: block; }
+.measure-layer line, .measure-layer path { stroke: #ffd65a; stroke-width: 1.6; }
+.measure-layer .ext { stroke-width: 1; opacity: 0.7; }
+.measure-layer text { fill: #ffd65a; stroke: var(--bp-paper); stroke-width: 5px; paint-order: stroke; stroke-linejoin: round; font: 700 13px Inter, system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; }
+.measure-layer .pending { opacity: 0.85; }
+.measure-layer .grip, .measure-layer .hit { fill: transparent; stroke: none; }
+.measure-layer .mark { fill: none; stroke: #ffd65a; stroke-width: 1.8; }
+.measure-layer .mark.free { stroke-width: 1; opacity: 0.7; }
+.measure-layer .mark.set { fill: #ffd65a; }
+.measure-layer .off { display: none; }
+.measure-layer .off circle:not(.hit) { fill: #ffd65a; }
+.measure-layer .off path { stroke: #17365d; stroke-width: 2; stroke-linecap: round; }
+body.measuring .measure-layer .off { display: inline; pointer-events: all; cursor: pointer; }
+body.measuring .measure-layer .grip { pointer-events: all; cursor: move; }
 /* graphic scale bar in the title block: alternate filled and open quarters */
 #title-block .tb-bar {
   display: inline-block; height: 7px; margin-right: 7px; vertical-align: middle;
