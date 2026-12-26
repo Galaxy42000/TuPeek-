@@ -888,7 +888,9 @@ export function buildHouse(cfg, focus) {
     if (it.label !== false) {
       g.updateMatrixWorld(true);
       const c = new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3());
-      label(root, it.label || it.id, c.x, it.kind === 'cornerShower' ? 40 : (it.bottom ?? 0) + (it.height ?? 30) + 3, c.z).userData.owner = g;
+      const l = label(root, it.label || it.id, c.x, it.kind === 'cornerShower' ? 40 : (it.bottom ?? 0) + (it.height ?? 30) + 3, c.z);
+      l.userData.owner = g;
+      if (it.kind === 'awning') l.userData.heights = [l.position.y, it.bottom - 14]; // over it; and under it, clear of its slope mark on the side elevations
     }
   }
 

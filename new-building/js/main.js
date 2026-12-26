@@ -906,6 +906,7 @@ function showSheetLayers() {
   room.root.visible = !onSection(); // (a section is a drawing of its own)
   if (room.env) room.env.visible = opts.env && !onSection();
   const plan = opts.blueprint && PLANS.includes(sheet);
+  for (const l of room.labels) if (l.userData.heights) l.position.y = l.userData.heights[opts.blueprint && ['left', 'right'].includes(sheet) ? 1 : 0];
   for (const name of PLANS) {
     if (!room[name]) continue;
     room[name].group.visible = opts.blueprint && sheet === name;
