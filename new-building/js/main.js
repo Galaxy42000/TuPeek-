@@ -17,6 +17,7 @@ import { gableGeometry } from './roofBuilder.js';
 import { Realism, HAZE } from './realism.js';
 import { drawSection, planDetails } from './sectionDrawing.js';
 import { drawSite } from './siteDrawing.js';
+import { drawSeptic } from './septicDrawing.js';
 import { createMeasure } from './measureTool.js';
 import { buildingHeights, floorHeights, roomHeights, roofSlopes, drawDims, disposeDims, dimsWidth } from './elevationDims.js';
 import { createMaterials } from './materialsPanel.js';
@@ -153,7 +154,7 @@ async function loadRoom(id) {
   if (sheet === 'plan' && built.floor === 2) sheet = 'plan2';
   // the cross sections: on the whole-house views of a version that has them
   // (the site is the same for every version)
-  const whole = !built.clip && !built.level, shown = (s) => whole && (s === 'site' || !!cfg.sections);
+  const whole = !built.clip && !built.level, shown = (s) => whole && (onSite(s) || !!cfg.sections);
   for (const s of SECTIONS) document.querySelector(`[data-sheet="${s}"]`).hidden = !shown(s);
   if (SECTIONS.includes(sheet) && !shown(sheet)) sheet = 'plan';
   $('#outside-btn').hidden = !viewPresets().outside;
@@ -699,7 +700,8 @@ const CUT = 48; // floor plan cut height, inches above the floor
 const PLANS = ['plan', 'plan2']; // first and second floor plans
 const planFloor = (name) => (name === 'plan2' ? room?.cfg.upper?.floor ?? 0 : 0);
 const ELEVATIONS = ['front', 'back', 'left', 'right'];
-const SECTIONS = ['sectionA', 'sectionB', 'details1', 'details2', 'site']; // drawings of their own, not views of the model
+const SECTIONS = ['sectionA', 'sectionB', 'details1', 'details2', 'site', 'septic']; // drawings of their own, not views of the model
+const onSite = (s) => s === 'site' || s === 'septic'; // (the same land for every version)
 const onSection = () => opts.blueprint && SECTIONS.includes(sheet);
 let sheet = 'plan'; // the blueprint sheet showing (kept when blueprint is switched off and on)
 const sheetSide = (name) => { const f = frontSide(); return { front: f, back: OPPOSITE[f], right: RIGHT_OF[f], left: OPPOSITE[RIGHT_OF[f]] }[name]; };
@@ -959,7 +961,7 @@ function setSheet(name, keep = false) {
   const was = keep && { pos: ortho.position.clone(), target: controls.target.clone(), half: ortho.userData.half, zoom: ortho.zoom };
   sheet = name;
   viewName = name;
-  document.body.classList.toggle('on-details', name.startsWith('details') || name === 'site'); // (the details face no one way, and the site's drawings have their own compasses)
+  document.body.classList.toggle('on-details', name.startsWith('details') || onSite(name)); // (the details face no one way, and the site's drawings have their own compasses)
   tween = null;
   document.querySelectorAll('[data-sheet]').forEach((b) => b.classList.toggle('active', b.dataset.sheet === name));
   const { H, floor: f } = room.bounds;
@@ -970,7 +972,7 @@ function setSheet(name, keep = false) {
   clearDrawn();
   updateTitleBlock(); // (the layout below keeps clear of it)
   if (SECTIONS.includes(name)) {
-    const z = 600, { group, area: a } = name === 'site' ? drawSite(BLUEPRINT, z) : drawSection(room.cfg, name, BLUEPRINT, z), fit = (q) => ({ ...q, s: Math.max((a.x1 - a.x0) / (q.x1 - q.x0), (a.y1 - a.y0) / (q.y1 - q.y0)) }), q = freeWindow();
+    const z = 600, { group, area: a } = name === 'site' ? drawSite(BLUEPRINT, z) : name === 'septic' ? drawSeptic(BLUEPRINT, z) : drawSection(room.cfg, name, BLUEPRINT, z), fit = (q) => ({ ...q, s: Math.max((a.x1 - a.x0) / (q.x1 - q.x0), (a.y1 - a.y0) / (q.y1 - q.y0)) }), q = freeWindow();
     // above the title block, or the full height beside it, whichever shows it bigger
     const { W, H, x0, x1, y0, y1, s } = [fit(q), fit({ ...q, y1: q.H - 12, x1: $('#title-block').getBoundingClientRect().left - 12 })].filter((r) => r.s > 0).sort((m, n) => m.s - n.s)[0];
     group.scale.setScalar(IN);
@@ -1064,6 +1066,7 @@ function sheetTitle(name) {
   if (name === 'sectionB') return 'Section B · north to south, looking east';
   if (name === 'details1') return 'Details C to M · from Section B';
   if (name === 'site') return 'Site design · lots 59 and 75, from county maps';
+  if (name === 'septic') return 'Septic · new sand mound, preliminary';
   if (name === 'details2') return 'Details N to W · from Section A and the plans';
   const side = sheetSide(name);
   if (room?.clip && !room.level) return `Interior elevation · ${capDir(OPPOSITE[side])} wall`;
@@ -1075,14 +1078,14 @@ function updateTitleBlock() {
   $('#title-block .tb-name').textContent = $('.brand').textContent;
   $('#title-block .tb-sheet').textContent = entry?.name || '';
   $('#title-block .tb-view').textContent = sheetTitle(sheet);
-  $('#title-block .tb-units').textContent = sheet === 'site' ? 'Feet' : 'Feet and inches';
+  $('#title-block .tb-units').textContent = onSite(sheet) ? 'Feet' : 'Feet and inches';
   $('#title-block .tb-date').textContent = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
 }
 // Graphic scale bar: a round number of feet about 120 pixels long at the current zoom.
 let scaleKey = '';
 function updateScaleBar() {
   if (!opts.blueprint || !camera.isOrthographicCamera) return;
-  if (sheet.startsWith('details') || sheet === 'site') { // each drawing has a scale of its own, under its title
+  if (sheet.startsWith('details') || onSite(sheet)) { // each drawing has a scale of its own, under its title
     if (scaleKey !== 'details') { scaleKey = 'details'; $('#title-block .tb-bar').style.display = 'none'; $('#title-block .tb-scale-text').textContent = 'Under each title'; }
     return;
   }

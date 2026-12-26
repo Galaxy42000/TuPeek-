@@ -1,16 +1,17 @@
 import { Pen, TXT, fmtFt } from './drawingPen.js';
 import SITE from '../rooms/siteMap.js';
+import SEPTIC from '../rooms/septicPlan.js';
 
 // The Site design sheet: the property on the county's map, with its streams, ponds and ground
 // contours, and the part around the house enlarged. Laid out in feet, drawn in sheet inches.
 const PLAN = 0.29, NEAR = 1.1; // sheet inches per foot
-const pairs = (f) => Array.from({ length: f.length / 2 }, (_, i) => [f[2 * i], f[2 * i + 1]]);
-const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
-const feet = (v) => `${Math.round(v)}′`;
-const box = (x, y, w, d, turn) => { const a = (turn * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a); return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [x + (i * w * c - j * d * s) / 2, y + (i * w * s + j * d * c) / 2]); };
+export const pairs = (f) => Array.from({ length: f.length / 2 }, (_, i) => [f[2 * i], f[2 * i + 1]]);
+export const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+export const feet = (v) => `${Math.round(v)}′`;
+export const box = (x, y, w, d, turn) => { const a = (turn * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a); return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [x + (i * w * c - j * d * s) / 2, y + (i * w * s + j * d * c) / 2]); };
 const areaOf = (P) => Math.abs(P.reduce((t, p, i) => { const q = P[(i + 1) % P.length]; return t + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
-const inside = (P, [x, y]) => P.reduce((t, p, i) => { const q = P[(i + 1) % P.length]; return p[1] > y !== q[1] > y && x < ((q[0] - p[0]) * (y - p[1])) / (q[1] - p[1]) + p[0] ? !t : t; }, false);
-const onto = (q, a, b) => { const d = [b[0] - a[0], b[1] - a[1]], L = d[0] ** 2 + d[1] ** 2, t = L ? Math.min(1, Math.max(0, ((q[0] - a[0]) * d[0] + (q[1] - a[1]) * d[1]) / L)) : 0; return [a[0] + d[0] * t, a[1] + d[1] * t]; };
+export const inside = (P, [x, y]) => P.reduce((t, p, i) => { const q = P[(i + 1) % P.length]; return p[1] > y !== q[1] > y && x < ((q[0] - p[0]) * (y - p[1])) / (q[1] - p[1]) + p[0] ? !t : t; }, false);
+export const onto = (q, a, b) => { const d = [b[0] - a[0], b[1] - a[1]], L = d[0] ** 2 + d[1] ** 2, t = L ? Math.min(1, Math.max(0, ((q[0] - a[0]) * d[0] + (q[1] - a[1]) * d[1]) / L)) : 0; return [a[0] + d[0] * t, a[1] + d[1] * t]; };
 
 // what of a line, or a shape, lies in a window
 function clipSeg(a, b, w) {
@@ -43,25 +44,43 @@ function middle(P, clear = []) {
   return best;
 }
 
-const LOTS = SITE.lots.map(([block, lot, acres, f]) => ({ block, lot, acres, P: pairs(f), mine: SITE.subject.some(([b, l]) => b === block && l === lot) }));
-const MINE = LOTS.filter((l) => l.mine);
-const STREAMS = SITE.streams.map(pairs), HIDDEN = SITE.hidden.map(pairs), PONDS = SITE.ponds.map(pairs), CONTOURS = SITE.contours.map(([c, f]) => [c, pairs(f)]);
+export const LOTS = SITE.lots.map(([block, lot, acres, f]) => ({ block, lot, acres, P: pairs(f), mine: SITE.subject.some(([b, l]) => b === block && l === lot) }));
+export const MINE = LOTS.filter((l) => l.mine);
+export const STREAMS = SITE.streams.map(pairs), HIDDEN = SITE.hidden.map(pairs), PONDS = SITE.ponds.map(pairs), CONTOURS = SITE.contours.map(([c, f]) => [c, pairs(f)]);
 const near = (a, b) => dist(a, b) < 1;
-const sides = (P) => P.map((p, i) => [p, P[(i + 1) % P.length]]);
+export const sides = (P) => P.map((p, i) => [p, P[(i + 1) % P.length]]);
 // the line between the two lots is inside the property; the rest is its edge
-const SHARED = sides(MINE[0].P).filter(([a, b]) => MINE[1].P.some((q) => near(q, a)) && MINE[1].P.some((q) => near(q, b)));
-const EDGE = MINE.flatMap((l) => sides(l.P)).filter(([a, b]) => !SHARED.some(([p, q]) => (near(a, p) && near(b, q)) || (near(a, q) && near(b, p))));
+export const SHARED = sides(MINE[0].P).filter(([a, b]) => MINE[1].P.some((q) => near(q, a)) && MINE[1].P.some((q) => near(q, b)));
+export const EDGE = MINE.flatMap((l) => sides(l.P)).filter(([a, b]) => !SHARED.some(([p, q]) => (near(a, p) && near(b, q)) || (near(a, q) && near(b, p))));
 // a place given from the house: feet east of its west wall and north of its north wall
-const fromHouse = (east, north) => { const { x, y, w, d, turn } = SITE.house, a = (turn * Math.PI) / 180, i = east - w / 2, j = north + d / 2; return [x + i * Math.cos(a) - j * Math.sin(a), y + i * Math.sin(a) + j * Math.cos(a)]; };
-const WELL = fromHouse(SITE.well.east, SITE.well.north);
-const HOUSE = box(SITE.house.x, SITE.house.y, SITE.house.w, SITE.house.d, SITE.house.turn);
+export const fromHouse = (east, north) => { const { x, y, w, d, turn } = SITE.house, a = (turn * Math.PI) / 180, i = east - w / 2, j = north + d / 2; return [x + i * Math.cos(a) - j * Math.sin(a), y + i * Math.sin(a) + j * Math.cos(a)]; };
+export const WELL = fromHouse(SITE.well.east, SITE.well.north);
+export const HOUSE = box(SITE.house.x, SITE.house.y, SITE.house.w, SITE.house.d, SITE.house.turn);
 
-function draw(p, w, s, ox, oy, close) {
+// a sand mound: its toe, with short strokes down the slope, and the bed of stone inside it
+export const bedOf = (k, l = SEPTIC.bed.l) => box(k.x, k.y, l, SEPTIC.bed.w, k.turn);
+export const toeOf = (k) => box(k.x, k.y, SEPTIC.bed.l + 2 * SEPTIC.berm, SEPTIC.bed.w + 2 * SEPTIC.berm, k.turn);
+export function mound(p, k, close) {
+  const T = toeOf(k), B = bedOf(k);
+  p.cut(T, null, close ? 0.8 : 0.5);
+  if (close) sides(T).forEach(([a, b]) => {
+    const n = Math.round(dist(a, b) / 3), c = [k.x, k.y];
+    for (let i = 1; i < n; i++) {
+      const q = [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n], u = [-(b[1] - a[1]) / dist(a, b), (b[0] - a[0]) / dist(a, b)], s = (c[0] - q[0]) * u[0] + (c[1] - q[1]) * u[1] > 0 ? 1 : -1, L = i % 2 ? 2 : 4;
+      p.raw('light', p.p(q), p.p([q[0] + u[0] * s * L, q[1] + u[1] * s * L]));
+    }
+  });
+  p.cut(B, null, close ? 1.1 : 0.5);
+  p.hatch(B, 45, close ? 3 : 1.4, 'thin');
+}
+
+export function draw(p, w, s, ox, oy, close, { mounds = true, under = null } = {}) {
   p.view(s, ox - w.x0 * s, oy - w.y0 * s);
   const at = (q) => p.p(q), segs = (pts, put) => { for (let i = 1; i < pts.length; i++) { const c = clipSeg(pts[i - 1], pts[i], w); if (c) put(...c); } };
   const flat = (P, color) => { const c = clipShape(P, w); if (c.length > 2) p.tints.push({ pts: c.map(at), color }); };
   for (const l of MINE) flat(l.P, 'land');
   for (const P of PONDS) flat(P, 'pond');
+  under?.();
   // contours, each with its elevation along it
   const said = [];
   for (const [c, line] of CONTOURS) {
@@ -97,9 +116,10 @@ function draw(p, w, s, ox, oy, close) {
   // the property's edge and buildings
   for (const [a, b] of SHARED) segs([a, b], (q, r) => { p.dashed('thin', q, r, 7, 3); p.snap(at(q), at(r)); });
   for (const [a, b] of EDGE) segs([a, b], (q, r) => p.metal([q, r], close ? 2 : 1.8));
-  for (const f of SITE.outbuildings) p.cut(pairs(f), null, close ? 0.7 : 0.4);
+  for (const f of SITE.outbuildings) if (pairs(f).every((q) => q[0] > w.x0 && q[0] < w.x1 && q[1] > w.y0 && q[1] < w.y1)) p.cut(pairs(f), null, close ? 0.7 : 0.4);
   p.cut(HOUSE, null, close ? 1.4 : 0.8);
   p.hatch(HOUSE, 45, close ? 4 : 1.6, 'thin');
+  if (mounds) SEPTIC.spots.forEach((k, i) => (close && i ? null : mound(p, k, close)));
   // the well: a ring with a dot in it
   { const [x, y] = p.p(WELL), r = close ? 3.4 : 2.2, on = (k) => [x + r * Math.cos((k * Math.PI) / 12), y + r * Math.sin((k * Math.PI) / 12)], ring = Array.from({ length: 24 }, (_, k) => on(k));
     p.fills.push(ring);
@@ -112,7 +132,7 @@ function draw(p, w, s, ox, oy, close) {
 }
 
 // a dimension between two points, its figure in the middle of the line
-function span(p, a, b, str, { t = 0.5, size = TXT.dim, bold = false } = {}) {
+export function span(p, a, b, str, { t = 0.5, size = TXT.dim, bold = false } = {}) {
   const [u, v] = [p.p(a), p.p(b)], L = dist(u, v), d = [(v[0] - u[0]) / L, (v[1] - u[1]) / L];
   p.raw('thin', u, v);
   for (const q of [u, v]) p.raw('thin', [q[0] - d[0] * 0.1 - (d[0] - d[1]) * 2.4, q[1] - (d[1] + d[0]) * 2.4], [q[0] + (d[0] - d[1]) * 2.4, q[1] + (d[1] + d[0]) * 2.4]);
@@ -134,7 +154,7 @@ function toHouse(lines) {
   for (const [a, b] of lines) { for (const h of HOUSE) put(h, onto(h, a, b)); for (const [g, h] of sides(HOUSE)) for (const q of [a, b]) put(onto(q, g, h), q); }
   return best;
 }
-function scaleBar(p, [x, y], s, step, n) {
+export function scaleBar(p, [x, y], s, step, n) {
   for (let i = 0; i < n; i++) {
     const a = [x + i * step * s, y], b = [x + (i + 1) * step * s, y + 4];
     for (const [q, r] of [[a, [b[0], a[1]]], [[b[0], a[1]], b], [b, [a[0], b[1]]], [[a[0], b[1]], a]]) p.raw('thin', q, r);
@@ -145,7 +165,7 @@ function scaleBar(p, [x, y], s, step, n) {
 
 // A compass on a site drawing, centered at a sheet position and `r` in radius. The map's grid is
 // straight up the sheet; true north lies a little west of it.
-function compass(p, [x, y], r) {
+export function compass(p, [x, y], r) {
   const t = (SITE.trueNorth * Math.PI) / 180, at = (deg, d) => { const a = t + ((90 - deg) * Math.PI) / 180; return [x + d * Math.cos(a), y + d * Math.sin(a)]; };
   p.fills.push(Array.from({ length: 36 }, (_, i) => at(i * 10, r * 1.62)));
   for (let i = 0; i < 48; i++) p.raw('thin', at(i * 7.5, r), at((i + 1) * 7.5, r));
@@ -177,7 +197,7 @@ export function drawSite(colors, z) {
   }
   const [a59, a75] = ['59', '75'].map((k) => MINE.find((l) => l.lot === k));
   p.say(['G4 1 59', `${a59.acres} ac`], [735, 1640], 9, { bold: true });
-  p.note(['G4 1 75', `${a75.acres} ac`], [1100, 915], [-70, -40], 6);
+  p.note(['G4 1 75', `${a75.acres} ac`], [1165, 921], [-72, -40], 6);
   for (const r of SITE.roads) p.text(r.name, p.p([r.x, r.y]), 5.5, { turn: (r.turn * Math.PI) / 180 });
   // the length of each side; ones in line with each other as one
   const runs = [];
@@ -191,13 +211,15 @@ export function drawSite(colors, z) {
   }
   p.note('HOUSE', HOUSE[1], [62, 26], 6);
   p.note('WELL', WELL, [-40, 24], 6);
+  p.note('SEPTIC MOUND', [1097, 940], [-88, -8], 6);
+  p.note(['BACKUP SPOT', 'FOR THE MOUND'], [SEPTIC.spots[1].x, SEPTIC.spots[1].y], [-44, 22], 5);
   p.title('SITE PLAN', `Lots 59 and 75 together: ${(a59.acres + a75.acres).toFixed(2)} ac by the county's figures`, [0, -20]);
   scaleBar(p, [W - 600 * PLAN - 14, -22], PLAN, 100, 6);
   compass(p, [W - 40, H - 42], 23);
 
   // ---------- around the house, enlarged ----------
   draw(p, m, NEAR, X, ny, true);
-  for (const c of SITE.checks) span(p, c.from, c.to, feet(dist(c.from, c.to)), { size: 8, bold: true, t: c.wrote === 250 ? 0.18 : 0.42 });
+  for (const c of SITE.checks) span(p, c.from, c.to, feet(dist(c.from, c.to)), { size: 8, bold: true, t: c.wrote === 250 ? 0.18 : 0.72 });
   const all = [...STREAMS, ...HIDDEN].flatMap((l) => l.slice(1).map((q, i) => [l[i], q])), front = EDGE.filter(([a, b]) => [a, b].every((q) => a75.P.some((r) => near(q, r))));
   const flat = front.filter(([a, b]) => Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]));
   for (const [lines, t] of [[SHARED, 0.5], [flat, 0.36], [all, 0.5]]) { const k = toHouse(lines); span(p, k.a, k.b, feet(k.L), { t, size: 5.5 }); }
@@ -211,6 +233,7 @@ export function drawSite(colors, z) {
     span(p, beside, WELL, feet(SITE.well.east), { size: 5.5 }); }
   p.note('WELL HEAD', WELL, [30, 14], 5.5);
   compass(p, [X + (m.x1 - m.x0) * NEAR - 38, H - 40], 21);
+  p.note(['NEW SEPTIC MOUND', '(SEE THE SEPTIC SHEET)'], [1088, 922], [-34, -30], 5.5);
   p.note('GARAGE', [1279, 1148], [30, 12], 5.5);
   p.note(['STORAGE TRAILER', '(ON WHEELS)'], [1251, 1147], [-24, 14], 5.5);
   p.note(['DRIVE, TO DELPS RD', 'ACROSS LOT 8'], [1262, 874], [32, 3], 5.5);
