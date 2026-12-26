@@ -1158,12 +1158,51 @@ function stepPhoto() {
 }
 $('#photo-btn').addEventListener('click', startPhoto);
 $('#photo-close').addEventListener('click', stopPhoto);
-$('#photo-save').addEventListener('click', () => {
-  const a = document.createElement('a');
-  a.download = `${(document.title.split(' · ')[0] || 'render').replace(/[^\w .-]+/g, '')} - photo render.png`;
-  a.href = renderer.domElement.toDataURL('image/png');
-  a.click();
+// Save the picture. On claude.ai a page can't start a download itself: the file goes through
+// its `downloads` feature, which may ask first. Where that can't be used, the picture is shown
+// on its own, to be saved from the browser's menu. Anywhere else it is an ordinary download.
+$('#photo-save').addEventListener('click', async () => {
+  const button = $('#photo-save'), filename = `${(document.title.split(' · ')[0] || 'render').replace(/[^\w .-]+/g, '')} - photo render.png`;
+  if (button.dataset.busy) return;
+  button.dataset.busy = '1';
+  const say = (t, ms = 3000) => { button.textContent = t; if (ms) setTimeout(() => { button.textContent = 'Save image'; }, ms); };
+  try {
+    const data = await new Promise((done, fail) => renderer.domElement.toBlob((b) => (b ? done(b) : fail(new Error('no picture'))), 'image/png'));
+    if (window.claude?.use) {
+      say('Saving…', 0);
+      const downloads = await window.claude.use('downloads').catch(() => null);
+      if (!downloads) { say('Save image', 0); showPicture(data); return; }
+      try {
+        await downloads.save({ filename, data });
+        say('Saved');
+      } catch (err) {
+        if (err?.code === 'declined') say('Not saved');
+        else if (err?.code === 'rate_limited') say('Busy, try again');
+        else { say('Save image', 0); showPicture(data); }
+      }
+      return;
+    }
+    const a = Object.assign(document.createElement('a'), { download: filename, href: URL.createObjectURL(data) });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    say('Saved');
+  } catch (err) {
+    console.error(err);
+    say('Could not save');
+  } finally {
+    delete button.dataset.busy;
+  }
 });
+function showPicture(blob) {
+  const box = Object.assign(document.createElement('div'), { id: 'photo-copy' }), img = Object.assign(new Image(), { alt: 'Photo render of the house' }), bar = document.createElement('p'), close = Object.assign(document.createElement('button'), { textContent: 'Close' });
+  bar.append('Right-click the picture (or press and hold it on a phone) and choose Save image. ', close);
+  const read = new FileReader();
+  read.onload = () => { img.src = read.result; };
+  read.readAsDataURL(blob);
+  close.addEventListener('click', () => box.remove());
+  box.append(bar, img);
+  document.body.append(box);
+}
 controls.addEventListener('start', () => { if (photo.on) stopPhoto(); });
 // moving the camera by hand leaves the named view behind
 controls.addEventListener('start', () => { if (!opts.blueprint && viewName !== 'custom') viewName = 'custom'; });

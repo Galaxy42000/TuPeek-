@@ -241,6 +241,10 @@ body.blueprint .orbit-hint { display: none; }
 }
 #photo-bar[hidden] { display: none; }
 body.photo .label-layer { display: none; }
+/* the picture on its own, where the page can't save it itself */
+#photo-copy { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px; background: rgba(15, 20, 26, 0.92); color: #fff; font-size: 14px; }
+#photo-copy img { max-width: 100%; max-height: calc(100vh - 80px); object-fit: contain; }
+#photo-copy p { margin: 0; text-align: center; }
 
 /* ---------- Materials list (the Materials checkbox, js/materialsPanel.js) ---------- */
 :root { --mat-bg: rgba(255, 255, 255, 0.97); --mat-bar: #257de0; --mat-line: rgba(20, 30, 40, 0.14); }
