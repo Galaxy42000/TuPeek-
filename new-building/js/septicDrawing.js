@@ -6,18 +6,18 @@ import S from '../rooms/septicPlan.js';
 // The Septic sheet: where a sand mound can go once every setback is kept, the one drawn, a
 // backup spot, and a cross section of the mound.
 const PLAN = 1.9, BOTH = 0.62, SEC = 1.2; // sheet inches per foot, per foot, per inch
-const lines = [...SITE.streams, ...SITE.hidden].map(pairs).flatMap((l) => l.slice(1).map((q, i) => [l[i], q]));
+export const lines = [...SITE.streams, ...SITE.hidden].map(pairs).flatMap((l) => l.slice(1).map((q, i) => [l[i], q]));
 const drive = pairs(SITE.drive.line).slice(1).map((q, i) => [pairs(SITE.drive.line)[i], q]);
-const to = (q, segs) => segs.reduce((m, [a, b]) => Math.min(m, dist(q, onto(q, a, b))), Infinity);
+export const to = (q, segs) => segs.reduce((m, [a, b]) => Math.min(m, dist(q, onto(q, a, b))), Infinity);
 const home = sides(HOUSE);
 // how far a point is from each thing it has to keep clear of
 const away = (q) => ({ stream: to(q, lines), well: dist(q, WELL), line: to(q, EDGE), drive: Math.max(0, to(q, drive) - SITE.drive.width / 2), house: inside(HOUSE, q) ? 0 : to(q, home) });
-const round = (P) => sides(P).flatMap(([a, b]) => Array.from({ length: 41 }, (_, i) => [a[0] + ((b[0] - a[0]) * i) / 40, a[1] + ((b[1] - a[1]) * i) / 40]));
-const nearest = (shapes) => shapes.flatMap(round).map(away).reduce((m, d) => Object.fromEntries(Object.keys(d).map((k) => [k, Math.min(d[k], m[k] ?? Infinity)])), {});
+export const round = (P) => sides(P).flatMap(([a, b]) => Array.from({ length: 41 }, (_, i) => [a[0] + ((b[0] - a[0]) * i) / 40, a[1] + ((b[1] - a[1]) * i) / 40]));
+export const nearest = (shapes) => shapes.flatMap(round).map(away).reduce((m, d) => Object.fromEntries(Object.keys(d).map((k) => [k, Math.min(d[k], m[k] ?? Infinity)])), {});
 const fits = (q) => { if (!MINE.some((l) => inside(l.P, q))) return false; const d = away(q); return Object.keys(S.needs).every((k) => d[k] >= S.needs[k]); };
 
 // the ground in a window that every setback leaves, in rows a foot deep
-function zone(p, w, step) {
+export function zone(p, w, step) {
   for (let y = w.y0; y < w.y1; y += step) {
     let from = null;
     for (let x = w.x0; x <= w.x1; x += step) {
@@ -27,7 +27,7 @@ function zone(p, w, step) {
     }
   }
 }
-const dash = (p, pts, on = 5, off = 2.5) => pts.slice(1).forEach((q, i) => p.dashed('thin', pts[i], q, on, off));
+export const dash = (p, pts, on = 5, off = 2.5) => pts.slice(1).forEach((q, i) => p.dashed('thin', pts[i], q, on, off));
 const pipe = (p, pts, w = 1.3) => pts.slice(1).forEach((q, i) => p.metal([pts[i], q], w));
 
 export function drawSeptic(colors, z) {
@@ -47,16 +47,17 @@ export function drawSeptic(colors, z) {
   dash(p, [...bedOf(one, S.bed.longest), bedOf(one, S.bed.longest)[0]], 3, 2);
   // house sewer, tanks and the pressure line
   pipe(p, [fromHouse(...S.sewer), fromHouse(S.sewer[0], S.tanks[0].north + 2.5)]);
-  pipe(p, [fromHouse(14.5, S.tanks[0].north), fromHouse(11, S.tanks[1].north)]);
-  dash(p, [fromHouse(5, S.tanks[1].north), ...S.mains[0]], 6, 2);
+  pipe(p, [fromHouse(15.5, S.tanks[0].north), fromHouse(12, S.tanks[1].north)]);
+  dash(p, [fromHouse(6, S.tanks[1].north), ...S.mains[0]], 6, 2);
   for (const t of tanks) p.cut(t, null, 1);
+  { const { x0, x1, roof } = S.porch; dash(p, [[x0, -20], [x0, roof], [x1, roof], [x1, -20]].map((q) => fromHouse(...q)), 3, 2); }
   const bed = bedOf(one), close = (segs) => { let b = { L: Infinity }; for (const h of round(bed)) for (const [c, d] of segs) { const q = onto(h, c, d), L = dist(h, q); if (L < b.L) b = { L, a: h, b: q }; } return b; };
   { const west = lines.filter(([a]) => a[0] < 1090), south = lines.filter(([a]) => a[0] > 1130);
     for (const [segs, t] of [[west, 0.55], [south, 0.62], [[[WELL, WELL]], 0.34], [EDGE, 0.5]]) { const k = close(segs); span(p, k.a, k.b, feet(Math.floor(k.L)), { t, size: 7, bold: true }); } }
   p.note(['BED OF STONE, 10′ × 60′', '(DASHED: ROOM FOR 90′ IF THE', 'SOIL DRAINS SLOWLY)'], [1106, 918], [62, -22], 5.5);
   p.note(['TOE OF THE MOUND,', "ABOUT 29′ × 79′"], toeOf(one)[2], [-60, 34], 5.5);
-  p.note(S.tanks[0].name, fromHouse(22, -37), [62, -14], 5.5);
-  p.note(S.tanks[1].name, fromHouse(7, -38), [22, -42], 5.5);
+  p.note(S.tanks[0].name, fromHouse(22, -41), [60, -12], 5.5);
+  p.note(S.tanks[1].name, fromHouse(8, -42), [22, -38], 5.5);
   p.note(['EXISTING SEWER OUT', 'THE SOUTH WALL'], fromHouse(20, -27), [58, 6], 5.5);
   p.note(['PRESSURE LINE, IN A', 'SLEEVE UNDER THE DRIVE'], [1150, 978], [30, -26], 5.5);
   p.note('WELL HEAD', WELL, [26, 12], 5.5);
@@ -70,7 +71,7 @@ export function drawSeptic(colors, z) {
   // ---------- both spots ----------
   const v = { x0: 780, y0: 880, x1: 1300, y1: 1300 }, vh = (v.y1 - v.y0) * BOTH, vy = H - vh, vw = (v.x1 - v.x0) * BOTH;
   draw(p, v, BOTH, X, vy, false, { under: () => zone(p, v, 2) });
-  dash(p, [fromHouse(5, S.tanks[1].north), ...S.mains[1]], 4, 2);
+  dash(p, [fromHouse(6, S.tanks[1].north), ...S.mains[1]], 4, 2);
   p.note(['SPOT 1', 'ANDOVER SOIL'], [one.x, one.y], [-46, 8], 5.5);
   p.note(['SPOT 2 (BACKUP)', 'BUCHANAN SOIL'], [two.x, two.y], [12, 46], 5.5);
   p.note('HOUSE', HOUSE[2], [2, 9], 5);

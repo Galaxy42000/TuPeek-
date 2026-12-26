@@ -19,9 +19,10 @@ export default {
   ],
   // from the house's block walls: feet east of the west wall and north of the north wall
   sewer: [20, -20], // where the existing sewer leaves the south wall
+  porch: { x0: 1, x1: 39, roof: -27.8, posts: -26 }, // the new porch along the south wall, which the tanks keep 10′ from too
   tanks: [
-    { name: ['SEPTIC TANK,', '900 GAL MINIMUM'], east: 19, north: -36.5, w: 9, d: 5 },
-    { name: ['PUMP TANK'], east: 8, north: -36.5, w: 6, d: 5 },
+    { name: ['SEPTIC TANK,', '900 GAL MINIMUM'], east: 20, north: -40.5, w: 9, d: 5 },
+    { name: ['PUMP TANK'], east: 9, north: -40.5, w: 6, d: 5 },
   ],
   mains: [[[1168, 992], [1127, 958]], [[1168, 1010], [1105, 1050], [985, 1150], [945, 1195]]], // the pressure lines on from the pump tank
   // the mound's section, inches: sand for ground whose limiting zone is 20″ down, the least the state allows

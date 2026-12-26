@@ -23,7 +23,7 @@ function clipSeg(a, b, w) {
   }
   return s < t ? [[a[0] + d[0] * s, a[1] + d[1] * s], [a[0] + d[0] * t, a[1] + d[1] * t]] : null;
 }
-function clipShape(P, w) {
+export function clipShape(P, w) {
   for (const [k, v, up] of [[0, w.x0, 1], [0, w.x1, -1], [1, w.y0, 1], [1, w.y1, -1]]) {
     const out = [], ok = (p) => (p[k] - v) * up >= 0;
     P.forEach((p, i) => { const q = P[(i + 1) % P.length]; if (ok(p)) out.push(p); if (ok(p) !== ok(q)) { const t = (v - p[k]) / (q[k] - p[k]); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } });
@@ -32,7 +32,7 @@ function clipShape(P, w) {
   return P;
 }
 // the roomiest spot in a shape, for its name
-function middle(P, clear = []) {
+export function middle(P, clear = []) {
   const xs = P.map((p) => p[0]), ys = P.map((p) => p[1]), lo = [Math.min(...xs), Math.min(...ys)], hi = [Math.max(...xs), Math.max(...ys)];
   let best = { r: 0 };
   for (let i = 1; i < 30; i++) for (let j = 1; j < 30; j++) {
