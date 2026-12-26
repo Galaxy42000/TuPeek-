@@ -71,6 +71,8 @@ lineInside(v12);
   for (const w of U.walls) for (const o of w.openings || []) {
     if (o.type === 'screen' && !o.shape) { o.height = 90 - o.bottom; w.notes = 'Screened: a 36″ wall (the guard) with insect screen above it, between posts, up to 7′-6″: about 5″ under the soffit.'; }
   }
+  // so do the tall windows under the eaves (6″ shorter than version 9's, from the top)
+  for (const w of U.walls) for (const o of w.openings || []) if (['U1', 'U2', 'U4', 'U9'].includes(o.id)) o.height = 90 - o.bottom;
   // U11 stands 5½″ further north than in version 9: clear of the post under the ridge beam, with
   // its own studs beside it (the 4½″ between it and U6 is two jack studs and a shared king stud)
   const u11 = U.walls.find((w) => w.id === 'East wall (2nd floor)').openings.find((o) => o.id === 'U11');

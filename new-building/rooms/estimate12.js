@@ -425,9 +425,9 @@ export default {
      "unit": "sheet",
      "price": 29,
      "basis": "My estimate",
-     "measured": 38.5,
+     "measured": 38.7,
      "waste": 0.12,
-     "note": "1,232 sq ft, from the top of the block up"
+     "note": "1,239 sq ft, from the top of the block up"
     },
     {
      "id": "second-floor-w-roof-sheathing-5-8-plywood-4-8",
@@ -481,11 +481,11 @@ export default {
      "product": "",
      "by": "",
      "marks": [],
-     "qty": 1849,
+     "qty": 1857,
      "unit": "sq ft",
      "price": 0.28,
      "basis": "My estimate",
-     "measured": 1607.6,
+     "measured": 1614.6,
      "waste": 0.15,
      "note": ""
     }
@@ -678,13 +678,13 @@ export default {
      "product": "",
      "by": "",
      "marks": [],
-     "qty": 1801,
+     "qty": 1809,
      "unit": "sq ft",
      "price": 2.75,
      "basis": "My estimate",
-     "measured": 1607.6,
+     "measured": 1614.6,
      "waste": 0.12,
-     "note": "1,232 sq ft outside and 376 sq ft inside the patio. No price for the material alone was found; guides give about $4 to $10 a sq ft with labor. Darker colors cost more"
+     "note": "1,239 sq ft outside and 376 sq ft inside the patio. No price for the material alone was found; guides give about $4 to $10 a sq ft with labor. Darker colors cost more"
     },
     {
      "id": "vinyl-siding-vinyl-corners-j-channel-and-starter-strip",
@@ -785,22 +785,38 @@ export default {
      "product": "Forgent Series casement pair, Midnight outside",
      "by": "you",
      "marks": [
-      "U1",
-      "U2",
       "U6",
       "U11"
      ],
-     "qty": 4,
+     "qty": 2,
      "unit": "each",
      "price": 1800,
      "basis": "My estimate",
-     "measured": 4,
+     "measured": 2,
      "waste": 0,
-     "note": "U1, U2, U6, U11: the upstairs bedroom. They have to open wide enough to climb out of"
+     "note": "U6, U11: the upstairs bedroom, east side"
     },
     {
-     "id": "windows-and-ou-windows-36-60",
-     "name": "Windows, 36″ × 60″",
+     "id": "windows-and-ou-windows-48-66",
+     "name": "Windows, 48″ × 66″",
+     "brand": "Kolbe",
+     "product": "Forgent Series casement pair, Midnight outside",
+     "by": "you",
+     "marks": [
+      "U1",
+      "U2"
+     ],
+     "qty": 2,
+     "unit": "each",
+     "price": 1700,
+     "basis": "My estimate",
+     "measured": 2,
+     "waste": 0,
+     "note": "U1, U2: the upstairs bedroom, north side. They have to open wide enough to climb out of"
+    },
+    {
+     "id": "windows-and-ou-windows-36-54",
+     "name": "Windows, 36″ × 54″",
      "brand": "Kolbe",
      "product": "Forgent Series double hung, Midnight outside",
      "by": "you",
@@ -810,7 +826,7 @@ export default {
      ],
      "qty": 2,
      "unit": "each",
-     "price": 1250,
+     "price": 1175,
      "basis": "My estimate",
      "measured": 2,
      "waste": 0,
@@ -1624,11 +1640,11 @@ export default {
      "product": "",
      "by": "",
      "marks": [],
-     "qty": 1246,
+     "qty": 1254,
      "unit": "sq ft",
      "price": 1.05,
      "basis": "My estimate",
-     "measured": 1153.3,
+     "measured": 1160.3,
      "waste": 0.08,
      "note": "Second-floor outside walls, the short wall on the block and the edge of the floor"
     },
@@ -1710,9 +1726,9 @@ export default {
      "unit": "sheet",
      "price": 17.5,
      "basis": "My estimate",
-     "measured": 141.5,
+     "measured": 141.7,
      "waste": 0.12,
-     "note": "4,527 sq ft. Moisture-resistant in the baths"
+     "note": "4,534 sq ft. Moisture-resistant in the baths"
     },
     {
      "id": "inside-walls-d-joint-compound-tape-corner-bead-screws",
@@ -1721,11 +1737,11 @@ export default {
      "product": "",
      "by": "",
      "marks": [],
-     "qty": 4528,
+     "qty": 4535,
      "unit": "sq ft",
      "price": 0.16,
      "basis": "My estimate",
-     "measured": 4527.1,
+     "measured": 4534.1,
      "waste": 0,
      "note": ""
     },
@@ -1736,11 +1752,11 @@ export default {
      "product": "",
      "by": "",
      "marks": [],
-     "qty": 4754,
+     "qty": 4761,
      "unit": "sq ft",
      "price": 0.22,
      "basis": "My estimate",
-     "measured": 4527.1,
+     "measured": 4534.1,
      "waste": 0.05,
      "note": "One coat primer, two coats paint"
     },

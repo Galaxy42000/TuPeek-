@@ -262,16 +262,17 @@ export function buildInsulation(root, cfg, { tag, label, M, Y, detail }) {
     const upTo = (k) => ops.filter((o) => o.start < k).map((o) => ({ ...o, width: Math.min(o.width, k - o.start) }));
     add(put(blockFraming(M.cmuBlock, kb, t, cfg.blockTop ?? H, upTo(kb), null, FT)), { part: 'block', id: `${w.id} (block)`, type: 'Concrete block wall, bare outside', depth: t, materials: ['cmuBare'], notes: LN ? 'Bare outside, insulated inside.' : 'No insulation, inside or out.' });
     if (LN) {
-      const lo = ns ? t : 0, hi = L - lo, CH = cfg.ceilingHeight ?? 108, holes = ops.map((o) => [o.start, o.start + o.width, o.bottom, o.bottom + o.height]);
+      const lo = ns ? t : 0, hi = L - lo, CH = cfg.ceilingHeight ?? 108, foot = cfg.slabWork?.top ?? 0; // the foam and strips stand on the slab, under the finished floor
+      const holes = ops.map((o) => [o.start, o.start + o.width, o.bottom || foot, o.bottom + o.height]);
       const list = [];
-      for (let y = 0; y < CH; y += 48) for (let x = lo - (y % 96 ? 48 : 0); x < Math.min(hi, kf); x += 96) { const a = Math.max(lo, x), b = Math.min(x + 95.8, hi, kf); if (b - a > 0.2) list.push(...cutAll([[a, b, y, Math.min(y + 47.8, CH)]], holes)); }
+      for (let y = foot; y < CH; y += 48) for (let x = lo - (Math.round(y / 48) % 2 ? 48 : 0); x < Math.min(hi, kf); x += 96) { const a = Math.max(lo, x), b = Math.min(x + 95.8, hi, kf); if (b - a > 0.2) list.push(...cutAll([[a, b, y, Math.min(y + 47.8, CH)]], holes)); }
       add(put(boxes(list.map(([a, b, y0, y1]) => [a, y0, 0.05, b, y1, LN.depth]), COLORS.foam1)), { part: 'foam', id: `${w.id} (foam, inside)`, type: '2. Rigid foam, inside the block', depth: LN.depth, materials: ['insideFoam'], notes: '2″ foil-faced polyiso boards, 4′ × 8′, about R-13, tight to the block, every seam and edge taped and sealed.' });
       const strips = [];
-      for (let x = lo + 0.5; x < Math.min(hi, ks) - 2.5; x += 16) strips.push(...cutAll([[x, x + 2.5, 0, CH]], holes));
+      for (let x = lo + 0.5; x < Math.min(hi, ks) - 2.5; x += 16) strips.push(...cutAll([[x, x + 2.5, foot, CH]], holes));
       for (const [a, b, y0, y1] of holes) if (b < ks) strips.push([a - 2.5, b + 2.5, y1, Math.min(CH, y1 + 2.5)], ...(y0 > 0 ? [[a - 2.5, b + 2.5, y0 - 2.5, y0]] : []));
       add(put(boxes(strips.map(([a, b, y0, y1]) => [a, y0, LN.depth + 0.02, b, y1, LN.depth + LN.strap]), COLORS.strip)), { part: 'strips', id: `${w.id} (strips, inside)`, type: '3. 1×3 strips at 16″', depth: LN.strap, materials: ['insideFoam'], notes: 'Screwed through the foam into the block, with more round each opening.' });
       const z0 = LN.depth + LN.strap;
-      add(put(boxes(cutAll([[lo, hi, 0, CH]], holes).map(([a, b, y0, y1]) => [a, y0, z0 + 0.02, b, y1, z0 + LN.board]), '#e9e7e1', { edges: false })), { part: 'board', id: `${w.id} (drywall)`, type: '4. Drywall, ½″', depth: LN.board, materials: ['insideFoam'], notes: 'Screwed to the strips. It also protects the foam from fire, which the code requires.' });
+      add(put(boxes(cutAll([[lo, hi, foot + 0.5, CH]], holes).map(([a, b, y0, y1]) => [a, y0, z0 + 0.02, b, y1, z0 + LN.board]), '#e9e7e1', { edges: false })), { part: 'board', id: `${w.id} (drywall)`, type: '4. Drywall, ½″', depth: LN.board, materials: ['insideFoam'], notes: 'Screwed to the strips, held ½″ up off the slab so it cannot soak up damp. It also protects the foam from fire, which the code requires.' });
     }
     if (!cfg.blockTop) return;
     add(put(blockTopFraming(framingMaterial(), L, cfg.blockTop, y1, -t)), { part: 'block', id: `${w.id} (framing on the block)`, type: 'Short framed wall on the block', depth: 7.25, materials: ['blockTopWall'] });
@@ -282,6 +283,11 @@ export function buildInsulation(root, cfg, { tag, label, M, Y, detail }) {
   const open = { foam1: -1e4, foam2: -1e4, strips: -1e4, ...(siding ? { cross: -1e4 } : {}) }; // the other walls: up to the strips
   if (bareBlock) {
     outside.forEach(bareWall);
+    const sl = cfg.slabWork; // the slab the foam stands on: the block runs on down past it to the footing
+    if (sl) {
+      add(boxes([[sl.x0 + 0.05, sl.top - sl.t, sl.z0 + 0.05, sl.x1 - 0.05, sl.top, sl.z1 - 0.05]], '#b9b7b0'), { part: 'block', id: 'Existing slab', type: 'Concrete slab on the ground', depth: sl.t, materials: ['concreteSlab'], notes: 'The inside foam runs down to the slab and is sealed to it. The block carries on below, to the footing. The slab itself has no insulation; foam against its outside edge, 2′ down, would cut the heat it loses.' });
+      callout('Existing slab: the foam stands on it', 300, sl.top - 2, sl.z0, G + 24, 'block', 1);
+    }
     if (cfg.insideFoam && V.inside) {
       const [kb, kf, ks] = V.inside;
       [['1. Block, bare outside', 14, 0, 'block'], ['2. 2″ foam inside the block, about R-13', kb + 14, 7.6, 'foam'], ['3. 1×3 strips at 16″', kf + 14, 9.7, 'strips'], ['4. ½″ drywall', ks + 14, 10.4, 'board']]

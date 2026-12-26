@@ -14,7 +14,7 @@ SL = math.hypot(12, 8)/12
 roof = 2*(120.25+24)/12*SL*43                # 2 ft eaves, 18 in. rakes
 WIN1 = [32]*7 + [24]; SF = (193, 52)
 open1 = (sum(WIN1)*48 + SF[0]*SF[1] + 3*36*84)/144
-open2 = (30*30 + 2*48*72 + 2*36*60 + 30*30 + 2*48*72)/144
+open2 = (30*30 + 2*48*66 + 2*36*54 + 30*30 + 2*48*72)/144
 screens = (6*42.67*54 + 4*50*54 + 2*96*64/2)/144
 patio_op = (36*30 + 36*84)/144
 gable = W*(120.25*8/12/12)/2
@@ -86,8 +86,9 @@ sec('Vinyl siding', [
 sec('Windows and outside doors', [
  ('Windows, 32″ × 48″', 7, 0, 'each', 950, E, 'N1, N2, S1, S3, S4, W1, W2. Installers quote $900 to $1,500 a window with labor; no price for the window alone is published. Get a dealer quote'),
  ('Window, 24″ × 48″', 1, 0, 'each', 850, E, 'S2'),
- ('Windows, 48″ × 72″', 4, 0, 'each', 1800, E, 'U1, U2, U6, U11: the upstairs bedroom. They have to open wide enough to climb out of'),
- ('Windows, 36″ × 60″', 2, 0, 'each', 1250, E, 'U4, U9'),
+ ('Windows, 48″ × 72″', 2, 0, 'each', 1800, E, 'U6, U11: the upstairs bedroom, east side'),
+ ('Windows, 48″ × 66″', 2, 0, 'each', 1700, E, 'U1, U2: the upstairs bedroom, north side. They have to open wide enough to climb out of'),
+ ('Windows, 36″ × 54″', 2, 0, 'each', 1175, E, 'U4, U9'),
  ('Windows, 30″ × 30″', 2, 0, 'each', 700, E, 'U3, U5'),
  ('Window, 36″ × 30″', 1, 0, 'each', 750, E, 'U8, to the patio'),
  ('Kitchen window, four units, each 4′-0″ × 4′-4″', 4, 0, 'each', 1150, E, 'SF, joined on site. ⚠ Kolbe to confirm the joints'),
@@ -234,7 +235,7 @@ PARTS = [('shell', 'Make it weathertight', S[:SHELL]), ('finish', 'Finish the ho
 KW, MID = 'Forgent Series', ', Midnight outside'
 BRANDS = {
  'Windows, 32″ × 48″': ('Kolbe', KW+' double hung'+MID, 'you', 'N1 N2 S1 S3 S4 W1 W2'), 'Window, 24″ × 48″': ('Kolbe', KW+' double hung'+MID, 'you', 'S2'),
- 'Windows, 48″ × 72″': ('Kolbe', KW+' casement pair'+MID, 'you', 'U1 U2 U6 U11'), 'Windows, 36″ × 60″': ('Kolbe', KW+' double hung'+MID, 'you', 'U4 U9'),
+ 'Windows, 48″ × 72″': ('Kolbe', KW+' casement pair'+MID, 'you', 'U6 U11'), 'Windows, 48″ × 66″': ('Kolbe', KW+' casement pair'+MID, 'you', 'U1 U2'), 'Windows, 36″ × 54″': ('Kolbe', KW+' double hung'+MID, 'you', 'U4 U9'),
  'Windows, 30″ × 30″': ('Kolbe', KW+' awning'+MID, 'you', 'U3 U5'), 'Window, 36″ × 30″': ('Kolbe', KW+' awning'+MID, 'you', 'U8'),
  'Kitchen window, four units, each 4′-0″ × 4′-4″': ('Kolbe', KW+' direct set'+MID, 'you', 'SF'), 'Joining kit and reinforcing for the kitchen window': ('Kolbe', KW, 'you', ''),
  'Glass doors, 3′ × 7′, fiberglass': ('Kolbe', KW+' swinging patio door'+MID, 'you', 'D1 D3 D4 U7'), 'Door handles, locks and hinges': ('Kolbe', 'hardware to match the Forgent doors', 'you', ''),

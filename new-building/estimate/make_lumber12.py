@@ -63,7 +63,7 @@ lum('2×6', 12, 6, G2, 'Sloped plates at the three gables, about 11′-2″', .1
 short = [(2, 57), (2, 57), (5, 21), (2, 7.8), (1, 51), (4, 33), (1, 13.8), (6, 21), (1, 25), (1, 36), (1, 47), (1, 68), (1, 79),
          (1, 48), (1, 59), (1, 66), (1, 55), (30, 33), (12, 13.5), (3, 12), (2, 78.4)]
 sills = [(4, 48), (2, 48), (2, 36), (2, 30), (1, 36), (6, 42.7), (4, 50), (2, 97.5), (2, 117)]
-over = [(44, 7.8)]                                      # over the screens' headers
+over = [(55, 7.8)]                                      # over the headers under the eaves
 lum('2×6', 12, pack(short + sills + over, 12), G2, 'Sills, short studs, knee walls and screen frames', .08)
 lum('2×6', 12, pack([(3*13, 14.5)], 12), G2, 'Blocking halfway up the tall gable walls', .1)
 lum('2×8', 12, pack([(3*n, L) for n, L in [(4, 51), (2, 33), (2, 39), (2, 39), (6, 45.7), (4, 53)]], 12), G2, 'Headers over windows, patio door and patio screens, three boards thick', .08)
@@ -85,7 +85,7 @@ item('Engineered post, 3½″ × 5¼″', '16′', 'PSL or equal', 1, 'pc', 'Und
 item('Engineered post, 5¼″ × 5¼″', '10′', 'PSL or equal', 2, 'pcs', 'First floor, below the two middle ridge posts')
 # ---- F: sheathing ----
 roof = 2*(144.25*math.hypot(12, 8)/12)*43/12
-wall_out, wall_patio = 1232, 376
+wall_out, wall_patio = 1239, 376
 floor = 480*240.5/144 - 124*44/144
 PLY = [
  ('Roof sheathing', '⅝″ (19/32)', 'CDX plywood, exposure 1, 40/20', roof, 45, 'Laid across the rafters, four rows on each side'),

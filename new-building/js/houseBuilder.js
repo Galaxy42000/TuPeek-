@@ -528,15 +528,15 @@ export function buildHouse(cfg, focus) {
       const LN = spec.exterior ? cfg.insideFoam : null;
       if (LN) {
         const li = LN.depth + LN.strap + LN.board, trim = fr.along === 'x' ? t : 0, l2 = L - 2 * trim, holes = ops.map((o) => ({ ...o, start: o.start - trim }));
-        const slab = (m, from, d, y1) => { const w = masonryWall([m, m, m], l2, d, 0, y1, holes, null); w.position.set(trim, 0, from + d); return w; };
+        const foot = cfg.slabWork?.top ?? 0, slab = (m, from, d, y1, y0 = 0) => { const w = masonryWall([m, m, m], l2, d, y0, y1, holes.map((o) => (o.bottom ? o : { ...o, bottom: y0, height: o.height - y0 })), null); w.position.set(trim, 0, from + d); return w; };
         const board = slab(M.wall, 0.02, li - 0.02, H);
         fin.add(board);
         tag(board, { id: `${spec.id} (inside)`, type: 'Insulated wall lining', depth: li, materials: ['insideFoam'], notes: spec.notes });
         const layer = new THREE.Group();
         M.foam ??= std('#a9c7dc', 0.9);
-        layer.add(slab(M.foam, 0.02, LN.depth - 0.02, CH));
+        layer.add(slab(M.foam, 0.02, LN.depth - 0.02, CH, foot)); // (down to the slab, under the finished floor)
         for (let x = trim + 0.5; x < L - trim - 2.5; x += 16) {
-          let y = 0;
+          let y = foot;
           for (const [b, h] of [...ops.filter((o) => o.start < x + 2.5 && o.start + o.width > x).map((o) => [o.bottom, o.bottom + o.height]).sort((p, q) => p[0] - q[0]), [CH, CH]]) { if (b - y > 1) addBox(layer, FM, x, y, LN.depth, 2.5, b - y, LN.strap); y = Math.max(y, h); }
         }
         layer.visible = false;
