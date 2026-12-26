@@ -37,7 +37,7 @@ export function heat12(v, { veneer, coverColor }) {
     // ---------- electric heat in the baths ----------
     { id: 'Heat mat (bath 1)', kind: 'mat', boxes: [[30, 0.05, 174, 100, 0.35, 203]], notes: `${NOTES.mat} Put ½″ of tile-backer foam under it, or the slab soaks up the warmth.` },
     { id: 'Heat mat (bath 2)', kind: 'mat', boxes: [[186, F2 + 0.05, 45, 214, F2 + 0.35, 147]], notes: NOTES.mat },
-    { id: 'Bath 1 heater', type: 'Electric wall heater', kind: 'mat', boxes: [[104.5, 8, 158, 108, 24, 172]], label: 'Bath heater', labelAt: [106, 34, 165] },
+    { id: 'Bath 1 heater', type: 'Electric wall heater', kind: 'mat', boxes: [[104.5, 8, 212, 108, 24, 226]], label: 'Bath heater', labelAt: [106, 34, 219] },
     { id: 'Bath 2 heater', type: 'Electric wall heater', kind: 'mat', boxes: [[212.5, F2 + 8, 62, 216, F2 + 24, 76]], label: 'Bath heater', labelAt: [214, F2 + 34, 69] },
     // ---------- propane: water heater and backup stove ----------
     line('Propane main', 'gas', [[631, G + 54, 222], [611, G + 54, 222], [611, G - 18, 222], [xE + 2.4, G - 18, 222], [xE + 2.4, F2 + 9, 222], [472.4, F2 + 9, 222], [472.4, F2 + 9, 165], [472.4, F2 + 48.5, 165]], 'From the regulator on the tanks, 18″ below ground to the house, up the outside of the east wall beside the downspout and in at the laundry to the water heater. None of it is under the slab. ⚠ Sized by the gas fitter; bonded; a shut-off at each appliance.'),
@@ -55,7 +55,7 @@ export function heat12(v, { veneer, coverColor }) {
   const wallHeater = (id, x, z) => ({ id, type: 'Electric wall heater', kind: 'box', x, z, width: 3.5, depth: 14, height: 16, bottom: 8, color: '#e9e8e4', label: false, hvac: true, notes: 'Small fan-forced electric heater, about 750 W, on a timer. The mini-splits do not reach a bath with its door shut.' });
   const cv = (id, b) => ({ ...cover(id, b, coverColor), notes: 'Painted metal cover over the insulated refrigerant lines and drains. The holes through the wall are sealed and flashed.' });
   const fixtures = [
-    ...heads.filter((h) => !h.up).map(headFixture), wallHeater('Bath 1 heater', 104.5, 158),
+    ...heads.filter((h) => !h.up).map(headFixture), wallHeater('Bath 1 heater', 104.5, 212),
     ...outdoor('A', A, 'the living room and kitchen head and bedroom 1\'s', '18,000'), ...outdoor('B', B, 'the head in the upstairs bedroom', '9,000', 'single-zone'),
     cv('Line cover (living)', [252.5, LOW + 2.5, coverZ[0], 257.5, 92, coverZ[1]]), cv('Line cover (bedroom 1)', [12, LOW + 2.5, coverZ[0], 17, 92, coverZ[1]]),
     cv('Line cover (along the wall)', [12, LOW - 3, coverZ[0], 257.5, LOW + 2.5, coverZ[1]]),

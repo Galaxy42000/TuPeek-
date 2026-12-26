@@ -321,8 +321,9 @@ export function planDrawing(cfg, { cut, paper, line, clippingPlanes = null, roof
   }
   if (doors.length) group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(doors), lineMat));
 
-  // pocket doors: the leaf slid into its pocket in the wall, dashed (hinge = the pocket's side)
-  const pockets = [];
+  // pocket doors: the leaf slid into its pocket in the wall, dashed, over a clear strip through
+  // the wall's hatching (hinge = the pocket's side); its edge out in the opening is in the model
+  const pockets = [], clear = [], yp = cut - 0.02;
   for (const w of cfg.walls || []) {
     const sd = SIDE[w.inside];
     if (!sd) continue;
@@ -330,11 +331,17 @@ export function planDrawing(cfg, { cut, paper, line, clippingPlanes = null, roof
     for (const o of w.openings || []) {
       if (o.type !== 'door' || o.door !== 'pocket') continue;
       const j = a0 + o.at, back = o.hinge === (ax ? 'west' : 'north');
-      const [p, q] = back ? [j - o.width + 1, j] : [j + o.width, j + 2 * o.width - 1];
-      for (const off of [-0.6, 0.6]) pockets.push(new THREE.Vector3(...[...at(ax, p, mid + off)].flatMap((v, i) => (i === 0 ? [v, 1] : [v]))), new THREE.Vector3(...[...at(ax, q, mid + off)].flatMap((v, i) => (i === 0 ? [v, 1] : [v]))));
+      const [p, q] = back ? [j - o.width + 6, j] : [j + o.width, j + 2 * o.width - 6];
+      const c = [[p, -0.7], [q, -0.7], [q, 0.7], [p, 0.7]].map(([u, v]) => { const [x, z] = at(ax, u, mid + v); return new THREE.Vector3(x, yp, z); });
+      c.forEach((v, i) => pockets.push(v, c[(i + 1) % 4]));
+      const e = [[p - (back ? 1.5 : 0), -1.3], [q + (back ? 0 : 1.5), 1.3]].map(([u, v]) => at(ax, u, mid + v)), P = (a, b) => new THREE.Vector3(a, cut - 0.035, b);
+      clear.push(P(...e[0]), P(...e[1]), P(e[1][0], e[0][1]), P(...e[0]), P(e[0][0], e[1][1]), P(...e[1]));
     }
   }
   if (pockets.length) {
+    const strip = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints(clear), new THREE.MeshBasicMaterial({ color: paper, toneMapped: false, side: THREE.DoubleSide, clippingPlanes }));
+    strip.raycast = () => {};
+    group.add(strip);
     const pl = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pockets), new THREE.LineDashedMaterial({ color: line, toneMapped: false, dashSize: 3, gapSize: 2, clippingPlanes }));
     pl.computeLineDistances();
     group.add(pl);

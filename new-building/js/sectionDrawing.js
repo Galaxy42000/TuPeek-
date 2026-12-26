@@ -186,6 +186,64 @@ function slabCut(p, P, a, b, trenches, bottom) {
   p.cut(rect(a + 3.25, P.slab, b - 3.25, 0), null, 0.4);
 }
 
+// Details from above, 3 times the size of the sheet they go on: how each kind of wall is
+// layered and spaced, every layer dimensioned. (Across the sheet: outside to inside; up it:
+// along the wall.)  list: [[which wall, x, y of its title], …]; of: what the scale is against
+function wallDetails(p, t, list, of) {
+  const L = 34, S = 3, sub = `3 TIMES THE SIZE OF THE ${of}`;
+  for (const [kind, x, y] of list) {
+    const start = (title, note) => { p.view(1, 0, 0); p.title(title, note, [x, y - 4]); p.view(S, x + 4, y - 30 - L * S); };
+    if (kind === 'first') {
+      start('FIRST-FLOOR WALL, FROM ABOVE', sub);
+      const a = t + 2, s = a + 0.75, d = s + 0.5;
+      for (const [q, r] of [[0, 7.8], [8.2, 23.8], [24.2, L]]) { p.cut(rect(0, q, t, r), 'block'); for (const [m, n] of q === 0 ? [[-1, 6.5]] : r === L ? [[25.6, L + 1]] : [[9.6, 15.3], [16.7, 22.4]]) p.cut(rect(1.3, Math.max(0, m), t - 1.3, Math.min(L, n)), null, 0.4); }
+      p.cut(rect(t, 0, a, L), 'foam', 0.5); p.cut(rect(a, 0, s, L), null, 0.4); p.cut(rect(s, 0, d, L), 'gypsum', 0.5);
+      for (const y of [8, 24]) p.cut(rect(a, y - 1.25, s, y + 1.25), 'wood', 0.6);
+      p.line('thin', [s, 8], [t - 2, 8]); p.line('thin', [s, 24], [t - 2, 24]);
+      p.note(['EXISTING BLOCK, 7⅝″, BARE OUTSIDE'], [t - 1, 31], [44, 6]);
+      p.note(['2″ FOIL-FACED FOAM, R-13, SEAMS TAPED'], [t + 1, 28], [38, 3]);
+      p.note(['1×3 FURRING STRIPS AT 16″,', 'SCREWED THROUGH THE FOAM INTO THE BLOCK'], [a + 0.4, 23.4], [33, 2]);
+      p.note(['½″ DRYWALL, PAINTED'], [s + 0.3, 17.5], [32, 0]);
+      p.note(['¾″ SPACE BETWEEN THE STRIPS, FOR WIRES'], [a + 0.4, 13.5], [33, -4]);
+      p.dims([0, t, a, s, d], p.oy - 9, { from: p.oy - 2 });
+      p.dims([0, t, d], p.oy - 50, {}); p.dims([0, d], p.oy - 78, {});
+      p.dims([8, 24], p.ox - 9, { upright: true, from: p.ox - 2 });
+    } else if (kind === 'second') {
+      start('SECOND-FLOOR WALL, FROM ABOVE', sub);
+      p.cut(rect(-0.75, 0, 0, L), null, 0.4); for (let y = 4; y < L; y += 12) p.cut(rect(-1.25, y, -0.75, y + 1.5), null, 0.4);
+      p.cut(rect(0, 0, 0.5, L), 'grain', 0.5); p.cut(rect(0.5, 0, 6, L), null, 0.5); p.cut(rect(6, 0, 6.5, L), 'gypsum', 0.5);
+      for (const y of [8, 24]) p.cut(rect(0.5, y - 0.75, 6, y + 0.75), 'wood', 0.6);
+      for (const [q, r] of [[0, 7.2], [8.8, 23.2], [24.8, L]]) p.batts([0.7, q], [0.7, r], [5.1, 0]);
+      p.note(['BOARD AND BATTEN VINYL SIDING, HOUSE WRAP'], [-0.4, 31], [40, 6]);
+      p.note(['½″ PLYWOOD'], [0.25, 28], [38, 3]);
+      p.note(['2×6 STUDS AT 16″'], [4.5, 24], [26, 0]);
+      p.note(['R-21 BATTS, 5½″'], [4.5, 17.5], [26, 0]);
+      p.note(['½″ DRYWALL, PAINTED'], [6.25, 12], [20, -2]);
+      p.dims([0, 0.5, 6, 6.5], p.oy - 9, { from: p.oy - 2 }); p.dims([0, 6.5], p.oy - 40, {});
+      p.dims([8, 24], p.ox - 12, { upright: true, from: p.ox - 5 });
+    } else {
+      start('INSIDE WALL, FROM ABOVE', sub);
+      p.cut(rect(0, 0, 0.5, L), 'gypsum', 0.5); p.cut(rect(0.5, 0, 4, L), null, 0.5); p.cut(rect(4, 0, 4.5, L), 'gypsum', 0.5);
+      for (const y of [8, 24]) p.cut(rect(0.5, y - 0.75, 4, y + 0.75), 'wood', 0.6);
+      p.note(['½″ DRYWALL, BOTH SIDES'], [4.25, 28], [20, 3]);
+      p.note(['2×4 STUDS AT 16″'], [3, 24], [22, 0]);
+      p.dims([0, 0.5, 4, 4.5], p.oy - 9, { from: p.oy - 2 }); p.dims([0, 4.5], p.oy - 50, {});
+      p.dims([8, 24], p.ox - 9, { upright: true, from: p.ox - 2 });
+    }
+  }
+}
+// The wall details for a plan sheet, lying flat at height y, one under the other from (x, z)
+// (far enough apart for the propane tanks beside the house to show between them).
+export function planDetails(cfg, kinds, colors, { x, y, z }) {
+  const p = new Pen();
+  wallDetails(p, 7.625, kinds.map((k, i) => [k, 0, -i * 372]), 'PLAN');
+  const { group, area } = p.build(colors, 0), dx = x - area.x0, dz = z + area.y1;
+  group.name = 'wall details';
+  group.rotation.x = -Math.PI / 2;
+  group.position.set(dx, y, dz);
+  return { group, area: { x0: x, x1: area.x1 + dx, z0: z, z1: dz - area.y0 } };
+}
+
 // ---------- Section A: west to east, looking north ----------
 function sectionA(cfg) {
   const p = new Pen(), P = parts(cfg), z = cfg.sections.ew, { W, F2, CH, JB, JT, slab, G, WT, g, drop } = P, IN1 = P.t + 3.25, peak = g.ridgeY - drop;
@@ -251,45 +309,7 @@ function sectionA(cfg) {
   p.dims([-K, 0, W, W + K], g.ridgeY + 46);
   p.title('SECTION A: WEST TO EAST, LOOKING NORTH', `CUT ALONG THE RIDGE, ${fmtFt(z)} FROM THE OUTSIDE OF THE NORTH WALL`, [0, b - 48]);
 
-  // details from above: how the walls are layered and spaced
-  const y0 = b - 68, L = 34, S = 3;
-  const start = (x, title, sub) => { p.view(1, 0, 0); p.title(title, sub, [x, y0 - 4]); p.view(S, x + 4, y0 - 30 - L * S); };
-  // (across the sheet: outside to inside; up the sheet: along the wall)
-  start(-60, 'FIRST-FLOOR WALL, FROM ABOVE', '3 TIMES THE SIZE OF THE SECTION');
-  const t = P.t, a = t + 2, s = a + 0.75, d = s + 0.5;
-  for (const [q, r] of [[0, 7.8], [8.2, 23.8], [24.2, L]]) { p.cut(rect(0, q, t, r), 'block'); for (const [m, n] of q === 0 ? [[-1, 6.5]] : r === L ? [[25.6, L + 1]] : [[9.6, 15.3], [16.7, 22.4]]) p.cut(rect(1.3, Math.max(0, m), t - 1.3, Math.min(L, n)), null, 0.4); }
-  p.cut(rect(t, 0, a, L), 'foam', 0.5); p.cut(rect(a, 0, s, L), null, 0.4); p.cut(rect(s, 0, d, L), 'gypsum', 0.5);
-  for (const y of [8, 24]) p.cut(rect(a, y - 1.25, s, y + 1.25), 'wood', 0.6);
-  p.line('thin', [s, 8], [t - 2, 8]); p.line('thin', [s, 24], [t - 2, 24]);
-  p.note(['EXISTING BLOCK, 7⅝″, BARE OUTSIDE'], [t - 1, 31], [44, 6]);
-  p.note(['2″ FOIL-FACED FOAM, R-13, SEAMS TAPED'], [t + 1, 28], [38, 3]);
-  p.note(['1×3 FURRING STRIPS AT 16″,', 'SCREWED THROUGH THE FOAM INTO THE BLOCK'], [a + 0.4, 23.4], [33, 2]);
-  p.note(['½″ DRYWALL, PAINTED'], [s + 0.3, 17.5], [32, 0]);
-  p.note(['¾″ SPACE BETWEEN THE STRIPS, FOR WIRES'], [a + 0.4, 13.5], [33, -4]);
-  p.dims([0, t, a, s, d], p.oy - 9, { from: p.oy - 2 });
-  p.dims([0, t, d], p.oy - 50, {}); p.dims([0, d], p.oy - 78, {});
-  p.dims([8, 24], p.ox - 9, { upright: true, from: p.ox - 2 });
-
-  start(200, 'SECOND-FLOOR WALL, FROM ABOVE', '3 TIMES THE SIZE OF THE SECTION');
-  p.cut(rect(-0.75, 0, 0, L), null, 0.4); for (let y = 4; y < L; y += 12) p.cut(rect(-1.25, y, -0.75, y + 1.5), null, 0.4);
-  p.cut(rect(0, 0, 0.5, L), 'grain', 0.5); p.cut(rect(0.5, 0, 6, L), null, 0.5); p.cut(rect(6, 0, 6.5, L), 'gypsum', 0.5);
-  for (const y of [8, 24]) p.cut(rect(0.5, y - 0.75, 6, y + 0.75), 'wood', 0.6);
-  for (const [q, r] of [[0, 7.2], [8.8, 23.2], [24.8, L]]) p.batts([0.7, q], [0.7, r], [5.1, 0]);
-  p.note(['BOARD AND BATTEN VINYL SIDING, HOUSE WRAP'], [-0.4, 31], [40, 6]);
-  p.note(['½″ PLYWOOD'], [0.25, 28], [38, 3]);
-  p.note(['2×6 STUDS AT 16″'], [4.5, 24], [26, 0]);
-  p.note(['R-21 BATTS, 5½″'], [4.5, 17.5], [26, 0]);
-  p.note(['½″ DRYWALL, PAINTED'], [6.25, 12], [20, -2]);
-  p.dims([0, 0.5, 6, 6.5], p.oy - 9, { from: p.oy - 2 }); p.dims([0, 6.5], p.oy - 40, {});
-  p.dims([8, 24], p.ox - 12, { upright: true, from: p.ox - 5 });
-
-  start(400, 'INSIDE WALL, FROM ABOVE', '3 TIMES THE SIZE OF THE SECTION');
-  p.cut(rect(0, 0, 0.5, L), 'gypsum', 0.5); p.cut(rect(0.5, 0, 4, L), null, 0.5); p.cut(rect(4, 0, 4.5, L), 'gypsum', 0.5);
-  for (const y of [8, 24]) p.cut(rect(0.5, y - 0.75, 4, y + 0.75), 'wood', 0.6);
-  p.note(['½″ DRYWALL, BOTH SIDES'], [4.25, 28], [20, 3]);
-  p.note(['2×4 STUDS AT 16″'], [3, 24], [22, 0]);
-  p.dims([0, 0.5, 4, 4.5], p.oy - 9, { from: p.oy - 2 }); p.dims([0, 4.5], p.oy - 50, {});
-  p.dims([8, 24], p.ox - 9, { upright: true, from: p.ox - 2 });
+  wallDetails(p, P.t, [['first', -60, b - 68], ['second', 200, b - 68], ['inside', 400, b - 68]], 'SECTION');
   return p;
 }
 

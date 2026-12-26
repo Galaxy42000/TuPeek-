@@ -15,12 +15,12 @@ import { overlapReport, resolveOverlaps } from './overlapCheck.js';
 import { addBlueprintLines, addSectionLines, planDrawing } from './blueprint.js';
 import { gableGeometry } from './roofBuilder.js';
 import { Realism, HAZE } from './realism.js';
-import { drawSection } from './sectionDrawing.js';
+import { drawSection, planDetails } from './sectionDrawing.js';
 import { buildingHeights, floorHeights, roomHeights, roofSlopes, drawDims, disposeDims, dimsWidth } from './elevationDims.js';
 import { createMaterials } from './materialsPanel.js';
 import ESTIMATE9 from '../rooms/estimate9.js';
 import ESTIMATE12 from '../rooms/estimate12.js';
-import { floorStrings, crawlStrings, roofStrings, roomStrings, drawPlan, planWords } from './planDims.js';
+import { floorStrings, withPorch, crawlStrings, roofStrings, roomStrings, drawPlan, planWords, roomLines } from './planDims.js';
 
 const $ = (s) => document.querySelector(s);
 const viewport = $('#viewport');
@@ -868,7 +868,8 @@ function layoutPlan(name, y) {
     const clear = Object.fromEntries(Object.keys(PLAN_OUT).map((s) => [s, room.level === 'crawl' ? 0 : sticksOut(c, s)]));
     if (name === 'roof') { const r = roofStrings(c); sets.push({ ...r, dx, clear: { north: Math.max(0, clear.north - (c.roof.z0 - r.box.z0)), west: Math.max(0, clear.west - (c.roof.x0 - r.box.x0)) } }); continue; }
     if (room.level === 'crawl') { sets.push({ ...crawlStrings(c), dx, clear, note: `DIMENSIONS TO OUTSIDE FACE OF BLOCK AND CENTERS OF ${c.slabWork ? 'DRAINS' : 'POSTS AND GIRDERS'}` }); continue; }
-    sets.push({ ...floorStrings(level(c)), dx, clear, note: homes.length > 1 ? null : `DIMENSIONS TO OUTSIDE FACE OF ${name === 'plan' ? 'BLOCK' : 'WALLS'}${name === 'plan' && c.palette.exteriorFoam ? ' (BEFORE FOAM AND FACING)' : ''}, EDGES OF OPENINGS AND CENTERS OF INSIDE WALLS` });
+    const floor = floorStrings(level(c));
+    sets.push({ ...(name === 'plan' && homes.length === 1 && opts.awnings ? withPorch(floor, c) : floor), dx, clear, note: homes.length > 1 ? null : `DIMENSIONS TO OUTSIDE FACE OF ${name === 'plan' ? 'BLOCK' : 'WALLS'}${name === 'plan' && c.palette.exteriorFoam ? ' (BEFORE FOAM AND FACING)' : ''}, EDGES OF OPENINGS, WALL FACES AND CENTERS OF INSIDE WALLS` });
   }
   const p = new THREE.Vector3();
   if (name !== 'roof') for (const l of room.labels) {
@@ -877,8 +878,19 @@ function layoutPlan(name, y) {
     l.getWorldPosition(p).divideScalar(IN);
     words.push(planWords(l.element, p.x, p.z));
   }
+  // the porch's name and the size of its floor
+  if (name === 'plan' && opts.roomNames && !roomOnly() && !twins.length && room.level !== 'crawl') for (const q of (cfg.stoneSteps || []).filter((q) => q.box && /porch/i.test(q.id))) {
+    const [a, b, c, d] = q.box;
+    words.push({ x: (a + c) / 2, z: b + 46, lines: roomLines('Covered porch', `${fmtFt(c - a)} × ${fmtFt(d - b)}`) });
+  }
   if (!sets.length && !words.length) return null;
   const { group, area } = drawPlan(sets, words, { colors: BLUEPRINT, y, k: roomOnly() ? 0.6 : 1 });
+  // how each wall on this floor is built up, beside the plan (a house with section drawings)
+  if (sets.length && cfg.sections && !roomOnly() && !twins.length && name !== 'roof' && room.level !== 'crawl') {
+    const d = planDetails(cfg, [name === 'plan2' ? 'second' : 'first', 'inside'], BLUEPRINT, { x: area.x1 + 34, y, z: area.z0 + 20 });
+    group.add(d.group);
+    area.x1 = d.area.x1; area.z1 = Math.max(area.z1, d.area.z1);
+  }
   room.drawn = group;
   room.root.add(group);
   if (!sets.length) return null;
@@ -1070,7 +1082,7 @@ $('#t-dims').addEventListener('change', (e) => { opts.dims = e.target.checked; a
 function showAwnings() {
   for (const a of room?.awnings || []) a.visible = opts.awnings;
 }
-$('#t-awnings').addEventListener('change', (e) => { opts.awnings = e.target.checked; showAwnings(); if (opts.blueprint && ELEVATIONS.includes(sheet)) setSheet(sheet, zoomedIn()); });
+$('#t-awnings').addEventListener('change', (e) => { opts.awnings = e.target.checked; showAwnings(); if (opts.blueprint && (sheet === 'plan' || ELEVATIONS.includes(sheet))) setSheet(sheet, zoomedIn()); });
 $('#t-roomnames').addEventListener('change', (e) => { opts.roomNames = e.target.checked; if (opts.blueprint) setSheet(sheet, zoomedIn()); else applyLabelVisibility(); });
 $('#t-dimensions').addEventListener('change', (e) => { opts.dimensions = e.target.checked; if (opts.blueprint) setSheet(sheet, zoomedIn()); else applyLabelVisibility(); /* (zoomed in: stay there) */ });
 $('#t-cutaway').addEventListener('change', (e) => (opts.cutaway = e.target.checked));

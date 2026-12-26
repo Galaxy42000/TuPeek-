@@ -1518,6 +1518,10 @@ function doorLeaf(parent, ctx, o, t) {
       addBox(parent, M.trim, px + 2.75, fh - 2.75, pz, pw - 5.5, 2.75, 1.5);
       addBox(parent, M.glass, px + 2.75, 3.5, pz + 0.7, pw - 5.5, fh - 6.25, 0.1, { cast: false });
     }
+  } else if (o.door === 'pocket') {
+    // shown open: slid into the wall, with the edge you take hold of standing out of it
+    const left = o.hingeSide !== 'right', out = 5, zf = -t / 2 - 0.6875;
+    addBox(parent, M.door, left ? x + 0.75 : x + w - 0.75 - out, 0.25, zf, out, lh - 0.25, 1.375);
+    for (const z of [zf - 0.1, zf + 1.375]) addBox(parent, M.hardware, (left ? x + 0.75 + out - 2.75 : x + w - 0.75 - out + 1.25), 34, z, 1.5, 5, 0.1, { cast: false });
   }
-  // pocket doors are shown open (slid into the wall)
 }
