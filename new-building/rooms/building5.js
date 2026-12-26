@@ -1,5 +1,5 @@
 import v1 from './building.js';
-import v3 from './building3.js';
+import base from './southStairPlan.js';
 
 // ============================================================================
 //  3088 DELPS — VERSION 5. The same block shell, roof, finishes and awnings as version 1
@@ -14,7 +14,7 @@ import v3 from './building3.js';
 //    living area;
 //  • the second floor rearranged round the new stairwell: bedrooms 2 and 3 at the west
 //    end, a hall round the stairwell to bath 2, the laundry and a glass door out to the
-//    screened patio. The enclosed rooms reach 27′-0″ from the west end (as version 3), so
+//    screened patio. The enclosed rooms reach 27′-0″ from the west end (as the base plan), so
 //    the patio is 13′-0″.
 //  Inches, plan directions, as in building.js.
 // ============================================================================
@@ -25,7 +25,7 @@ v5.name = '3088 Delps · Version 5';
 v5.versionLabel = 'Version 5';
 
 const W = 480, D = 240.5, EXT = 7.625, P = 4.5, EXTU = 6.5, UP = v1.upper.floor, UH = v1.upper.height;
-const SPLIT = 324; // the enclosed rooms upstairs end here, the screened patio starts (as version 3)
+const SPLIT = 324; // the enclosed rooms upstairs end here, the screened patio starts (as the base plan)
 // the stair: north–south, 3′-8″ wide between the closet wall and its back wall, bottom
 // riser at z 202 (a landing in front of it by the entry), climbing north to z 52:
 // 16 risers of 7½″, 15 treads of 10″
@@ -103,8 +103,8 @@ v5.stairs = [
 // ---------- second floor ----------
 const U = v5.upper;
 U.floorHoles = [WELL];
-U.roofCeilings = structuredClone(v3.upper.roofCeilings);
-const screened = structuredClone(v3.upper.walls.filter((w) => /^Patio (north|south|east) side$/.test(w.id)));
+U.roofCeilings = structuredClone(base.upper.roofCeilings);
+const screened = structuredClone(base.upper.walls.filter((w) => /^Patio (north|south|east) side$/.test(w.id)));
 const HX = 154; // the hall's west side (east face of the bedrooms' wall)
 U.walls = [
   { id: 'North wall (2nd floor)', exterior: true, inside: 'south', x0: 0, z0: 0, x1: SPLIT, z1: EXTU,
@@ -146,7 +146,7 @@ U.walls = [
     ] },
   { id: 'Bath 2 | laundry wall', inside: 'north', x0: SB, z0: 150, x1: SPLIT - EXTU, z1: 154.5 },
 ];
-const patio = structuredClone(v3.upper.rooms.find((r) => r.name === 'Screened patio'));
+const patio = structuredClone(base.upper.rooms.find((r) => r.name === 'Screened patio'));
 U.rooms = [
   { name: 'Bedroom 2', x0: EXTU, z0: EXTU, x1: HX - P, z1: 118, views: { eye: { pos: [140, 62, 110], target: [20, 45, 50] } },
     notes: 'Vaulted ceiling, tall north window U1 and a high west window over the bed, built-in wardrobe.' },
@@ -175,8 +175,8 @@ U.fixtures = [
   { id: 'Vanity (bath 2)', type: 'Vanity', kind: 'vanity', x: 252, z: 128, width: 40, depth: 22, facing: 'north', mirror: 'led', label: false },
   // laundry
   { id: 'Washer & dryer', type: 'Washer and dryer, folding counter over', kind: 'washerDryer', x: SPLIT - EXTU - 30, z: 165, width: 56, depth: 30, facing: 'west', label: 'W/D' },
-  // patio, as version 3
-  ...structuredClone(v3.upper.fixtures.filter((f) => /^(Patio table|Outdoor sofa|Lounge chair \d)/.test(f.id))),
+  // patio, as the base plan
+  ...structuredClone(base.upper.fixtures.filter((f) => /^(Patio table|Outdoor sofa|Lounge chair \d)/.test(f.id))),
 ];
 U.guards = [
   { id: 'Stair guard (west)', from: [WELL.x0 - 0.5, WELL.z0], to: [WELL.x0 - 0.5, WELL.z1 + 1], height: 42, notes: 'Glass guard along the stairwell, 42″ high.' },

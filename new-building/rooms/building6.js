@@ -1,8 +1,8 @@
-import v3 from './building3.js';
+import base from './southStairPlan.js';
 
 // ============================================================================
-//  3088 DELPS — VERSION 6. Version 3 (rooms/building3.js) with its stair reversed:
-//  • first floor as version 3, but bedroom 1 is 12′-0″ wide and the stair along the
+//  3088 DELPS — VERSION 6. The south stair plan (rooms/southStairPlan.js) with its stair reversed:
+//  • first floor as the base plan, but bedroom 1 is 12′-0″ wide and the stair along the
 //    south wall now starts beside
 //    side door D3 (the door by bath 1) and climbs east, arriving upstairs at the east end;
 //  • second floor: the screened patio at the west end (12′-6″ × 20′); east of it,
@@ -12,27 +12,27 @@ import v3 from './building3.js';
 //  Inches, plan directions, as in building.js.
 // ============================================================================
 
-const v6 = structuredClone(v3);
+const v6 = structuredClone(base);
 v6.id = 'building-v6';
 v6.name = '3088 Delps · Version 6';
 v6.versionLabel = 'Version 6';
 
-const W = 480, D = 240.5, EXTU = 6.5, UH = v3.upper.height;
+const W = 480, D = 240.5, EXTU = 6.5, UH = base.upper.height;
 const P = 4.5;
 // the stair, reversed: bottom riser at x 198 by door D3, climbing east to x 348
-const S = { bottom: 186, top: 336 }; // moved 12″ west (left on the plan) from version 3's reversed position
+const S = { bottom: 186, top: 336 }; // moved 12″ west (left on the plan) from the base plan's reversed position
 // upstairs: the opening over the stair, as far as headroom needs
 const WELL = { x0: 212, z0: 190, x1: S.top, z1: D - EXTU }; // to within 27″ of the bottom riser: 6′-8″ headroom
 
-// ---------- first floor: as version 3, the stair reversed ----------
+// ---------- first floor: as the base plan, the stair reversed ----------
 v6.stairs = [{
   ...v6.stairs[0], bottom: S.bottom, top: S.top,
-  notes: 'Along the south wall, reversed from version 3: starts beside side door D3, by bath 1, and climbs east to the second floor. Open risers, white oak treads, black steel stringers and handrail, LED strip under each tread.',
+  notes: 'Along the south wall: starts beside side door D3, by bath 1, and climbs east to the second floor. Open risers, white oak treads, black steel stringers and handrail, LED strip under each tread.',
 }];
 const kdl = v6.rooms.find((r) => r.name === 'Kitchen, dining & living');
 kdl.notes = kdl.notes.replace('the stair along the south wall,', 'the stair along the south wall (starting by door D3 and climbing east),');
 
-// bedroom 1 narrowed to 12′-0″ east–west (version 3 has it 15′-8⅞″): its east wall moves
+// bedroom 1 narrowed to 12′-0″ east–west (the base plan has it 15′-8⅞″): its east wall moves
 // west and the open space takes the difference
 const EXT = 7.625, BR_E = EXT + 144, BR_OLD = 196.5;
 const wall = (id) => v6.walls.find((w) => w.id === id);
@@ -48,7 +48,7 @@ fx('Bed (BR1)').x = 54;
 fx('Nightstand BR1 72').x = 36;
 fx('Nightstand BR1 152').x = 116;
 Object.assign(fx('Closet (BR1)'), { x: BR_E - 24, z: 24, width: 78 }); // clear of the bedroom door's swing
-// bath 1: the toilet on the south wall (where version 3 has the vanity) and the vanity on
+// bath 1: the toilet on the south wall (where the base plan has the vanity) and the vanity on
 // the north wall, west of the sliding door into bedroom 1
 Object.assign(fx('Vanity (bath 1)'), { x: 14, z: 150, width: 40, depth: 21, facing: 'south', mirror: 'led' });
 Object.assign(fx('Toilet (bath 1)'), { x: 62.5, z: D - EXT - 28, facing: 'north' });

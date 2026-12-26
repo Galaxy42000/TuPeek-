@@ -1,6 +1,5 @@
 import v1 from './building.js';
 import v2 from './building2.js';
-import v3 from './building3.js';
 import v4 from './building4.js';
 import v5 from './building5.js';
 import v6 from './building6.js';
@@ -38,7 +37,6 @@ export const ROOMS = [
   { id: 'building', name: 'All versions', load: () => import('./both.js') },
   ...version(1, v1, () => import('./building.js')),
   ...version(2, v2, () => import('./building2.js')),
-  ...version(3, v3, () => import('./building3.js')),
   ...version(4, v4, () => import('./building4.js')),
   ...version(5, v5, () => import('./building5.js')),
   ...version(6, v6, () => import('./building6.js')),

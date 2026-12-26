@@ -36,7 +36,7 @@ The alternative is **2×12 Select Structural at 16″ on centre**: fewer joists,
 | Opening | Trimmers | Headers |
 |---|---|---|
 | North–south stair (versions 1, 2, 5): parallel to the joists | Doubled 2×12 | Doubled 2×12 across each end, about 3′-6″, on hangers |
-| East–west stair (versions 3, 4, 6, 7): cuts across the joists for about 10′-8″ | **Quadrupled** 2×12 No. 1 | **Tripled** 2×12 No. 1 along the cut edge, on hangers |
+| East–west stair (versions 4, 6, 7): cuts across the joists for about 10′-8″ | **Quadrupled** 2×12 No. 1 | **Tripled** 2×12 No. 1 along the cut edge, on hangers |
 
 For the east–west openings:
 - **Header:** 754 psi against 1,000 psi allowed, carrying the tail joists from the far wall.
@@ -70,13 +70,12 @@ All seven stairs were checked against IRC R311.7. Each one has **16 risers of 7 
 | Version | Width | Opening above starts | Least headroom (6′-8″ min) | Landings (36″ min) |
 |---|---|---|---|---|
 | 1, 2 | 42″ | over the whole run | n/a | 36⅞″ at the foot, 39½″ at the top |
-| 3 | 42⅞″ | 27″ up the run | 6′-8½″ | open at the foot, 45½″ at the top |
 | 4 | 41¾″ | 24″ up the run | 6′-10¾″ | open, 39½″ |
 | 5 | 44¼″ | 20″ up the run | 7′-1¾″ | 36⅞″, 39½″ |
 | 6, 7 | 42⅞″ | 26″ up the run | 6′-9¼″ | open, 5′-0″ |
 
 These changes were needed to make the stairs pass:
-- **Versions 3, 6 and 7:** the stair openings were too short at their low ends to give 6′-8″ of headroom under the floor framing. Version 3's opening was lengthened 8″ east, which moved its screened patio wall 6″ east. The opening in versions 6 and 7 was lengthened 4″ west.
+- **Versions 6 and 7:** the stair openings were too short at their low ends to give 6′-8″ of headroom under the floor framing. They were lengthened 4″ west.
 - **Version 5:** the stair moved 6″ north to give a full 36″ landing at its foot.
 
 **Open risers:** a steel bar runs across the middle of each open riser. That way no gap passes a 4″ sphere, as R311.7.5.1 requires for a rise over 30″.

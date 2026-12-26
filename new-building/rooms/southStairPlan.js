@@ -1,7 +1,9 @@
 import v1 from './building.js';
 
 // ============================================================================
-//  3088 DELPS — VERSION 3. The same block shell, roof, finishes and awnings as version 1
+//  The plan versions 5 to 10 start from (once version 3; it is not in the menu any more,
+//  so this file is only a base: building5.js takes its patio, building6.js its whole
+//  layout). The same block shell, roof, finishes and awnings as version 1
 //  (rooms/building.js), with:
 //  • the first floor from the owner's third sketch: the stair moved to run along the
 //    south wall between doors D3 and D4, climbing west; bedroom 1 taking the space the
@@ -15,10 +17,10 @@ import v1 from './building.js';
 //  Inches, plan directions, as in building.js.
 // ============================================================================
 
-const v3 = structuredClone(v1);
-v3.id = 'building-v3';
-v3.name = '3088 Delps · Version 3';
-v3.versionLabel = 'Version 3';
+const base = structuredClone(v1);
+base.id = 'south-stair-plan';
+base.name = '3088 Delps · South stair plan';
+delete base.versionLabel;
 
 const W = 480, D = 240.5, EXT = 7.625, P = 4.5, EXTU = 6.5, UP = v1.upper.floor, UH = v1.upper.height;
 const SPLIT = 330; // enclosed rooms upstairs end here, the patio starts (past the stairwell)
@@ -32,7 +34,7 @@ const BR_S = 145.5; // bedroom 1's south wall (north face)
 const BATH_E = 108; // bath 1's east wall (west face)
 
 // ---------- first floor ----------
-v3.walls = [
+base.walls = [
   ...v1.walls.filter((w) => w.exterior),
   { id: 'Bedroom 1 east wall', inside: 'west', x0: BR_E, z0: EXT, x1: BR_E + P, z1: BR_S, materials: ['drywall'] },
   { id: 'Bedroom 1 south wall', inside: 'north', x0: EXT, z0: BR_S, x1: BR_E + P, z1: BR_S + P, materials: ['drywall'], notes: 'Between bedroom 1 and bath 1 and the entry.',
@@ -45,7 +47,7 @@ v3.walls = [
       { id: 'Bath 1 door', type: 'door', door: 'pocket', hinge: 'north', at: 180 - BR_S - P, width: 28, height: 84, notes: 'Pocket door from the entry, as sketched.' },
     ] },
 ];
-v3.rooms = [
+base.rooms = [
   { name: 'Bedroom 1', x0: EXT, z0: EXT, x1: BR_E, z1: BR_S, views: { eye: { pos: [138, 62, 128], target: [30, 36, 50] } },
     notes: 'Windows N1 and W1; a built-in closet along the east wall, where the stair was in version 1; a sliding door into bath 1. As on the third sketch.' },
   { name: 'Bath 1', x0: EXT, z0: BR_S + P, x1: BATH_E, z1: D - EXT, lights: [[40, 175], [75, 210]],
@@ -55,7 +57,7 @@ v3.rooms = [
     notes: 'One open space, as on the third sketch: the entry at door D3, the stair along the south wall, the living area, and the kitchen at the east end: a counter from the refrigerator by door D1 along the north wall, down the east wall and round to door D4, and an island.' },
 ];
 const ext = v1.fixtures.filter((f) => f.kind === 'box' || f.kind === 'awning'); // meter, outlets, awnings
-v3.fixtures = [
+base.fixtures = [
   ...ext,
   // kitchen
   { id: 'Refrigerator', type: 'Refrigerator', kind: 'kitchenRun', x: 350.5, z: EXT, width: 36, depth: 30, facing: 'south', label: 'Fridge', parts: [{ kind: 'fridge', width: 36 }] },
@@ -86,13 +88,13 @@ v3.fixtures = [
   { id: 'Toilet (bath 1)', type: 'Toilet', kind: 'toilet', x: EXT, z: 154, width: 19, depth: 28, facing: 'east', label: false },
   { id: 'Vanity (bath 1)', type: 'Vanity', kind: 'vanity', x: 52, z: D - EXT - 21, width: 40, depth: 21, facing: 'north', mirror: 'led', label: false },
 ];
-v3.stairs = [
+base.stairs = [
   { id: 'Stair', along: 'x', z0: S.z0, z1: S.z1, bottom: S.bottom, top: S.top, rise: UP, risers: 16, rail: 'north',
     notes: 'Along the south wall, as on the third sketch: climbs west from beside door D4 to the second floor. Open risers, white oak treads, black steel stringers and handrail, LED strip under each tread.' },
 ];
 
 // ---------- second floor ----------
-const U = v3.upper;
+const U = base.upper;
 U.floorHoles = [WELL];
 U.roofCeilings = [
   { x0: 0, z0: 0, x1: SPLIT, z1: D, id: 'Vaulted ceiling', materials: ['drywallCeiling'] },
@@ -191,4 +193,4 @@ U.stairLabel = { text: 'DN →', at: [225, 212] };
 
 U.skylights = [[65, 40, 89, 80], [65, 160, 89, 200]]; // a 2′ × 4′ skylight over each upstairs bedroom
 
-export default v3;
+export default base;
