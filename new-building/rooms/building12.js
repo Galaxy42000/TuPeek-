@@ -29,6 +29,10 @@ const v12 = siteHouse({
 });
 lineInside(v12);
 
+// where the blueprint's cross sections cut it: along the ridge, and through the stair, a skylight
+// and the bedroom's north window (js/sectionDrawing.js)
+v12.sections = { ew: 120.25, ns: 280 };
+
 // both porches' ceilings: tongue-and-groove pine (the posts, eaves and north canopy stay cedar)
 {
   const PINE = '#dcb880', porch = v12.fixtures.find((f) => f.id === 'Front porch'), patio = v12.upper.roofCeilings.find((c) => c.id === 'Patio ceiling');

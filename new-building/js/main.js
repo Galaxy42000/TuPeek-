@@ -15,6 +15,7 @@ import { overlapReport, resolveOverlaps } from './overlapCheck.js';
 import { addBlueprintLines, addSectionLines, planDrawing } from './blueprint.js';
 import { gableGeometry } from './roofBuilder.js';
 import { Realism, HAZE } from './realism.js';
+import { drawSection } from './sectionDrawing.js';
 import { buildingHeights, floorHeights, roomHeights, roofSlopes, drawDims, disposeDims, dimsWidth } from './elevationDims.js';
 import { createMaterials } from './materialsPanel.js';
 import ESTIMATE9 from '../rooms/estimate9.js';
@@ -98,6 +99,7 @@ async function loadRoom(id) {
   stopPhoto();
   const entry = ROOMS.find((r) => r.id === id) || ROOMS[0];
   const cfg = (await entry.load()).default;
+  clearDrawn();
   if (room?.env) {
     scene.remove(room.env);
     room.env.traverse((o) => o.geometry?.dispose());
@@ -147,6 +149,10 @@ async function loadRoom(id) {
   document.querySelector('[data-sheet="plan2"]').hidden = !cfg.upper || built.floor === 1;
   if (sheet === 'plan2' && (!cfg.upper || built.floor === 1)) sheet = 'plan';
   if (sheet === 'plan' && built.floor === 2) sheet = 'plan2';
+  // the cross sections: on the whole-house views of a version that has them
+  const cuts = !!cfg.sections && !built.clip && !built.level;
+  for (const s of SECTIONS) document.querySelector(`[data-sheet="${s}"]`).hidden = !cuts;
+  if (!cuts && SECTIONS.includes(sheet)) sheet = 'plan';
   $('#outside-btn').hidden = !viewPresets().outside;
   $('#photo-btn').hidden = !!built.clip || built.level === 'hvac' || built.level === 'insulation'; // (the path tracer can't clip the model to one room or floor)
   showFraming();
@@ -295,7 +301,7 @@ function showEnvironment() {
   const on = !!(opts.env && room?.env);
   // room to stand back and see the whole site
   if (on) controls.maxDistance = Math.max(controls.maxDistance, (room.cfg.environment.radius ?? 2200) * IN * 1.5);
-  if (room?.env) room.env.visible = on;
+  if (room?.env) room.env.visible = on && !onSection();
   applyBackdrop();
   const span = (sun.userData.span || 10) * (on ? 1.8 : 1), sc = sun.shadow.camera;
   sc.left = sc.bottom = -span;
@@ -485,7 +491,7 @@ function visibleInScene(o) {
   return true;
 }
 function pick(cx, cy) {
-  if (!room) return;
+  if (!room || onSection()) return;
   const ndc = new THREE.Vector2((cx / window.innerWidth) * 2 - 1, -(cy / window.innerHeight) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
   const p = new THREE.Vector3();
@@ -553,12 +559,12 @@ function updateCompass() {
   const rx = e[0], rz = e[2]; // camera's right vector on the ground (the camera never rolls)
   const len = Math.hypot(rx, rz) || 1;
   const r = [rx / len, rz / len], h = [r[1], -r[0]]; // h = the way the camera faces, on the ground
-  const angle = THREE.MathUtils.radToDeg(Math.atan2(NORTH[0] * r[0] + NORTH[1] * r[1], NORTH[0] * h[0] + NORTH[1] * h[1]));
+  const angle = THREE.MathUtils.radToDeg(Math.atan2(NORTH[0] * r[0] + NORTH[1] * r[1], NORTH[0] * h[0] + NORTH[1] * h[1])) - (onSection() && sheet === 'sectionB' ? 90 : 0); // (that sheet looks east, whichever way it is laid out)
   if (compass.angle !== null && Math.abs(angle - compass.angle) < 0.2) return;
   compass.angle = angle;
   compass.rose.setAttribute('transform', `rotate(${angle.toFixed(1)})`);
   for (const l of compass.letters) l.setAttribute('transform', `rotate(${(-angle).toFixed(1)} ${l.getAttribute('x')} ${l.getAttribute('y')})`);
-  const bearing = (THREE.MathUtils.radToDeg(Math.atan2(h[0] * EAST[0] + h[1] * EAST[1], h[0] * NORTH[0] + h[1] * NORTH[1])) + 360) % 360;
+  const bearing = (THREE.MathUtils.radToDeg(Math.atan2(h[0] * EAST[0] + h[1] * EAST[1], h[0] * NORTH[0] + h[1] * NORTH[1])) + 360 + (onSection() && sheet === 'sectionB' ? 90 : 0)) % 360;
   compass.heading.textContent = `Facing ${POINTS[Math.round(bearing / 45) % 8]} · ${Math.round(bearing) % 360}°`;
 }
 
@@ -651,6 +657,8 @@ const OPPOSITE = { north: 'south', south: 'north', east: 'west', west: 'east' };
 //    face the front), with a ground line. In a single room's view they are interior
 //    elevations: cut through the middle of the room, looking at the far wall. Dimensions adds
 //    wall, ceiling and total heights beside them (js/elevationDims.js).
+//  • Section A and B (a config with `sections`): the house cut west to east and north to south,
+//    drawn on their own with the model hidden, always dimensioned (js/sectionDrawing.js).
 // Every surface is filled flat in the paper colour, so lines behind it stay hidden, and
 // each mesh shows its edge lines (js/blueprint.js). Glass gets no fill. The plumbing and
 // wiring layers keep their colours. Lines are made the first time they are needed and kept.
@@ -660,6 +668,8 @@ const CUT = 48; // floor plan cut height, inches above the floor
 const PLANS = ['plan', 'plan2']; // first and second floor plans
 const planFloor = (name) => (name === 'plan2' ? room?.cfg.upper?.floor ?? 0 : 0);
 const ELEVATIONS = ['front', 'back', 'left', 'right'];
+const SECTIONS = ['sectionA', 'sectionB'];
+const onSection = () => opts.blueprint && SECTIONS.includes(sheet);
 let sheet = 'plan'; // the blueprint sheet showing (kept when blueprint is switched off and on)
 const sheetSide = (name) => { const f = frontSide(); return { front: f, back: OPPOSITE[f], right: RIGHT_OF[f], left: OPPOSITE[RIGHT_OF[f]] }[name]; };
 
@@ -881,6 +891,8 @@ function clearDrawn() {
 }
 // what shows on the current sheet beyond the model itself
 function showSheetLayers() {
+  room.root.visible = !onSection(); // (a section is a drawing of its own)
+  if (room.env) room.env.visible = opts.env && !onSection();
   const plan = opts.blueprint && PLANS.includes(sheet);
   for (const name of PLANS) {
     if (!room[name]) continue;
@@ -910,7 +922,17 @@ function setSheet(name, keep = false) {
   let pos, target, half, cut = null;
   clearDrawn();
   updateTitleBlock(); // (the layout below keeps clear of it)
-  if (PLANS.includes(name) || name === 'roof') {
+  if (SECTIONS.includes(name)) {
+    const z = 600, { group, area: a } = drawSection(room.cfg, name, BLUEPRINT, z), fit = (q) => ({ ...q, s: Math.max((a.x1 - a.x0) / (q.x1 - q.x0), (a.y1 - a.y0) / (q.y1 - q.y0)) }), q = freeWindow();
+    // above the title block, or the full height beside it, whichever shows it bigger
+    const { W, H, x0, x1, y0, y1, s } = [fit(q), fit({ ...q, y1: q.H - 12, x1: $('#title-block').getBoundingClientRect().left - 12 })].filter((r) => r.s > 0).sort((m, n) => m.s - n.s)[0];
+    group.scale.setScalar(IN);
+    scene.add((room.drawn = group));
+    const x = (a.x0 + a.x1) / 2 + (W / 2 - (x0 + x1) / 2) * s, y = (a.y0 + a.y1) / 2 + ((y0 + y1) / 2 - H / 2) * s;
+    target = [x, y, z];
+    pos = [x, y, z + 400];
+    half = (s * H) / 2 / 1.08;
+  } else if (PLANS.includes(name) || name === 'roof') {
     target = [cx, planFloor(name), cz];
     pos = [cx, top + 400, cz + 0.01]; // straight down, plan north up the screen
     half = Math.max(fd / 2 + m, (fw / 2 + m) / aspect);
@@ -990,6 +1012,8 @@ function sheetTitle(name) {
   if (name === 'plan') return `${room?.cfg.upper ? 'First floor' : 'Floor'} plan · cut at ${fmtFt(CUT)}`;
   if (name === 'plan2') return `Second floor plan · cut at ${fmtFt(CUT)}`;
   if (name === 'roof') return 'Roof plan';
+  if (name === 'sectionA') return 'Section A · west to east, looking north';
+  if (name === 'sectionB') return 'Section B · north to south, looking east';
   const side = sheetSide(name);
   if (room?.clip && !room.level) return `Interior elevation · ${capDir(OPPOSITE[side])} wall`;
   return `${name[0].toUpperCase()}${name.slice(1)} elevation · ${capDir(side)}`;

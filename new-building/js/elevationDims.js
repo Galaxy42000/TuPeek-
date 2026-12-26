@@ -188,6 +188,6 @@ export function drawDims(sets, { at, turn, colors, k = 1, slopes = [] }) {
   return g;
 }
 export function disposeDims(g) {
-  g.traverse((o) => { o.geometry?.dispose(); if (o.isMesh) { o.material.map.dispose(); o.material.dispose(); } });
+  g.traverse((o) => { o.geometry?.dispose(); if (o.isMesh) { o.material.map?.dispose(); o.material.dispose(); } });
   g.removeFromParent();
 }
