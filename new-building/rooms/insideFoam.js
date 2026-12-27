@@ -37,6 +37,6 @@ export function lineInside(v) {
   Object.assign(shower, { x: shower.x + I, z: shower.z - I });
   fix('Toilet (bath 1)').z -= I;
   for (const st of v.stairs) if (st.z1 === 232.875) st.z1 -= I;
-  for (const id of ['Plumbing chase (living)', 'Plumbing chase (kitchen)']) fix(id).notes += ' Only the foam runs behind it, without strips or drywall, so the pipe stays on the warm side.';
+  fix('Plumbing chase (kitchen)').notes += ' Only the foam runs behind it, without strips or drywall, so the pipe stays on the warm side.';
   return v;
 }

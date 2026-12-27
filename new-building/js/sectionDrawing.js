@@ -77,14 +77,16 @@ function sectionA(cfg) {
   const inner = (walls, y0, y1) => { for (const w of walls) if (!w.exterior && w.x1 - w.x0 < 12 && w.z0 < z && w.z1 > z) studWall(p, w.x0, 1, y0, y1, { ply: 0.5, stud: w.x1 - w.x0 - 1, batts: false }); };
   inner(cfg.walls, 0, CH);
   // the second floor: joists end on, subfloor, floor and ceiling
+  // bath 2's drain: cut across in the joist space over bath 1's wall, and, beyond, where it
+  // comes west through the joists
+  const run = cfg.plumbing.find((q) => q.id === 'Bath 2 main').path, k = run.findIndex((q) => q[2] > z), t = (z - run[k - 1][2]) / (run[k][2] - run[k - 1][2]), drain = [run[k][0], run[k - 1][1] + (run[k][1] - run[k - 1][1]) * t], [far, near] = [run[k - 2], run[k - 1]];
   p.cut(rect(0, JB, W, JT), null);
   p.cut(rect(0, JB, 1.5, JT), 'wood', 0.5); p.cut(rect(W - 1.5, JB, W, JT), 'wood', 0.5);
-  for (let x = P.F.x0 + 0.75; x < W - P.t + 0.1; x += P.F.spacing) { p.cut(rect(x - 0.75, JB, x + 0.75, JT), 'wood', 0.5); if (x < 145) p.batts([x + 1, JB + 0.3], [x + 11, JB + 0.3], [0, 10]); }
+  for (let x = P.F.x0 + 0.75; x < W - P.t + 0.1; x += P.F.spacing) { p.cut(rect(x - 0.75, JB, x + 0.75, JT), 'wood', 0.5); if (x < 145) { const b = Math.abs(x + 6 - drain[0]) < 6 ? drain[1] + 2.4 : JB + 0.3; p.batts([x + 1, b], [x + 11, b], [0, JB + 10.3 - b]); } }
+  for (const r of [-1.75, 1.75]) p.dashed('thin', [near[0], near[1] + r], [far[0], far[1] + r], 2.4, 1.4);
+  pipe(p, ...drain, 3.5);
   p.cut(rect(0, JT, W, JT + 0.75), null, 0.5); p.cut(rect(0, JT + 0.75, W, F2), null, 0.3);
   p.cut(rect(IN1, CH, W - IN1, JB), 'gypsum', 0.4);
-  // bath 2's drain in its joist space
-  const run = cfg.plumbing.find((q) => q.id === 'Bath 2 main').path, k = run.findIndex((q) => q[2] > z), t = (z - run[k - 1][2]) / (run[k][2] - run[k - 1][2]), drain = [run[k][0], run[k - 1][1] + (run[k][1] - run[k - 1][1]) * t];
-  pipe(p, ...drain, 3.5);
   // the patio's floor: a layer that falls away from the house, and the pavers over it
   const deck = patio(P);
   p.cut([[6.5, F2], [deck.pw.x0, F2], [deck.pw.x0, deck.bed(deck.pw.x0)], [6.5, F2 + 0.05]], null, 0.3); p.cut(rect(6.5, deck.top - 0.75, deck.pw.x0, deck.top), null, 0.5);
@@ -113,7 +115,7 @@ function sectionA(cfg) {
   p.note(['2×12 JOISTS AT 12″, ¾″ SUBFLOOR'], [260.6, JB + 6], [14, -28]);
   p.note(['R-38 BATTS UNDER THE PATIO'], [62, JB + 5], [12, -28]);
   p.note(['4″ SLAB (EXISTING)'], [300, slab - 2], [16, -22]);
-  p.note(['BATH 2\'S DRAIN, SOUTH BETWEEN', 'THE JOISTS TO THE SOUTH WALL'], [drain[0] + 1, drain[1] - 1], [62, -36]);
+  p.note(['BATH 2\'S 3″ DRAIN, WEST THROUGH', 'FIVE JOISTS, THEN SOUTH'], [167, far[1] - 1.5], [63, -36]);
   p.note(['16′ KITCHEN WINDOW.', 'STEEL LINTEL BY ENGINEER'], [W - 5, 91], [-26, 6]);
   // dimensions: heights, west and east, then across the bottom and the top
   p.dims([P.slab - P.slabT, 0, P.BT, JB, F2, WT, peak, g.ridgeY], -38, { upright: true, from: -4 });
@@ -134,7 +136,7 @@ function sectionA(cfg) {
   // the bubbles
   callout(p, 'N', [W - 4, sf.bottom], 13, [W - 34, sf.bottom - 14]); callout(p, 'P', [6, F2 + 4], 15, [-19, F2 + 29]); callout(p, 'Q', [pw.x0 + 2, F2 + 4], 14, [pw.x0 - 22, F2 + 25]);
   callout(p, 'R', [-9, g.ridgeY - 6], 13, [-20, g.ridgeY - 40]);
-  callout(p, 'T', [5, 40], 9, [32, 34]); callout(p, 'U', [W - 3, F2 + 48], 9, [W - 30, F2 + 48]); callout(p, 'V', [br.x0 + 2, 40], 9, [br.x0 + 29, 34]);
+  callout(p, 'T', [5, 40], 9, [32, 34]); callout(p, 'U', [W - 3, F2 + 48], 9, [W - 30, F2 + 48]); callout(p, 'V', [br.x0 + 2, 40], 9, [br.x0 + 29, 34]); callout(p, 'X', [140.4, JB + 4.5], 7, [176, 84]);
   return p;
 }
 

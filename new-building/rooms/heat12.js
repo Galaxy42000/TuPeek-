@@ -55,7 +55,7 @@ export function heat12(v, { veneer, coverColor }) {
   const wallHeater = (id, x, z) => ({ id, type: 'Electric wall heater', kind: 'box', x, z, width: 3.5, depth: 14, height: 16, bottom: 8, color: '#e9e8e4', label: false, hvac: true, notes: 'Small fan-forced electric heater, about 750 W, on a timer. The mini-splits do not reach a bath with its door shut.' });
   const cv = (id, b) => ({ ...cover(id, b, coverColor), notes: 'Painted metal cover over the insulated refrigerant lines and drains. The holes through the wall are sealed and flashed.' });
   const fixtures = [
-    ...heads.filter((h) => !h.up).map(headFixture), wallHeater('Bath 1 heater', 104.5, 212),
+    ...heads.filter((h) => !h.up).map(headFixture), { ...wallHeater('Bath 1 heater', 104.5, 212), notes: 'Small fan-forced electric heater, about 750 W, on a timer, of the kind that mounts on the wall: bath 2\'s drain comes down inside the wall behind it. The mini-splits do not reach a bath with its door shut.' },
     ...outdoor('A', A, 'the living room and kitchen head and bedroom 1\'s', '18,000'), ...outdoor('B', B, 'the head in the upstairs bedroom', '9,000', 'single-zone'),
     cv('Line cover (living)', [252.5, LOW + 2.5, coverZ[0], 257.5, 92, coverZ[1]]), cv('Line cover (bedroom 1)', [12, LOW + 2.5, coverZ[0], 17, 92, coverZ[1]]),
     cv('Line cover (along the wall)', [12, LOW - 3, coverZ[0], 257.5, LOW + 2.5, coverZ[1]]),

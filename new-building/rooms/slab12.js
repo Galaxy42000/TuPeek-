@@ -2,7 +2,8 @@
 //  VERSION 12: version 9's house on the existing slab. No crawl space and no raised ground:
 //  to break out as little of the slab as possible (jackhammering), each group of drains goes
 //  straight out through the south wall and they are collected outside it, under the porch's
-//  loose pavers; bath 2 comes south through the joists, and the water lines run overhead. Inches, plan directions as in building.js; heights from the finished
+//  loose pavers; bath 2 goes west through five joists and south in the joist space over bath 1's
+//  east wall, down inside the end of that wall, and the water lines run overhead. Inches, plan directions as in building.js; heights from the finished
 //  first floor (0), which is the slab with a thin floor on it.
 //  Sizing: STRUCTURE.md, "Version 12: on the existing slab".
 //  ⚠ Known from the owner: slab on grade; block walls 8′ high; the sewer leaves through the
@@ -14,7 +15,7 @@ import { EXT, W, D, FLOOR2, OLD, COLD, S, fall, last, run } from './crawlShared.
 
 export const BLOCK_TOP = 96; // the existing walls: 8′ of block
 const HOT = '#d8322f', SLAB_T = 4, SEWER = -18; // ⚠ existing pipe, assumed 18″ below the slab
-const V1X = 26, WZ = 147.75, BX = 168.5, WET2 = 154.6, SX = 119, SY = 226, LX = 468.5, LZ = 229.5, EX = 458, MZ = 212, OZ = D + 29.5, PZ = 226.4; // where the drains come down (SX, SY: bath 2's stack, in the corner by door D3; EX: kitchen and laundry); MZ: bath 1's drain; OZ: the line outside; PZ: the water service's riser
+const V1X = 26, WZ = 147.75, BX = 168.5, WET2 = 154.6, LVX = 173.9, WEST = 72, SX = 111.25, SY = 223, LY = 226, LX = 468.5, LZ = 229.5, EX = 458, MZ = 212, OZ = D + 29.5, PZ = 226.4; // where the drains come down (SX, SY: bath 2's stack, in the end of bath 1's east wall; EX, LY: kitchen and laundry); LVX: bath 2's vanity line, WEST: where bath 2's drain turns west; MZ: bath 1's drain; OZ: the line outside; PZ: the water service's riser
 
 // ---------- the trenches: [x0, z0, x1, z1] ----------
 const IN_S = D - EXT, E = W - EXT;
@@ -22,7 +23,7 @@ const TRENCHES = [
   ['Bath 1 trench', [17, 203, 84, 223], '20″ wide, past the shower\'s trap to the toilet.'],
   ['Bath 1 vanity trench', [V1X - 6, 150, V1X + 6, 203], '12″ wide, north to the vanity\'s drain in the wall.'],
   ['Bath 1 way out', [63, 223, 81, IN_S], 'From the toilet to the south wall. Dig this one by hand beside the footing. A 5″ hole is cored through the block below the slab for a sleeve.'],
-  ['Bath 2 stack pit', [111, 220, 127, IN_S], 'In the corner between bath 1\'s wall and side door D3, for the foot of bath 2\'s stack and its way out through the wall. By hand.'],
+  ['Bath 2 stack pit', [104, 216, 118.5, IN_S], 'Under the end of bath 1\'s east wall, for the foot of bath 2\'s stack and its way out through the wall. By hand.'],
   ['Kitchen and laundry pit', [452, 219, E, IN_S], 'In the south-east corner, under the corner cabinet, for the foot of the laundry stack and its way out through the wall. By hand.'],
 ];
 const AREA = TRENCHES.reduce((s, [, [a, b, c, d]]) => s + (c - a) * (d - b), 0) / 144; // sq ft (none of them overlap)
@@ -39,14 +40,16 @@ export const slabWork = {
 const F2 = FLOOR2;
 const lav1 = fall(-9.35, [[V1X, WZ], [V1X, MZ], [72, MZ]]); // 2″
 const main1 = fall(last(lav1)[1], [[72, MZ], [72, OZ]]); // 3″ from the toilet on, out through the wall
-// bath 2: everything falls south in the joist space at BX, to the south wall
-const line2 = fall(114.4, [[BX, 35], [BX, 46], [BX, 64], [BX, 222.3]]); // 3″, between the second-floor joists
-const lav2 = fall(116.5, [[WET2, 108], [WET2, 46], [BX, 46]]); // 2″
-const soffit = fall(105.9, [[BX - 3, SY], [SX, SY]]); // 3″, west in the soffit over door D3
+// bath 2: south in the joist space at BX past the toilet, west through five joists (the holes
+// 3⅝″, 3¾″ at most: a third of their depth; 2″ or more from their edges), then south in the
+// joist space over bath 1's east wall. At 3/16″ a foot, so its end stays above the ceiling.
+const fallAt = (s, y, pts) => pts.map((p, i) => { if (i) y -= s * Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]); return [p[0], y, p[1]]; });
+const line2 = fallAt(3 / 16 / 12, 114.4, [[BX, 35], [BX, 46], [BX, 64], [BX, WEST], [SX, WEST], [SX, SY]]); // 3″
+const lav2 = fall(116.5, [[WET2, 108], [LVX, 108], [LVX, 46], [BX, 46]]); // 2″
 const west = fall(last(main1)[1], [[72, OZ], [SX, OZ], [240, OZ]]); // 4″, outside
 const foot2 = fall(west[1][1] + 1, [[SX, SY], [SX, OZ]]);
-const kitchen = fall(7, [[467.4, 131], [467.4, SY], [LX, LZ]]); // 2″, above the floor, behind the cabinets
-const foot3 = fall(-9.5, [[LX, LZ], [EX, SY], [EX, OZ]]);
+const kitchen = fall(7, [[467.4, 131], [467.4, LY], [LX, LZ]]); // 2″, above the floor, behind the cabinets
+const foot3 = fall(-9.5, [[LX, LZ], [EX, LY], [EX, OZ]]);
 const east = fall(last(foot3)[1], [[EX, OZ], [240, OZ]]); // 3″, outside
 const OLD_Y = (z) => SEWER - ((z - MZ) * S); // the existing sewer, as it goes
 const UPSTAIRS = new Set(['Bath 1 vent', 'Bath 2 vent', 'Bath vent through roof', 'Washer', 'Laundry stack', 'Laundry vent', 'Laundry vent through roof']);
@@ -68,12 +71,12 @@ export const makeSlabPlumbing = (roofAt) => [
   run('Bath 1 shower', 2, [[28.25, 0, 217.75], [28.25, -13.4, 217.75], [28.25, -13.4, 215.75], [28.25, -10.3, 214.3], [V1X, lav1[1][1], MZ]], 'drain', '2″ trap, about 6″ from the line that vents it. Leave a boxed-out hole in the patch round the trap so it can be set to the pan.', { label: 'Shower 2″', labelAt: [24, 0, 230] }),
   run('Bath 1 toilet', 3, [[72, 0, 217.65], [72, main1[0][1] + 0.12, 217.65], main1[0]], 'drain', 'Flange 12″ off the finished south wall, fixed to the new concrete.', { label: 'Toilet 3″', labelAt: [76, 0, 231] }),
   run('Bath 1 main', 3, main1, 'drain', '3″ from the toilet straight out through the south wall, in a sleeve sealed both ends.', { label: '3″ · bath 1', labelAt: [94, 0, 254] }),
-  // ---- bath 2: south between the joists, over door D3, and down in the corner ----
+  // ---- bath 2: west through the joists, south over bath 1's east wall, and down in it ----
   run('Bath 2 shower', 2, [[173.3, F2, 26], [173.3, 111.7, 26], [173.3, 111.7, 27.8], [173.3, 114.6, 29.6], [173.3, 114.55, 31], line2[0]], 'drain', '2″ trap in the joist space, so the shower drain sits toward the west end of the pan, 16¾″ off the wall. It is the only fixture upstream of the vented vanity drain, which is the most the code allows.'),
-  run('Bath 2 vanity', 2, [[163, F2 + 18.1, 108], [WET2, F2 + 18, 108], ...lav2], 'drain', '1½″ trap at the wall, 2″ down in the wall, north in the next joist space and east through one joist (2½″ hole near mid-depth, 3¾″ allowed) into the main line. It carries only the vanity, so it also vents the toilet and the shower (a horizontal wet vent).'),
+  run('Bath 2 vanity', 2, [[163, F2 + 18.1, 108], [WET2, F2 + 18, 108], ...lav2], 'drain', '1½″ trap at the wall, 2″ down in the wall, east through one joist (2½″ hole, 3¾″ allowed) and north beside the main line, into it ahead of the toilet. It carries only the vanity, so it also vents the toilet and the shower (a horizontal wet vent).'),
   run('Bath 2 toilet', 3, [[BX, F2, 64], line2[2]], 'drain', 'Flange 12″ off the wall, straight down between two second-floor joists into the main line.'),
-  run('Bath 2 main', 3, [...line2, [BX, 106, SY], ...soffit], 'drain', '3″, south to the south wall in one joist space at ¼″ per foot, without cutting a joist. There it drops just under the ceiling and turns west in a boxed soffit over side door D3: straight down would put it in the landing at the foot of the stair. Cast iron, or PVC wrapped in mineral wool, for noise. Test it before the ceiling goes up.'),
-  run('Bath 2 stack', 3, [last(soffit), ...foot2], 'drain', '3″, down in a boxed corner between bath 1\'s wall and side door D3, through the slab and straight out through the south wall in a sealed sleeve. Wrapped in mineral wool for noise. Cleanout just above the floor at its foot.', { label: 'Bath 2 stack 3″', labelAt: [142, 0, 254] }),
+  run('Bath 2 main', 3, line2, 'drain', '3″ pipe is 3½″ across: past the toilet it turns west through five joists, in 3⅝″ holes (3¾″ is the most a 2×12 may have, a third of its depth), each 2″ or more from the joist\'s top and bottom and from any other hole. Then south in the joist space over bath 1\'s east wall. ⚠ It falls 3/16″ a foot, not ¼″, so its south end stays above the ceiling: codes generally allow 3″ pipe down to ⅛″, but ask the inspector. ⚠ Drill the joists before they go up and thread the pipe as they are set, or join short pieces in each space. Under the porch keep the insulation over the pipe and none below it. Mineral wool round it for noise. Test it before the ceiling goes up.'),
+  run('Bath 2 stack', 3, [last(line2), ...foot2], 'drain', '3″, down inside the last 18″ of bath 1\'s east wall, framed with 2×6s there, through the slab and straight out through the south wall in a sealed sleeve. ⚠ It cuts the wall\'s plates nearly through: a steel strap across each. Wrapped in mineral wool for noise. Cleanout just above the floor at its foot, behind a cover on the entry side.', { label: 'Bath 2 stack 3″', labelAt: [138, 0, 254] }),
   // ---- kitchen and laundry ----
   run('Kitchen sink', 2, [[462, 18, 129.4], [467.4, 17.8, 131], ...kitchen], 'drain', 'Sink and dishwasher: down in the sink cabinet and south above the floor, behind the base cabinets (their backs notched), to the foot of the laundry stack. No slab is cut for it. Vented by an air admittance valve in the sink cabinet (the long window over the sink leaves no wall for a vent). ⚠ Check that the township accepts the valve.'),
   run('Kitchen and laundry way out', 3, [[LX, -6, LZ], ...foot3], 'drain', '3″ from the foot of the laundry stack, out through the south wall in a sealed sleeve. Cleanout above the floor in the corner cabinet.', { label: 'Kitchen + laundry 3″', labelAt: [436, 0, 212] }),
@@ -106,9 +109,9 @@ export function onSlab(v, { roofAt }) {
   Object.assign(v.upper.floorFraming, { z0: 1.5, z1: D - 1.5,
     notes: '2×12 Douglas fir-larch No. 1 joists at 12″ on centre, clear span 18′-10″ north–south, sitting on short 2×8 walls over the existing block, with a rim board along each side; ¾″ T&G subfloor glued and screwed. Stairwell framed with quadrupled trimmers and a tripled header on hangers. Designed for 40 psf live load and 15 psf dead (25 psf at tiled baths and the porch), L/360. See STRUCTURE.md. ⚠ To be checked by an engineer.' });
   drainRooms(v);
-  // bath 2's stack comes down by door D3, not in the living room's north-west corner
-  Object.assign(v.fixtures.find((f) => f.id === 'Plumbing chase (living)'), { x: 112.5, z: 222, width: 11, depth: IN_S - 222, height: 108, notes: 'Drywall box in the corner between bath 1\'s wall and door D3, for bath 2\'s 3″ stack; mineral wool round the pipe for noise.' });
-  v.fixtures.push({ id: 'Drain soffit', type: 'Plumbing soffit', kind: 'box', x: 112.5, z: 221, width: 60.5, depth: IN_S - 221, height: 7, bottom: 101, label: false, notes: 'Drywall box under the ceiling over side door D3, 7″ high and about 8½″ deep, its underside 8′-5″ up. Bath 2\'s drain crosses in it from its joist space to the corner.' },
-    { id: 'Water line chase', type: 'Plumbing chase', kind: 'box', x: 348, z: 225.5, width: 6, depth: IN_S - 225.5, height: 108, bottom: 0, label: false, notes: 'Slim drywall box between window S3 and door D4 for the cold water main going up to the laundry.' });
+  // bath 2's stack comes down in bath 1's east wall, not in the living room's north-west corner:
+  // from the pocket door's casing to the south wall it is 2×6s, 2″ thicker on the entry's side
+  Object.assign(v.fixtures.find((f) => f.id === 'Plumbing chase (living)'), { id: 'Bath 1 east wall, thick end', type: 'Wall framed with 2×6s', x: 112.5, z: 211.5, width: 2, depth: IN_S - 3.25 - 211.5, height: 108, notes: 'The last 18″ of bath 1\'s east wall, south of its pocket door, is framed with 2×6s in place of 2×4s, for bath 2\'s 3″ stack inside it: 2″ thicker, on the entry\'s side. Mineral wool round the pipe for noise.' });
+  v.fixtures.push({ id: 'Water line chase', type: 'Plumbing chase', kind: 'box', x: 348, z: 225.5, width: 6, depth: IN_S - 225.5, height: 108, bottom: 0, label: false, notes: 'Slim drywall box between window S3 and door D4 for the cold water main going up to the laundry.' });
   return v;
 }

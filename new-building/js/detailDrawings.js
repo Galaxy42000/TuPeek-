@@ -3,11 +3,11 @@ import { Pen, TXT, rect } from './drawingPen.js';
 
 // The blueprint's construction details, each under the letter its bubble carries on the cross
 // sections (js/sectionDrawing.js): C to M are cut on Section B and drawn on the sheet
-// "Details 1", N to W on Section A and "Details 2". (A and B are the sections themselves; I and
+// "Details 1", N to Y on Section A and "Details 2". (A and B are the sections themselves; I and
 // O are skipped, as they read like 1 and 0.) Inches: the parts are drawn where they stand in
 // the house, then enlarged.
 export const SHEETS = { details1: { short: 'D1', section: 'sectionB', name: 'SECTION B' }, details2: { short: 'D2', section: 'sectionA', name: 'SECTION A' } };
-export const LETTERS = { details1: 'CDEFGHJKLM', details2: 'NPQRSTUVW' };
+export const LETTERS = { details1: 'CDEFGHJKLM', details2: 'NPQRSTUVWXY' };
 const sheetOf = (letter) => (LETTERS.details1.includes(letter) ? 'details1' : 'details2');
 // a detail's ring and bubble on a section
 export const callout = (p, letter, at, ring, spot) => p.callout(at, ring, spot, letter, SHEETS[sheetOf(letter)].short, sheetOf(letter));
@@ -55,6 +55,7 @@ function heading(p, letter, title, x, y, Z, { from = null, extra = null, wide = 
 // draw the house's (u, top) at the cell's left margin and top, Z times
 const place = (p, x, y, Z, u, top) => p.view(Z, x - u * Z, y - HEAD - top * Z);
 // strips of insulation, wood and board through a second-floor outside wall between two heights
+const last = (r) => r[r.length - 1];
 const flat = (p, o, k, d0, d1, y0, y1, kind, w = 0.5) => p.cut(rect(Math.min(o + k * d0, o + k * d1), y0, Math.max(o + k * d0, o + k * d1), y1), kind, w);
 
 // ---------- Details 1: cut on Section B ----------
@@ -392,6 +393,42 @@ function trench(p, P, x, y) { // S
     [['PLANK FLOOR'], [e - 4, -0.5]], [['EXISTING 4″ SLAB, SAWN EDGES'], [n + 4, slab - 1.2]], [['REBAR EPOXIED INTO BOTH SIDES'], [n + 2, slab - 2]], [['NEW CONCRETE, 4″'], [n - 3, slab - 3]], [['VAPOR BARRIER, LAPPED AND TAPED'], [n + 3, slab - 4.15]], [['GRAVEL ROUND AND OVER THE PIPE, COMPACTED'], [n - 2, -9]], [['3″ PVC DRAIN, FALLS ¼″ A FOOT.', 'TEST IT BEFORE COVERING'], [c + 1.7, py]], [['UNDISTURBED GROUND'], [n + 5, -17]]], 6);
   const b = p.oy + (low - 3) * Z; p.dims([m, n], b - 8, { from: b - 2 });
 }
+// bath 2's 3″ drain where it goes through a joist, seen along the pipe
+function joistHole(p, P, x, y) { // X
+  const Z = 3.6, { JB, JT, F2, CH } = P, run = P.cfg.plumbing.find((q) => q.id === 'Bath 2 main').path, a = -15, e = 15, hole = 3.625, k = run.findIndex((q) => q[0] < 160), A = run[k - 1], B = run[k];
+  const c = A[1] + ((B[1] - A[1]) * (A[0] - (P.F.x0 + 0.75 + 9 * P.F.spacing))) / (A[0] - B[0]); // at the last joist, the lowest hole
+  heading(p, 'X', 'DRAIN THROUGH A JOIST', x, y, Z, { from: 'CUT ON SECTION A, LOOKING ALONG THE PIPE' });
+  place(p, x + 40, y, Z, a, F2 + 2);
+  p.cut(rect(a, JB, e, JT), null, 0.9); for (const q of [2.6, 9.4]) p.line('thin', [a, JB + q], [e, JB + q]);
+  p.cut(rect(a, JT, e, F2 - 0.75), 'grain', 0.6); p.cut(rect(a, F2 - 0.75, e, F2), null, 0.5); p.cut(rect(a, CH, e, JB), 'gypsum', 0.5);
+  const ring = (r) => Array.from({ length: 41 }, (_, i) => [r * Math.cos((i * Math.PI) / 20), c + r * Math.sin((i * Math.PI) / 20)]);
+  p.cut(ring(hole / 2), null, 0.9); pipe(p, 0, c, 3.5);
+  p.column(x + 172, y - HEAD - 2, [
+    [['¾″ SUBFLOOR AND FLOOR'], [e - 3, F2 - 1]], [['2×12 JOIST, SOLID LUMBER'], [e - 4, JT - 2]], [['HOLE 3⅝″. 3¾″ IS THE MOST ALLOWED,', 'A THIRD OF THE JOIST’S DEPTH'], [1.35, c + 1.2]], [['3″ PVC, 3½″ ACROSS. FALLS 3⁄16″ A FOOT:', 'ASK THE INSPECTOR'], [1.3, c - 1]], [['CEILING'], [e - 3, CH + 0.3]]], 9);
+  p.dims([JB, c - hole / 2, c + hole / 2, JT], p.ox + a * Z - 10, { upright: true, from: p.ox + a * Z - 2 });
+  p.view(1, 0, 0);
+  ['FIVE JOISTS, ALL DRILLED THIS WAY: THE LOWEST HOLE IS SHOWN. KEEP 2″ OR MORE', 'OF WOOD ABOVE AND BELOW EACH HOLE AND BETWEEN HOLES. NO NOTCHES.', 'DRILL BEFORE THE JOISTS GO UP, AND THREAD THE PIPE AS THEY ARE SET.'].forEach((s, i) => p.text(s, [x + 6, y - HEAD - 84 - i * 6.5], TXT.note, { align: -1 }));
+}
+// the end of bath 1's east wall, from above: 2×6s round bath 2's stack
+function stackWall(p, P, x, y) { // Y
+  const Z = 2.7, w = P.cfg.walls.find((q) => q.id === 'Bath 1 east wall'), f = P.cfg.fixtures.find((q) => q.id === 'Bath 1 east wall, thick end'), s = last(P.cfg.plumbing.find((q) => q.id === 'Bath 2 main').path), IN = P.D - P.t, L = P.L, v = (z) => -z; // up the sheet is north
+  const a = w.x0, b = w.x1, c = b + f.width, fin = f.z + f.depth, west = a - 13, east = c + 13, top = 203, R = (x0, z0, x1, z1) => rect(x0, v(z1), x1, v(z0));
+  heading(p, 'Y', 'BATH 1 WALL, ITS THICK END', x, y, Z, { from: 'FROM ABOVE. 1ST FLOOR PLAN', back: 'plan' });
+  place(p, x + 24, y, Z, west, v(top));
+  p.cut(R(west, IN, east, P.D), 'block'); p.cut(R(west, IN - 2, east, IN), 'foam', 0.5);
+  for (const [q, r] of [[west, a], [c, east]]) { p.cut(R(q, IN - 2.75, r, IN - 2), null, 0.4); p.cut(R(q, fin, r, IN - 2.75), 'gypsum', 0.5); }
+  p.cut(R(a, IN - 2.75, c, IN - 2), 'wood', 0.5);
+  p.cut(R(a, 208, a + 0.5, IN - 2.75), 'gypsum', 0.5); p.cut(R(b - 0.5, 208, b, f.z), 'gypsum', 0.5); p.cut(R(c - 0.5, f.z, c, fin), 'gypsum', 0.5); p.cut(R(b, f.z - 0.5, c, f.z), 'gypsum', 0.5);
+  p.cut(R(a + 0.5, 208, b - 0.5, 209.5), 'wood', 0.6); p.cut(R(a + 0.5, 209.5, b - 0.5, 211), 'wood', 0.6);
+  p.cut(R(a + 0.5, f.z, c - 0.5, f.z + 1.5), 'wood', 0.6); p.cut(R(a + 0.5, IN - 4.25, c - 0.5, IN - 2.75), 'wood', 0.6);
+  p.cut(R(a + 0.5, f.z + 1.5, c - 0.5, IN - 4.25), null, 0.4);
+  pipe(p, s[0], v(s[2]), 3.5);
+  p.dashed('thin', [s[0] - 1.75, v(s[2] + 2)], [s[0] - 1.75, v(P.D + 1)], 2.4, 1.4); p.dashed('thin', [s[0] + 1.75, v(s[2] + 2)], [s[0] + 1.75, v(P.D + 1)], 2.4, 1.4);
+  p.say('BATH 1', [a - 7, v(220)], TXT.note, { bold: true }); p.say('ENTRY', [c + 6.5, v(220)], TXT.note, { bold: true });
+  p.column(x + 140, y - HEAD - 4, [
+    [['POCKET DOOR’S OPENING'], [a + 2, v(205)]], [['DOUBLE STUD BESIDE IT, 2×4s'], [b - 1, v(210)]], [['FROM HERE ON, 2×6s:', 'THE WALL IS 2″ THICKER'], [c - 0.2, v(213)]], [['3″ DRAIN, DOWN. STEEL STRAPS', 'WHERE IT CUTS THE PLATES'], [s[0] + 1.6, v(s[2])]], [['MINERAL WOOL ROUND IT FOR NOISE'], [c - 1.4, v(226.5)]], [['FOAM CARRIED ON BEHIND THE WALL'], [c + 6, v(IN - 1)]], [['OUT THROUGH A SLEEVE BELOW THE SLAB'], [s[0] + 1.75, v(P.D - 2)]]], 6);
+  const q = p.oy + v(P.D) * Z; p.dims([a, c], q - 9, { from: q - 3 }); p.dims([v(fin), v(f.z)], p.ox + west * Z - 6, { upright: true, from: p.ox + west * Z - 2 });
+}
 // From above: how each kind of wall is layered and spaced. Under each material, what it adds:
 // usual handbook figures (hollow block 1.1, drywall 0.45, ½″ plywood 0.6, vinyl siding 0.6, a
 // ¾″ space facing foil 2.8). WHOLE: the wall with its air films, less what the strips and
@@ -428,7 +465,7 @@ function wallAbove(p, P, x, y, kind, from) { // T, U, V
 // ---------- the sheets ----------
 const GRID = { // each detail's column, and the depth of each row
   details1: { rows: [226, 206], cells: [[wallAtSlab, 0, 0], [blockTop, 1, 0], [eave, 2, 0], [ridge, 3, 0], [skylight, 0, 1], [bedroomWindow, 2, 1], [furring, 3, 1], [furringFace, 0, 2], [porchAtWall, 1, 2], [porchEdge, 2, 2], [porchPost, 3, 2]] },
-  details2: { rows: [246, 238], cells: [[kitchenWindow, 0, 0], [patioEdge, 1, 0], [patioWall, 2, 0], [rake, 3, 0], [trench, 0, 1], ...['T', 'U', 'V'].map((k, i) => [(p, P, x, y) => wallAbove(p, P, x, y, k), i + 1, 1]), [patioDoor, 0, 2]] },
+  details2: { rows: [246, 238], cells: [[kitchenWindow, 0, 0], [patioEdge, 1, 0], [patioWall, 2, 0], [rake, 3, 0], [trench, 0, 1], ...['T', 'U', 'V'].map((k, i) => [(p, P, x, y) => wallAbove(p, P, x, y, k), i + 1, 1]), [patioDoor, 0, 2], [joistHole, 2, 2], [stackWall, 3, 2]] },
 };
 export function detailSheet(cfg, which) {
   const p = new Pen(), P = parts(cfg), { rows, cells } = GRID[which];

@@ -921,7 +921,7 @@ function layoutPlan(name, y) {
   const { group, area } = drawPlan(sets, words, { colors: BLUEPRINT, y, k: roomOnly() ? 0.6 : 1 });
   // how each wall on this floor is built up, beside the plan (a house with section drawings)
   if (sets.length && cfg.sections && !roomOnly() && !twins.length && name !== 'roof' && room.level !== 'crawl') {
-    const d = planDetails(cfg, name === 'plan2' ? [['U', [350, 4], [350, 32]], ['V', [275, 156], [262, 178]], ['W', [153, 193], [181, 172]]] : [['T', [174, 233], [172, 204]], ['V', [153, 128], [181, 128]]], BLUEPRINT, { x: area.x1 + 34, y, z: area.z0 + 20 });
+    const d = planDetails(cfg, name === 'plan2' ? [['U', [350, 4], [350, 32]], ['V', [275, 156], [262, 178]], ['W', [153, 193], [181, 172]]] : [['T', [174, 233], [172, 204]], ['V', [153, 128], [181, 128]], ...(cfg.fixtures.some((f) => f.id === 'Bath 1 east wall, thick end') ? [['Y', [111, 221], [111, 262]]] : [])], BLUEPRINT, { x: area.x1 + 34, y, z: area.z0 + 20 });
     group.add(...d.groups);
     Object.assign(group.userData, d.groups[0].userData); // its bubbles, and what can be measured
     area.x1 = d.area.x1; area.z1 = Math.max(area.z1, d.area.z1);
@@ -1067,7 +1067,7 @@ function sheetTitle(name) {
   if (name === 'details1') return 'Details C to M · from Section B';
   if (name === 'site') return 'Site design · lots 59 and 75, from county maps';
   if (name === 'septic') return 'Septic · new sand mound, preliminary';
-  if (name === 'details2') return 'Details N to W · from Section A and the plans';
+  if (name === 'details2') return 'Details N to Y · from Section A and the plans';
   const side = sheetSide(name);
   if (room?.clip && !room.level) return `Interior elevation · ${capDir(OPPOSITE[side])} wall`;
   return `${name[0].toUpperCase()}${name.slice(1)} elevation · ${capDir(side)}`;

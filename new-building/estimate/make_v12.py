@@ -167,6 +167,7 @@ sec('Insulation', [
  ('Sound batts for bath walls and pipes', 300, .05, 'sq ft', .95, E, ''),
 ])
 sec('Inside walls, drywall, doors and stair', [
+ ('Studs and plates, 2×6×10, end of bath 1\'s wall', 5, 0, 'each', 11, E, 'Round bath 2\'s drain, with steel straps over the cut plates'),
  ('Studs, 2×4×10', walls_in*12/16 + 6*4 + 25, .1, 'each', 7, E, f'{walls_in:,.0f} ft of inside walls, with corners, doors and pipe chases'),
  ('Plates, 2×4×16', walls_in*3/16, .1, 'each', 11.5, E, ''),
  ('Drywall, 4×8', drywall/32, .12, 'sheet', 17.5, E, f'{drywall:,.0f} sq ft. Moisture-resistant in the baths'),

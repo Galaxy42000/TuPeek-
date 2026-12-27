@@ -200,24 +200,29 @@ Version 9's house without the raised floor, the stone or the outside foam. The s
 
 **Ridge beam.** Upstairs, the wall between bedrooms 2 and 3 is gone, so no post can stand there. ⚠ The ridge beam has to span about 21′ over the large bedroom, from the bath 2 wall to the east wall, so it will be deeper than version 9's. The engineer sizes it and the posts and footings under its ends; the east post comes down over the 16′ storefront.
 
-**Drains.** All at ¼″ per foot, measured to the pipe's center below the finished floor.
+**Drains.** All at ¼″ per foot but bath 2's 3″ line above the ceiling (3/16″), measured to the pipe's center below the finished floor.
 
 | Run | Size | Starts | Ends |
 |---|---|---|---|
 | Bath 1: vanity, then shower and toilet, out through the wall | 2″, 3″ from the toilet | 9.4″ | 12.9″ |
-| Bath 2: foot of its stack, out through the wall | 3″ | 12.8″ | 13.8″ |
+| Bath 2: foot of its stack, out through the wall | 3″ | 12.7″ | 13.7″ |
 | Both baths, outside the south wall, to the sewer | 4″ | 12.9″ | 16.4″ |
 | Kitchen, above the floor behind the cabinets | 2″ | 7″ above | 5″ above |
 | Kitchen and laundry, out through the wall and along outside it | 3″ | 9.5″ | 15.2″ |
 | Existing sewer, where they join it, 2′-6″ outside | ⚠ not known | drawn 19.2″ | |
 
 - **The aim is to break out as little slab as possible.** Each group of drains goes straight out through the south wall in a sealed sleeve, and two lines outside, 30″ from the wall and under the porch's loose pavers, bring them to the existing sewer. That is about 33′ of digging in soil in place of about 100 sq ft of concrete.
-- **Bath 2** drains south to the south wall in one second-floor joist space, west in a soffit over side door D3, and down in the corner beside bath 1. Straight down would land in the landing at the foot of the stair. The only joist it goes through is one 2½″ hole for the vanity (3¾″ allowed). The shower is upstream of the vented vanity drain; the code allows one fixture there (IRC P3108).
+- **Bath 2** drains west through five second-floor joists just south of its toilet, then south in the joist space over bath 1's east wall, and down inside that wall's last 18″, which is framed with 2×6s (2″ thicker, on the entry's side). No soffit is needed.
+  - **Holes:** 3⅝″ for 3″ pipe, which is 3½″ across. 3¾″ is the most a 2×12 may have (a third of its depth), so 4″ pipe or a 4″ hole is not allowed. The holes keep at least 2″ of wood above and below (the lowest about 2½″ above the joist's bottom edge). ⚠ One of the five is under the patio wall, where the joists are doubled: drill every ply. The post under the ridge beam in that wall is 4′ further south.
+  - **⚠ Fall:** 3/16″ per foot, so that the south end stays above the ceiling; at ¼″ it would hang about 1″ below the joists. Model codes generally allow ⅛″ for 3″ pipe, but some towns ask for ¼″. Ask the inspector.
+  - **Cold:** part of the run is under the screened porch. Keep the insulation above the pipe and none below it.
+  - **Plates:** the stack cuts the wall's plates nearly through. A steel strap goes across each. The wall carries no joists (they run alongside it).
+  - The vanity's line goes through one joist (2½″ hole) and joins ahead of the toilet. The shower is upstream of the vented vanity drain; the code allows one fixture there (IRC P3108).
 - **⚠ The outside lines are shallow,** about 6″ to 11″ below the ground, because the existing sewer is assumed shallow. They have 2″ of foam board over them. If the sewer is deeper, or the new septic tank lets it be reset, put them deeper. ⚠ Ask the inspector for the least depth allowed.
 - **⚠ The sleeves go through the block below the slab.** Find the footing first: they have to clear it, and digging must not go below its bottom close beside it.
 - If the existing sewer is less than about 17″ below the floor where they join it, the outside line has to be lowered. **Dig it up outside and run a camera through it before cutting anything.**
 
-**Slab.** About 18 sq ft comes out, in five small cuts along the south wall and under bath 1, against about 120 sq ft with everything run inside. About ¼ cubic yard goes back at 4″ thick.
+**Slab.** About 19 sq ft comes out, in five small cuts along the south wall and under bath 1, against about 120 sq ft with everything run inside. About ¼ cubic yard goes back at 4″ thick.
 
 **Water.** Nothing under the slab: one cold line goes from the existing riser along the south wall, up beside door D4 and through the joists to a manifold beside the water heater in the laundry. The lines from there cross the joists in 1⅛″ holes at mid-depth.
 

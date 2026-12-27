@@ -1716,6 +1716,21 @@ export default {
    "part": "finish",
    "items": [
     {
+     "id": "inside-walls-d-studs-and-plates-2-6-10-end-of-bath-1-s-wall",
+     "name": "Studs and plates, 2×6×10, end of bath 1's wall",
+     "brand": "",
+     "product": "",
+     "by": "",
+     "marks": [],
+     "qty": 5,
+     "unit": "each",
+     "price": 11,
+     "basis": "My estimate",
+     "measured": 5,
+     "waste": 0,
+     "note": "Round bath 2's drain, with steel straps over the cut plates"
+    },
+    {
      "id": "inside-walls-d-studs-2-4-10",
      "name": "Studs, 2×4×10",
      "brand": "",
