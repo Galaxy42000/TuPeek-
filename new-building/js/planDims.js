@@ -72,7 +72,9 @@ export function withPorch(strings, cfg) {
 export function crawlStrings(cfg) {
   if (cfg.slabWork) {
     const { box } = floorStrings(cfg), L = cfg.slabWork.lines;
-    return { box, sides: { north: [[box.x0, box.x1]], south: [uniq([box.x0, box.x1, ...L.x])], west: [uniq([box.z0, box.z1, ...L.z]), [box.z0, box.z1]], east: [] } };
+    return { box,
+      // the drains run out the south side, so their string goes on the north
+      sides: { north: [uniq([box.x0, box.x1, ...L.x]), [box.x0, box.x1]], south: [], west: [uniq([box.z0, box.z1, ...L.z]), [box.z0, box.z1]], east: [] } };
   }
   const { box } = floorStrings(cfg), x = uniq([box.x0, box.x1, ...cfg.crawl.posts.xs]), z = uniq([box.z0, box.z1, ...cfg.crawl.girders]);
   const X = [box.x0, box.x1], Z = [box.z0, box.z1];

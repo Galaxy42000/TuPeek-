@@ -4,7 +4,7 @@ import { speckleTexture } from './materials.js';
 
 // The existing slab with trenches cut through it for new plumbing (`slabWork` in
 // rooms/slab12.js): { top, t, bottom (of the trenches), x0, x1, z0, z1, trenches: [{ id, box:
-// [x0, z0, x1, z1], notes }], notes }. Seen in the "Under-slab plumbing" view.
+// [x0, z0, x1, z1], notes }], outside: the same, dug in the ground, notes }. Seen in the "Under-slab plumbing" view.
 export function buildSlabWork(root, s, tag) {
   const g = new THREE.Group();
   g.name = 'slab work';
@@ -23,6 +23,11 @@ export function buildSlabWork(root, s, tag) {
   for (const { id, box: [a, b, c, d], notes } of s.trenches) {
     const m = addBox(g, gravel, a, s.bottom - 2, b, c - a, 2, d - b, { cast: false });
     tag(m, { id, type: 'Trench cut through the slab', width: c - a, depth: d - b, materials: ['slabTrench'], notes });
+  }
+  // the trench outside the wall: its bed of gravel, under the pipes
+  for (const { id, box: [a, b, c, d], notes } of s.outside ?? []) {
+    const m = addBox(g, gravel, a, s.bottom - 2, b, c - a, 2, d - b, { cast: false });
+    tag(m, { id, type: 'Trench outside the house', width: c - a, depth: d - b, notes });
   }
   return g;
 }

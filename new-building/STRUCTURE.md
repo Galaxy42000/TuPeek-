@@ -204,15 +204,22 @@ Version 9's house without the raised floor, the stone or the outside foam. The s
 
 | Run | Size | Starts | Ends |
 |---|---|---|---|
-| Bath 1 vanity, then shower and toilet | 2″, 3″ from the toilet | 9.4″ | 13.7″ |
-| Bath 2 stack to the main trench | 3″ | 9.5″ | 13.7″ |
-| Both baths to the sewer | 4″ | 13.7″ | 15.2″ |
-| Kitchen, then laundry | 2″, 3″ in the main trench | 9″ | 15.1″ |
-| Existing sewer | ⚠ not known | drawn 18″ | |
+| Bath 1: vanity, then shower and toilet, out through the wall | 2″, 3″ from the toilet | 9.4″ | 12.9″ |
+| Bath 2: foot of its stack, out through the wall | 3″ | 12.8″ | 13.8″ |
+| Both baths, outside the south wall, to the sewer | 4″ | 12.9″ | 16.4″ |
+| Kitchen, above the floor behind the cabinets | 2″ | 7″ above | 5″ above |
+| Kitchen and laundry, out through the wall and along outside it | 3″ | 9.5″ | 15.2″ |
+| Existing sewer, where they join it, 2′-6″ outside | ⚠ not known | drawn 19.2″ | |
 
-The existing sewer has to be at least about 16″ below the slab for this to work. If it is shallower, the choices are to lower the outside line, move the baths closer to it, or add a sewage ejector pump. **Open the slab at the sewer and run a camera through it first.**
+- **The aim is to break out as little slab as possible.** Each group of drains goes straight out through the south wall in a sealed sleeve, and two lines outside, 30″ from the wall and under the porch's loose pavers, bring them to the existing sewer. That is about 33′ of digging in soil in place of about 100 sq ft of concrete.
+- **Bath 2** drains south to the south wall in one second-floor joist space, west in a soffit over side door D3, and down in the corner beside bath 1. Straight down would land in the landing at the foot of the stair. The only joist it goes through is one 2½″ hole for the vanity (3¾″ allowed). The shower is upstream of the vented vanity drain; the code allows one fixture there (IRC P3108).
+- **⚠ The outside lines are shallow,** about 6″ to 11″ below the ground, because the existing sewer is assumed shallow. They have 2″ of foam board over them. If the sewer is deeper, or the new septic tank lets it be reset, put them deeper. ⚠ Ask the inspector for the least depth allowed.
+- **⚠ The sleeves go through the block below the slab.** Find the footing first: they have to clear it, and digging must not go below its bottom close beside it.
+- If the existing sewer is less than about 17″ below the floor where they join it, the outside line has to be lowered. **Dig it up outside and run a camera through it before cutting anything.**
 
-**Slab.** About 120 sq ft comes out in trenches 18″ and 24″ wide, and about 1½ cubic yards goes back at 4″ thick. The main trench stays about 9″ off the south wall. ⚠ Find the footing before digging, and do not dig below its bottom close beside it. While the slab is open, put in a radon pipe: it costs little now and a lot later. Water lines under concrete are unbroken PEX in sleeves, with every joint above the floor.
+**Slab.** About 18 sq ft comes out, in five small cuts along the south wall and under bath 1, against about 120 sq ft with everything run inside. About ¼ cubic yard goes back at 4″ thick.
+
+**Water.** Nothing under the slab: one cold line goes from the existing riser along the south wall, up beside door D4 and through the joists to a manifold beside the water heater in the laundry. The lines from there cross the joists in 1⅛″ holes at mid-depth.
 
 **Heating and cooling.** Version 9 loses about 17,000 BTU/h at 7°F outside (rough). This one loses about 22,000: about 900 more through the first-floor walls (R-13 for R-17), 600 through the roof (R-30 for R-50), and 3,500 at the slab's edge, which has no foam outside it now. About 16,000 of it is on the first floor, against 18,000 of heads there. Leaving the block uninsulated would have added about 20,000. ⚠ To cut the slab's share, put 2″ of foam against its outside edge, 2′ down.
 

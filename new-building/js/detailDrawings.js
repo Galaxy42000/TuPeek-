@@ -379,8 +379,8 @@ function rake(p, P, x, y) { // R, square to the roof: its surface at 0
   const b = p.oy + wall * Z; p.dims([-K, 0], b + 10, { from: b + 24 }); p.dims([0, 6.5], b - 8, { from: b - 2 });
 }
 function trench(p, P, x, y) { // S
-  const Z = 2.8, { slab } = P, box = P.cfg.slabWork.trenches.find((q) => q.id === 'Bath 2 trench').box, [m, , n] = box, a = m - 12, e = n + 12, low = P.cfg.slabWork.bottom, c = (m + n) / 2, py = -11.8;
-  heading(p, 'S', 'NEW DRAIN UNDER THE SLAB', x, y, Z);
+  const Z = 2.8, { slab } = P, box = P.cfg.slabWork.trenches.find((q) => q.id === 'Bath 1 trench').box, [, m, , n] = box, a = m - 9, e = n + 9, low = P.cfg.slabWork.bottom, c = (m + n) / 2, py = -11.4;
+  heading(p, 'S', 'NEW DRAIN UNDER THE SLAB', x, y, Z, { from: 'CUT ACROSS THE TRENCH IN BATH 1' });
   place(p, x + 8, y, Z, a, 2);
   p.hatch(rect(a, low - 3, m, slab - 4), 60, 8); p.hatch(rect(n, low - 3, e, slab - 4), 60, 8); p.hatch(rect(m, low - 3, n, low), 60, 8);
   p.cut(rect(m, low, n, slab - 4), null, 0.6); for (let v = low + 0.7, i = 0; v < slab - 4.6; v += 1.5, i++) for (let u = m + 0.9 + (i % 2) * 0.8; u < n - 0.5; u += 1.7) if (Math.hypot(u - c, v - py) > 2.6) pipe(p, u, v, 0.9);

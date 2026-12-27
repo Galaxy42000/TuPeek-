@@ -8,7 +8,8 @@ import { lineInside } from './insideFoam.js';
 //  • no crawl space: the first floor is the slab, with a thin plank floor on it, and the
 //    8′ block walls stay with a short framed wall on top (rooms/slab12.js);
 //  • no raised ground against the house: the existing ground, 4″ below the slab;
-//  • the new drains and water lines in trenches cut through the slab (rooms/slab12.js);
+//  • the new drains out through the south wall and collected outside it, to cut as little of the
+//    slab as possible (rooms/slab12.js);
 //  • ductless mini-splits (rooms/heat12.js);
 //  • the first floor's block left bare outside: no stone, foam or furring; it is
 //    insulated inside instead, with 2″ of foam behind the drywall (rooms/insideFoam.js). The upstairs

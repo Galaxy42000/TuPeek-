@@ -68,8 +68,8 @@ function sectionA(cfg) {
   p.line('beyond', [IN1, 4], [W - IN1, 4]);
   // the ground, slab and first floor
   earth(p, G, -90, 0); earth(p, G, W, W + 60);
-  const at = (id) => cfg.slabWork.trenches.find((q) => q.id === id).box, b2 = at('Bath 2 trench');
-  slabCut(p, P, P.t, W - P.t, [[b2[0], b2[2], (b2[0] + b2[2]) / 2, -11.8, 3.5]], cfg.slabWork.bottom);
+
+  slabCut(p, P, P.t, W - P.t, [], cfg.slabWork.bottom);
   const sf = cfg.walls.find((w) => w.id === 'East wall').openings[0];
   blockWall(p, P, 0, 1);
   blockWall(p, P, W, -1, [[sf.bottom, sf.bottom + sf.height]]);
@@ -82,6 +82,9 @@ function sectionA(cfg) {
   for (let x = P.F.x0 + 0.75; x < W - P.t + 0.1; x += P.F.spacing) { p.cut(rect(x - 0.75, JB, x + 0.75, JT), 'wood', 0.5); if (x < 145) p.batts([x + 1, JB + 0.3], [x + 11, JB + 0.3], [0, 10]); }
   p.cut(rect(0, JT, W, JT + 0.75), null, 0.5); p.cut(rect(0, JT + 0.75, W, F2), null, 0.3);
   p.cut(rect(IN1, CH, W - IN1, JB), 'gypsum', 0.4);
+  // bath 2's drain in its joist space
+  const run = cfg.plumbing.find((q) => q.id === 'Bath 2 main').path, k = run.findIndex((q) => q[2] > z), t = (z - run[k - 1][2]) / (run[k][2] - run[k - 1][2]), drain = [run[k][0], run[k - 1][1] + (run[k][1] - run[k - 1][1]) * t];
+  pipe(p, ...drain, 3.5);
   // the patio's floor: a layer that falls away from the house, and the pavers over it
   const deck = patio(P);
   p.cut([[6.5, F2], [deck.pw.x0, F2], [deck.pw.x0, deck.bed(deck.pw.x0)], [6.5, F2 + 0.05]], null, 0.3); p.cut(rect(6.5, deck.top - 0.75, deck.pw.x0, deck.top), null, 0.5);
@@ -110,7 +113,7 @@ function sectionA(cfg) {
   p.note(['2×12 JOISTS AT 12″, ¾″ SUBFLOOR'], [260.6, JB + 6], [14, -28]);
   p.note(['R-38 BATTS UNDER THE PATIO'], [62, JB + 5], [12, -28]);
   p.note(['4″ SLAB (EXISTING)'], [300, slab - 2], [16, -22]);
-  p.note(['TRENCH FOR BATH 2\'S DRAIN, PATCHED'], [b2[2] - 2, -16], [16, -20]);
+  p.note(['BATH 2\'S DRAIN, SOUTH BETWEEN', 'THE JOISTS TO THE SOUTH WALL'], [drain[0] + 1, drain[1] - 1], [62, -36]);
   p.note(['16′ KITCHEN WINDOW.', 'STEEL LINTEL BY ENGINEER'], [W - 5, 91], [-26, 6]);
   // dimensions: heights, west and east, then across the bottom and the top
   p.dims([P.slab - P.slabT, 0, P.BT, JB, F2, WT, peak, g.ridgeY], -38, { upright: true, from: -4 });
@@ -130,7 +133,7 @@ function sectionA(cfg) {
 
   // the bubbles
   callout(p, 'N', [W - 4, sf.bottom], 13, [W - 34, sf.bottom - 14]); callout(p, 'P', [6, F2 + 4], 15, [-19, F2 + 29]); callout(p, 'Q', [pw.x0 + 2, F2 + 4], 14, [pw.x0 - 22, F2 + 25]);
-  callout(p, 'R', [-9, g.ridgeY - 6], 13, [-20, g.ridgeY - 40]); callout(p, 'S', [(b2[0] + b2[2]) / 2, -13], 15, [b2[0] - 25, -24]);
+  callout(p, 'R', [-9, g.ridgeY - 6], 13, [-20, g.ridgeY - 40]);
   callout(p, 'T', [5, 40], 9, [32, 34]); callout(p, 'U', [W - 3, F2 + 48], 9, [W - 30, F2 + 48]); callout(p, 'V', [br.x0 + 2, 40], 9, [br.x0 + 29, 34]);
   return p;
 }
@@ -155,8 +158,8 @@ function sectionB(cfg) {
   earth(p, G, -90, 0); earth(p, G, pf, pz + 60);
   p.cut(rect(D, porch.postBase - 2.4, pf, porch.postBase), 'gypsum', 0.5);
   earth(p, porch.postBase - 6.5, D, pf);
-  const m = cfg.slabWork.trenches.find((q) => q.id === 'Main trench').box;
-  slabCut(p, P, P.t, D - P.t, [[m[1], m[3], (m[1] + m[3]) / 2, -14.3, 3.5]], cfg.slabWork.bottom);
+  const [[m0, q0, oz], [m1, q1]] = cfg.plumbing.find((q) => q.id === 'Kitchen and laundry line').path, drain = [oz, q0 + ((X - m0) / (m1 - m0)) * (q1 - q0)];
+  slabCut(p, P, P.t, D - P.t, [], cfg.slabWork.bottom);
   blockWall(p, P, 0, 1); blockWall(p, P, D, -1);
   // the stair: the tread the cut goes through, on its two stringers, with its rail
   p.cut(rect(st.z0, ty - 1.5, st.z1, ty), 'grain', 0.6);
@@ -227,7 +230,8 @@ function sectionB(cfg) {
   p.note(['SKYLIGHT ON A 2×6 CURB'], [sky[1] + 26, h(sky[1] + 26) + 8], [-24, 30]);
   p.note(['2×12 JOISTS AT 12″, ¾″ SUBFLOOR'], [60, JB + 5], [12, -26]);
   p.note(['4″ SLAB (EXISTING)'], [100, slab - 2], [14, -22]);
-  p.note(['NEW DRAIN, SLAB PATCHED'], [m[1] + 4, -18], [-14, -14]);
+  pipe(p, ...drain, 3.5);
+  p.note(['NEW DRAIN OUTSIDE,', 'UNDER THE PAVERS'], [drain[0] + 1, drain[1] - 1], [26, -7]);
   p.note(['EXISTING FOOTING: SIZE AND DEPTH NOT KNOWN.', 'DIG TO CHECK'], [D + 3, P.foot - 4], [22, 4]);
   // the slope of each roof: the two of the house, the porch's and the north awning's
   const mark = (v, y, up, pitch, r = 24) => { const k = r * pitch, a = v - (up * r) / 2, b = v + (up * r) / 2; p.line('thin', [a, y], [b, y + k], [a, y + k], [a, y]); p.say('12', [v, y + k + 4.6], TXT.dim); p.say(String(+(pitch * 12).toFixed(1)), [a - up * 5, y + k / 2], TXT.dim); };

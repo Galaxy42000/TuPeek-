@@ -67,7 +67,7 @@ export function heat12(v, { veneer, coverColor }) {
   ];
   const upper = [
     ...heads.filter((h) => h.up).map(headFixture), wallHeater('Bath 2 heater', 212.5, 62),
-    { id: 'Water heater', type: 'Tankless water heater, propane', kind: 'box', x: 463, z: 160, width: 10.5, depth: 18.5, height: 27, bottom: 48, color: '#eceae5', label: false, hvac: true, notes: `On the laundry's east wall. ${NOTES.tankless.replace('in the crawl space', 'under the stair')}` },
+    { id: 'Water heater', type: 'Tankless water heater, propane', kind: 'box', x: 463, z: 160, width: 10.5, depth: 18.5, height: 27, bottom: 48, color: '#eceae5', label: false, hvac: true, notes: `On the laundry's east wall. ${NOTES.tankless.replace('in the crawl space', 'on the same wall')}` },
   ];
   Object.assign(v.upper.fixtures.find((f) => f.id === 'Plumbing chase (laundry)'), { z: 224.5, depth: 9.5 }); // (as wide as its pipes)
   v.fixtures.push(...fixtures);
